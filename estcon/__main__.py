@@ -53,6 +53,7 @@ def main(argv=None):
         from .game import play
         info = read_drop(args.dropfile)
         t = Term(sys.stdin, sys.stdout, ansi=info.ansi)
+        t.minutes = info.minutes
         t.crlf = True
         play(args.dir, t, info.user)
     elif args.cmd == "telnet":

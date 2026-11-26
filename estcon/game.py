@@ -117,17 +117,30 @@ class Session:
         t.nl()
         t.line(f"Last year on: {str(pl.last_year) + ' A.D.' if self.returning else 'NEVER'}")
         t.nl()
+        t.line(f"You have {getattr(t, 'minutes', 60)} minutes left to play.")
+        t.nl()
         t.line(f"Autopilot is {'on' if pl.autopilot else 'off'}.")
         t.nl()
         t.pause()
         if g.player(self.emp).res_first or g.player(self.emp).msg_first:
             t.nl()
-            if t.yesno("You have undeleted reports. View them?", default=None):
-                self.review()
-            if t.yesno("Delete ALL of your reports and messages?", default=False):
+            # [OBS f1] report prompt and closing questions at login
+            while True:
+                v = t.token("You have undeleted reports. View them? [Y]es, <N>o, <NS> (non-stop) -> ").lower()
+                if v in ("", "y", "n", "ns"):
+                    break
+                t.line("Invalid Response")
+            if v != "n":
+                self.review(nonstop=(v == "ns"))
+                t.nl()
+                t.line("All reports seen.")
+            t.nl()
+            if t.yesno("Would you like to delete ALL of your reports(s)?", default=False):
                 g.clear_mail(self.emp)
                 self.save()
-            t.pause()
+            t.nl()
+            t.write("(Press Return)")
+            t.token()            # [OBS f1] this pause takes the key
         for p in g.owned(self.emp):
             if p.name == "Not Named Yet":
                 t.nl()
@@ -505,18 +518,22 @@ class Session:
             t.line(f"Empire #{e} is now {'an ENEMY' if self.me.enemy(e) else 'neutral'}.")
         self.save()
 
-    def review(self):
+    def review(self, nonstop: bool = False):
         t, g = self.t, self.g
         lines = []
         for grp in g.reports(self.emp):
-            lines += [r.text for r in grp] + [""]
+            lines += ["-> " + r.text for r in grp] + ["", ""]
         for msg in g.messages_for(self.emp):
             if not msg:
                 continue
-            lines.append(f"Message from {self.empire_name(msg[0].sender)}, year {msg[0].year}:")
-            lines += [m.text for m in msg] + [""]
+            lines.append(f"-> Message from {self.empire_name(msg[0].sender)}, year {msg[0].year}:")
+            lines += ["-> " + m.text for m in msg] + ["", ""]
         t.nl()
-        t.more(lines or ["You have no reports or messages."])
+        if nonstop:
+            for l in lines:
+                t.line(l)
+        else:
+            t.more(lines or ["You have no reports or messages."])
 
     def compose(self):
         t, g = self.t, self.g

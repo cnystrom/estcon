@@ -272,6 +272,54 @@ class Game:
         if blank:
             f.raw[:] = bytes(Fleet.SIZE)
 
+    def relink_results(self):
+        """[OBS f3] at the start of a turn the original sets the next-report
+        link on every line of each kept report, not just its first line."""
+        for e in range(1, len(self.players) + 1):
+            i, seen = self.player(e).res_first, set()
+            while i and i not in seen and i <= len(self.results):
+                seen.add(i)
+                nxt = self.results[i - 1].next
+                j = i + 1
+                while j <= len(self.results) and j != nxt and \
+                        self.results[j - 1].flag == self.results[i - 1].flag and \
+                        not self.results[j - 1].text.startswith("From ") and \
+                        self.results[j - 1].text != "" and j not in seen:
+                    self.results[j - 1].next = nxt
+                    if self.results[j - 1].text == "<end of transmission>":
+                        break
+                    j += 1
+                i = nxt
+
+    def compact_fleets(self):
+        """[OBS f3] after a turn the original rewrites FLEETS.DAT with each
+        empire's fleets together, empire by empire in list order, and
+        renumbers the links. Unlinked records are dropped [OURS]."""
+        order = []
+        for e in range(1, len(self.players) + 1):
+            fl, i, seen = [], self.player(e).fleet_first, set()
+            while i and i not in seen and i <= len(self.fleets):
+                seen.add(i)
+                f = self.fleets[i - 1]
+                if f.owner == e and f.total_ships():
+                    fl.append(f)
+                i = f.next
+            order.append((e, fl))
+        new = []
+        for e, fl in order:
+            pl = self.player(e)
+            if not fl:
+                pl.fleet_first = pl.fleet_last = 0
+                continue
+            base = len(new)
+            for k, f in enumerate(fl):
+                f.index = base + k + 1
+                f.prev = base + k if k else 0
+                f.next = base + k + 2 if k < len(fl) - 1 else 0
+                new.append(f)
+            pl.fleet_first, pl.fleet_last = base + 1, base + len(fl)
+        self.fleets[:] = new
+
     def add_result(self, emp: int, kind: int, lines: list[str]):
         """Append a report (list of text lines) for an empire."""
         pl = self.player(emp)
@@ -303,7 +351,9 @@ class Game:
             head = self.results[i - 1]
             group = [head]
             j = i + 1
-            while j <= len(self.results) and self.results[j - 1].next == 0 \
+            # [OBS f3] after a turn of the original, follow-on lines may
+            # carry the same next link as the head, so accept 0 or that value
+            while j <= len(self.results) and self.results[j - 1].next in (0, head.next) \
                     and j != head.next and self._result_owner_guess(j, head):
                 group.append(self.results[j - 1])
                 j += 1

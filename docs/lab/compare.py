@@ -9,7 +9,7 @@ from estcon import maint
 PAIRS = [("e03c-joined-exited", "e08-maint-noorders"), ("e10-order-f3-view", "e11-maint-view"),
          ("e05-build-1dd", "e12-maint-build-dd"), ("e13-build-mix", "e14-maint-mix"),
          ("e16-build-BB", "e17-maint-BB"), ("e24-build-SB", "e24b-maint-SB"),
-         ("e25-order-colonize", "e25b-maint1"), ("e30-order-moves", "e31-maint-moves")]
+         ("e25-order-colonize", "e25b-maint1"), ("e30-order-moves", "e31-maint-moves"), ("f2-orig-session", "f3-orig-maint"), ("f4-ec2-4turns-v2", "f5-orig-maint")]
 SKIP = {"RANKINGS.TXT", "DORINFO1.DEF"}
 def compare(base, orig, verbose=False):
     t = "/tmp/cmp-" + orig

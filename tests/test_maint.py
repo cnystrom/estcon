@@ -178,3 +178,32 @@ class RulesTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PackingTest(unittest.TestCase):
+    def test_new_fleet_is_packed_next_to_its_empire_after_turn(self):
+        d = setup_game()
+        g = Game.load(d)
+        home = g.planets[g.player(1).home - 1]
+        f = g.new_fleet(1, home.x, home.y)
+        f.dd = 1
+        g.save()
+        self.assertEqual(Game.load(d).fleet_by_number(1, 5).index, 17)
+        g = maint.run(d, seed=1)
+        g = Game.load(d)
+        f5 = g.fleet_by_number(1, 5)
+        self.assertEqual((f5.index, f5.prev, f5.next), (5, 4, 0))
+        self.assertEqual((g.player(1).fleet_first, g.player(1).fleet_last), (1, 5))
+        self.assertEqual((g.player(2).fleet_first, g.player(2).fleet_last), (6, 9))
+        self.assertEqual(f5.flag34, 1)
+        for e in range(1, 5):
+            self.assertEqual(len(g.fleets_of(e)), 5 if e == 1 else 4)
+
+    def test_setup_slots_hold_start_of_turn_values(self):
+        d = setup_game()
+        g = Game.load(d)
+        g.player(1).total_prod, g.player(1).planets = 116, 2
+        g.save()
+        g = maint.run(d, seed=1)
+        raw = Game.load(d).setup.raw
+        self.assertEqual((int.from_bytes(raw[13:15], "little"), raw[63]), (116, 2))

@@ -572,6 +572,10 @@ class Turn:
         g = self.g
         self.autopilot()
         self.builds()
+        # [OBS f3] an idle fleet at the centre of a solar system (e.g. newly
+        # commissioned, byte 34 = 0) is in orbit after the turn
+        idle = [f for f in self.fleets() if f.mission == R.NONE and f.speed == 0
+                and f.fx == 0.5 and f.fy == 0.5 and f.tick == 1.0 and g.planet_at(f.x, f.y)]
         for sd in range(1, R.STARDATES + 1):
             self.stardate = sd
             for f in self.fleets():
@@ -585,6 +589,9 @@ class Turn:
             if sd % 10 == 0:
                 self.encounters()
         self.stardate = R.STARDATES
+        for f in idle:
+            if f.mission == R.NONE and f.fx == 0.5 and f.fy == 0.5:
+                f.flag34 = 1
         self.move_bases()
         self.economy()
         self.refresh_intel()
@@ -617,10 +624,16 @@ def rankings(g: Game, prev: dict | None = None) -> str:
     return "\r\n".join(lines) + "\r\n"
 
 
-def stamp_setup(g: Game):
+def stamp_setup(g: Game, prev: dict | None = None):
     """[OBS e08] the original's turn run rewrites the per-empire slots of
-    SETUP.DAT past the number of players with 0xF000 / 0xA0."""
+    SETUP.DAT past the number of players with 0xF000 / 0xA0.
+    [OBS f3] the slots of real empires get the production (word) and the
+    planet count (byte) the empire had when the turn started."""
     n = g.nplayers
+    for e, (planets, prod) in (prev or {}).items():
+        if 1 <= e <= n:
+            g.setup.raw[13 + 2 * (e - 1):15 + 2 * (e - 1)] = (prod & 0xFFFF).to_bytes(2, "little")
+            g.setup.raw[63 + e - 1] = planets & 0xFF
     for i in range(n, 25):
         g.setup.raw[13 + 2 * i:15 + 2 * i] = (0xF000).to_bytes(2, "little")
         g.setup.raw[63 + i] = 160
@@ -635,8 +648,10 @@ def run(path: str, years: int = 1, seed: int | None = None, backup: bool = True,
     for _ in range(years):
         prev = {e: (pl.planets, pl.total_prod) for e, pl in enumerate(g.players, 1)}
         rng = random.Random(seed if seed is None else seed * 7919 + g.year)
+        g.relink_results()
         Turn(g, rng).run_year()
-    stamp_setup(g)
+        g.compact_fleets()
+    stamp_setup(g, prev)
     g.save()
     if write_rankings:
         write_text(os.path.join(path, "RANKINGS.TXT"), rankings(g, prev))

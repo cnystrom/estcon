@@ -49,6 +49,9 @@ Byte counts are the bytes that changed. "rec" numbers start at 0.
 | e30 | four move orders at speeds 6 and 3 | +31 mission 1, +32/33 target, +10 speed, +34 0 | a move order clears byte 34 (in orbit) |
 | e31 | turn after e30 | positions, fractions, 3 move reports | report back links (+74); movement timing data (section 6) |
 | g0, g50r, g50s, g65, g80, g100 | tax 0/50/65/80/100, 3-8 turns each | production, stored points | growth and tax-loss curves (section 5) |
+| f1/f2 | 4-turn game made and played only by EC 2.0, then a session of the original player program on it (reports, detailed report, fleet list) | nothing written by the original | the original reads EC 2.0's planets, fleets, reports and empire totals |
+| f3 | original turn program on f2 | FLEETS repacked (EC 2.0's commissioned fleet 5, record 17, moved to record 5 and all links renumbered); PLAYER fleet first/last; SETUP slot 1 = 116 / 2; RESULTS next link on every kept line; idle new fleet gets byte 34 = 1 | fleet file packing ("Packing fleet database" on its screen), SETUP slots = start-of-turn production/planets |
+| f4/f5 | same check on the corrected EC 2.0 game | only the random colony growth differs | |
 | c1 | game made by EC 2.0, joined and run by the original | (compared) | the original accepts EC 2.0's files; its turn equals EC 2.0's byte for byte |
 
 ## 3. Record layouts
@@ -132,7 +135,12 @@ Record = (empire-1) * planets + (planet-1). 0 PStr[20] name ("UNKNOWN"), 21 owne
 0 u16 year, 2 players, 3..9 = 1.
 
 ### SETUP.DAT (522 bytes)
-"EC150" header, then per-empire words and bytes. Slots past the player count are rewritten to F000/A0 at each turn (e08).
+"EC150" header, then a word per empire at 13+2(e-1) and a byte per empire at 63+(e-1).
+- Real empires: the turn writes the production and planet count the empire had when the turn started (f3), i.e. the "previous year" figures.
+- Slots past the player count become F000/A0 at each turn (e08).
+
+### Fleet file packing
+After each turn the fleet file is rewritten with each empire's fleets together, empire by empire, in list order, and every link is renumbered (f3).
 
 ### GALAXY.MAP
 ASCII grid. EC 2.0's output is byte-identical to the original's.
@@ -143,7 +151,9 @@ ASCII grid. EC 2.0's output is byte-identical to the original's.
 - Turns: EC 2.0's turn on the original's snapshots is identical for no orders, DD build, mixed build, BB build and starbase upkeep.
   - View and colonize turns differ only in the stardate digits printed in the report header (section 6).
   - The move turn (e31) differs in positions and stardates.
-- A new game made by EC 2.0 was joined by the original player program and run by the original turn program. The result equals EC 2.0's own turn byte for byte.
+- A new game made by EC 2.0 was joined by the original player program and run by the original turn program. Every .DAT file equals EC 2.0's own turn byte for byte. Only the RANKINGS.TXT title differs ("EC 2.0" vs the original's name).
+- A 4-turn game played only in EC 2.0 (colony, view, builds, a commissioned fleet, kept reports) loads in the original player program, which shows the same reports, totals and fleets. The original turn program runs on it. EC 2.0's turn on the same files matches the original's except for the random growth of one colony (f3/f5).
+- EC 2.0 plays on the files the original's turn wrote, runs a further turn, and the result passes a load/save round trip.
 
 ## 5. Growth fit (g-series)
 
