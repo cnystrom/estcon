@@ -163,7 +163,9 @@ class Term:
                 continue
             if lo <= v <= hi:
                 return v
-            self.line(f"Please enter a number from {lo} to {hi}.")
+            # [OBS uS1 screens] out of range reads the same as a non-number
+            self.line(f'Invalid Input - "{t}" is not a response.')
+            self.nl()
 
     def pause(self):
         """[OBS e30] the original's "(Press Return)" accepts any key and

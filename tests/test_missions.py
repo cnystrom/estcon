@@ -83,6 +83,21 @@ BASE_NOTE = [
     '<end of transmission>',
 ]
 
+# [OBS uU1-t1]
+EMPTY_DOCK_TAIL = [
+    '  Number of ground batteries: 4',
+    "  The planet's stardock appears to be empty.",
+    '<end of transmission>',
+]
+# [OBS uU1-t1]
+BASE_AVOID = [
+    'From your 1st Fleet, located in System(5,15)           Stardate: 16/3000',
+    'Scouting mission report: We have located and identified the alien ',
+    'starbase in System(5,15). It is Starbase 1 of "Beta", (Empire #2). ',
+    'Avoiding enemy base.',
+    '<end of transmission>',
+]
+
 
 def setup(enemies=False):
     g = Game.load(fresh(seed=11))
@@ -170,6 +185,20 @@ class ScoutTest(unittest.TestCase):
         turn(g, 38).base_note(f, b)
         self.assertEqual(lines(g, 1), BASE_NOTE)
 
+    def test_empty_stardock_is_one_more_data_line(self):
+        g, h1, h2, raw = setup(enemies=True)
+        f = fleet(g, 1, 1, 5, 15, tick=1.0, mission=R.SCOUT_SYSTEM, sc=1)
+        t = turn(g, 18)
+        t.scout(f, h2, t.fleet_who(f), t.where(f.x, f.y, f.tick))
+        self.assertEqual(lines(g, 1)[-3:], EMPTY_DOCK_TAIL)
+
+    def test_enemy_starbase_is_avoided_by_an_unarmed_fleet(self):
+        g, h1, h2, raw = setup(enemies=True)
+        b = g.new_base(2, h2)
+        f = fleet(g, 1, 1, 5, 15, tick=1.0, mission=R.SCOUT_SYSTEM, roe=0, sc=1)
+        turn(g, 16).base_note(f, b)
+        self.assertEqual(lines(g, 1), BASE_AVOID)
+
 
 class SalvageTest(unittest.TestCase):
     def test_salvage_pays_half_of_each_ship_and_lands_the_armies(self):
@@ -245,3 +274,27 @@ class ComputerPlayTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class OrderScreenTest(unittest.TestCase):
+    """[OBS uS1 screens] the salvage order asks no coordinates."""
+
+    def test_salvage_order_goes_to_the_nearest_own_world(self):
+        from helpers import session, JOIN
+        d = fresh(seed=11)
+        session(d, JOIN + ["q", "y"])
+        g = Game.load(d)
+        home = g.planets[g.player(1).home - 1]
+        f = g.fleet_by_number(1, 4)
+        f.x, f.y = home.x + 1, home.y
+        for k in ("bb", "ca", "dd", "tt", "et"):
+            setattr(f, k, 0)
+        f.sc, f.roe = 1, 6
+        g.save()
+        out = session(d, ["", "f", "o", "4", "15", "99", "", "y", "", "q", "q", "y"])
+        self.assertIn(f"NEW ORDERS:  SALVAGE Fleet at System ({home.x},{home.y})", out)
+        self.assertIn('Invalid Input - "99" is not a response.', out)
+        self.assertNotIn("Enter destination", out.split("corresponding to the mission")[-1].split("NEW ORDERS")[0])
+        f = Game.load(d).fleet_by_number(1, 4)
+        # [OBS uT1] an unarmed fleet given orders is set to ROE 0
+        self.assertEqual((f.mission, f.tx, f.ty, f.roe), (R.SALVAGE, home.x, home.y, 0))

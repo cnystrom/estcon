@@ -1105,10 +1105,11 @@ class Session:
         t.nl()
         t.nl()
         t.line("Note: All missions also include movement (if required).")
-        t.line(f"{ordinal(f.number)} Fleet's current mission : "
-               f"{self.order_text(f.mission, f.tx, f.ty, f.raw[35], f.flag34)}")
+        cur = "No standing orders" if f.mission == 0 else \
+            self.order_text(f.mission, f.tx, f.ty, f.raw[35], f.flag34)   # [OBS uS1 screens]
+        t.line(f"{ordinal(f.number)} Fleet's current mission : {cur}")
         t.line(f"{ordinal(f.number)} Fleet's current location: "
-               f"{'Solar System' if g.planet_at(f.x, f.y) else 'Sector'} at ({f.x},{f.y})")
+               f"{'Solar System at' if g.planet_at(f.x, f.y) else 'Sector'} ({f.x},{f.y})")
         t.nl()
         t.line(f"Possible missions for the {ordinal(f.number)} Fleet:")
         t.line("-" * 79)
@@ -1119,8 +1120,9 @@ class Session:
             r = ""
             if i + half < len(ms):
                 b = ms[i + half]
-                r = f"<{b}> {R.MISSION_NAMES[b]}"
-            t.line(f"      {l:<32}{r}")
+                r = f"{'<%d>' % b:>4} {R.MISSION_NAMES[b]}"
+            # [OBS ui1, uS1 screens] right column numbers right-aligned at col 41
+            t.line(f"      {l:<35}{r}".rstrip())
         t.line("-" * 79)
         t.nl()
         while True:
@@ -1166,6 +1168,15 @@ class Session:
             tx, ty = host.x, host.y
         elif m == R.SEEK_HOME:
             pass
+        elif m == R.SALVAGE:
+            # [OBS uS1 screens] no coordinates are asked: the fleet salvages
+            # at the nearest world we own [OURS: ties to the lower number]
+            own = g.owned(self.emp)
+            if not own:
+                return
+            near = min(own, key=lambda p: R.distance(f.x, f.y, p.x, p.y))
+            tx, ty = near.x, near.y
+            t.nl()
         elif m == R.MOVE:
             # [OBS ui1, m4, m5] destination prompt, then the into-system
             # question when the sector holds a solar system
@@ -1187,7 +1198,7 @@ class Session:
         elif m != R.NONE:
             what = {R.VIEW: "view", R.COLONIZE: "colonize", R.BOMBARD: "bombard",
                     R.INVADE: "invade", R.BLITZ: "blitz", R.SCOUT_SYSTEM: "scout",
-                    R.GUARD_WORLD: "guard", R.SALVAGE: "salvage at"}.get(m)
+                    R.GUARD_WORLD: "guard"}.get(m)
             t.nl()
             t.line(f"Enter coordinates of the {'world to ' + what if what else 'destination'}:")
             t.nl()
@@ -1201,7 +1212,7 @@ class Session:
                 return
             tx, ty = xy
             needs_world = m in (R.VIEW, R.COLONIZE, R.BOMBARD, R.INVADE, R.BLITZ,
-                                R.SCOUT_SYSTEM, R.GUARD_WORLD, R.SALVAGE)
+                                R.SCOUT_SYSTEM, R.GUARD_WORLD)
             if needs_world and g.planet_at(tx, ty) is None:
                 t.line(f"There is no solar system at ({tx},{ty}).")
                 return
@@ -1226,6 +1237,8 @@ class Session:
             return
         for x in fleets:
             x.mission, x.tx, x.ty, x.speed = m, tx, ty, min(speed, x.max_speed)
+            if not x.combat():
+                x.roe = 0     # [OBS uT1] a fleet without warships is set to ROE 0
             if m == R.JOIN:
                 x.raw[35] = join_to   # [OBS e28] host fleet number
             if m == R.MOVE:
@@ -1254,6 +1267,8 @@ class Session:
                 R.GUARD_SB: "Guard starbase"}.get(m)
         if m == R.JOIN:
             return f"Join {ordinal(host)} Fleet now in {place}"
+        if m == R.SALVAGE:
+            return f"SALVAGE Fleet at {place}"     # [OBS uS1 screens]
         if verb:
             return f"{verb} in {place}"
         if m == R.MOVE:
