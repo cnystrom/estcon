@@ -1,0 +1,12 @@
+# e13-build-mix: year3001, 85pts: build 1DD 1CA 1SC 1TT 1ET 2 armies 1? 
+base=e08-maint-noorders
+keys=L:p L:b L:s L:1 L:1 L:2 L:1 L:4 L:1 L:5 L:1 L:6 L:1 L:9 L:2 L:0
+PLANETS.DAT: len 1940->1940, 6 bytes changed
+  @ 1297 rec13+36   00 -> 01
+  @ 1299 rec13+38   00 -> 01
+  @ 1303 rec13+42   00 -> 01
+  @ 1305 rec13+44   00 -> 01
+  @ 1307 rec13+46   00 -> 01
+  @ 1313 rec13+52   00 -> 02
+PLAYER.DAT: len 440->440, 1 bytes changed
+  @   78 rec0+78    b8 -> b9

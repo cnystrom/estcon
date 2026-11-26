@@ -37,9 +37,24 @@ class Session:
         self.g.save()
 
     def menu(self, title: str, options: list[str], prompt: str, letters: str,
-             help_text: dict[str, str]) -> str:
+             help_text: dict[str, str], rows: list[list[str]] | None = None) -> str:
         t = self.t
-        if not t.expert:
+        if not t.expert and rows:
+            # [OBS] explicit screen layout copied from the original's menu
+            t.nl()
+            for r in rows:
+                line = ""
+                for i, cell in enumerate(r):
+                    if i == 0 and cell == title:
+                        line += t.bar_text(cell) if hasattr(t, "bar_text") else cell
+                        line += " " * max(1, 26 - len(cell))
+                        continue
+                    if cell:
+                        line += t.hotkey(cell)
+                    if i < len(r) - 1:
+                        line += " " * max(1, (26 if i == 0 else 28) - len(cell))
+                t.line(line.rstrip())
+        elif not t.expert:
             t.nl()
             t.bar(title)
             opts = COMMON[:3] + options + COMMON[3:]
@@ -149,7 +164,12 @@ class Session:
                                          "P>LANET COMMAND MENU...", "F>LEET COMMAND MENU...",
                                          "T>otal Planet Database", "B>rief Empire Report",
                                          "D>etailed Empire Report"],
-                          "MAIN COMMAND", "HQXVAGPFTIBD", help_)
+                          "MAIN COMMAND", "HQXVAGPFTIBD", help_, rows=[
+                              ["MAIN MENU:"],
+                              ["  H>elp with commands", "A>nsi color ON/OFF", "T>otal Planet Database"],
+                              ["  Q>uit back to BBS", "G>ENERAL COMMAND MENU...", "I>nfo about a Planet"],
+                              ["  X>pert mode ON/OFF", "P>LANET COMMAND MENU...", "B>rief Empire Report"],
+                              ["  V>iew Partial Map", "F>LEET COMMAND MENU...", "D>etailed Empire Report"]])
             if self.common(k):
                 continue
             if k == "Q":
@@ -190,9 +210,9 @@ class Session:
         t, g, pl = self.t, self.g, self.me
         if confirm:
             t.nl()
-            t.line("This shows your whole empire in one report, handy for capturing")
-            t.line("to a file with your terminal program.")
-            if not t.yesno("Show the report?", default=True):
+            t.line("This function displays your empire information in detailed format")
+            t.line("to allow you to capture it to a text file.")
+            if not t.yesno("Confirm: Display report?", default=True):
                 return
         own, active, dock = self.empire_numbers()
         cur = sum(p.production for p in own)
@@ -230,10 +250,11 @@ class Session:
     # ------------------------------------------------------------ database / map
     def ask_xy(self, what: str, dx: int | None = None, dy: int | None = None):
         n = self.g.size
-        x = self.t.number(f"Enter X coordinate {what}or (A)bort:", 1, n, dx)
+        x = self.t.number(f"Enter X coordinate {what}or <A>bort:", 1, n, dx)
         if x is None:
             return None
-        y = self.t.number(f"Enter Y coordinate {what}or (A)bort:", 1, n, dy)
+        self.t.nl()
+        y = self.t.number(f"Enter Y coordinate {what}or <A>bort:", 1, n, dy)
         if y is None:
             return None
         return x, y
@@ -308,49 +329,77 @@ class Session:
         t.more([self.intel_line(pno) for pno, p, it in rows] or ["No planets match."])
 
     def starmap(self):
+        """[OBS] partial map: 17 x 17 window centred (clamped) on the asked
+        sector, crosshair through the asked sector, legend at the right."""
         t, g = self.t, self.g
         hp = g.planets[self.me.home - 1]
-        xy = self.ask_xy("for the map centre ", hp.x, hp.y)
-        if not xy:
+        t.nl()
+        x = t.number("Enter X coordinate for center of partial map or <A>bort:", 1, g.size, hp.x)
+        if x is None:
             return
-        cx, cy = xy
+        t.nl()
+        y = t.number("Enter Y coordinate for center of partial map or <A>bort:", 1, g.size, hp.y)
+        if y is None:
+            return
         show_pot = False
+        legend = ['"."= Empty Sector', '"*"= Unowned Planet', '"#"= Owned by Emp #',
+                  '"O"= Planet You Own', '"?"= Unexplored', "", "  STARMAP MENU",
+                  "   7 8 9  Enter", "   4   6  number to", "   1 2 3  move map.",
+                  "  5=show max produx"]
+        w = min(17, g.size)
         while True:
+            cx = min(max(x, (w + 1) // 2), g.size - w // 2)
+            cy = min(max(y, (w + 1) // 2), g.size - w // 2)
+            x0, y0 = cx - (w - 1) // 2, cy - (w - 1) // 2
             t.nl()
-            for y in range(cy + 8, cy - 9, -1):
-                row = f"{y:>3}|" if 1 <= y <= g.size else "   |"
-                for x in range(cx - 8, cx + 9):
-                    cell = "    "
-                    if 1 <= x <= g.size and 1 <= y <= g.size:
-                        p = g.planet_at(x, y)
-                        if p is None:
-                            cell = "  . "
+            t.line(f" Map Center at Sector ({cx},{cy})")
+            border = "    +" + "-" * (3 * w + 1) + "+"
+            t.line(border)
+            for i, yy in enumerate(range(y0 + w - 1, y0 - 1, -1)):
+                row = f"{yy:>2} -|"
+                for xx in range(x0, x0 + w):
+                    p = g.planet_at(xx, yy)
+                    sym = None
+                    if p is not None:
+                        it = g.intel_for(self.emp, g.planet_no(p))
+                        if show_pot:
+                            sym = "?" if it.potential == 0xFF else str(it.potential)
+                        elif it.owner == 0xFF:
+                            sym = "?"
+                        elif it.owner == 0:
+                            sym = "*"
+                        elif it.owner == self.emp:
+                            sym = "O"
                         else:
-                            it = g.intel_for(self.emp, g.planet_no(p))
-                            if show_pot:
-                                v = it.potential
-                                cell = " ?? " if v == 0xFF else f"{v:>3} "
-                            elif it.owner == 0xFF:
-                                cell = "  * "
-                            elif it.owner == 0:
-                                cell = "  o "
-                            else:
-                                cell = f"{it.owner:>3} "
-                                if it.owner == self.emp:
-                                    cell = t.c(LGREEN, cell)
-                    row += cell
+                            sym = str(it.owner)
+                    if sym is None:
+                        if yy == y and xx == x:
+                            sym = "+"
+                        elif yy == y:
+                            sym = "-"
+                        elif xx == x:
+                            sym = "|"
+                        else:
+                            sym = "."
+                    fill = "-" if yy == y else " "
+                    row += (fill + sym.rjust(2, fill)) if len(sym) < 3 else sym[:3]
+                row += " |" if y != yy else "-|"
+                if i < len(legend):
+                    row += " " + legend[i]
                 t.line(row)
-            t.line("    " + "".join(f"{x:>3} " if 1 <= x <= g.size else "    "
-                                    for x in range(cx - 8, cx + 9)))
-            t.line("Slide: 8=up 2=down 4=left 6=right  5=toggle potential  0=done")
-            k = t.token("-> ")
-            if k in ("", "0", "q", "Q"):
+            t.line(border)
+            t.nl()
+            t.line("     " + "".join(f"{xx:>3}" for xx in range(x0, x0 + w)))
+            t.nl()
+            k = t.token("Map Command:(1 2 3 4 5 6 7 8 9) [Enter]=quit -> ")
+            if k in ("", "0") or k.upper() == "Q":
                 return
-            if k == "8": cy = min(g.size, cy + 8)
-            elif k == "2": cy = max(1, cy - 8)
-            elif k == "4": cx = max(1, cx - 8)
-            elif k == "6": cx = min(g.size, cx + 8)
-            elif k == "5": show_pot = not show_pot
+            dx = {"1": -1, "4": -1, "7": -1, "3": 1, "6": 1, "9": 1}.get(k, 0)
+            dy = {"1": -1, "2": -1, "3": -1, "7": 1, "8": 1, "9": 1}.get(k, 0)
+            if k == "5":
+                show_pot = not show_pot
+            x = min(max(1, x + dx), g.size)
+            y = min(max(1, y + dy), g.size)
 
     # ------------------------------------------------------------ general
     def general_menu(self):
@@ -364,7 +413,12 @@ class Session:
                           "P>rofile of your empire", "M>ap of the galaxy", "R>eview messages/results",
                           "D>elete ALL messages/results", "O>ther empires (rankings)",
                           "E>nemies, declare or list", "C>ommunicate (send message)"],
-                          "GENERAL COMMAND", "HQXVIASPMCRDOE", help_)
+                          "GENERAL COMMAND", "HQXVIASPMCRDOE", help_, rows=[
+                              ["GENERAL COMMAND CENTER:", "I>nfo about a Planet", "C>ommunicate (send message)"],
+                              ["  H>elp with commands", "A>utopilot ON/OFF", "R>eview messages/results"],
+                              ["  Q>uit to main menu", "S>tatus, your", "D>elete ALL messages/results"],
+                              ["  X>pert mode ON/OFF", "P>rofile of your empire", "O>ther empires (rankings)"],
+                              ["  V>iew Partial Starmap", "M>ap of the galaxy", "E>nemies, declare or list"]])
             if self.common(k):
                 continue
             t, g = self.t, self.g
@@ -866,7 +920,7 @@ class Session:
             return None
         hi = max(f.number for f in fl)
         while True:
-            n = self.t.number(f"{prompt} (1 - {hi}) or (A)bort?", 1, hi)
+            n = self.t.number(f"{prompt} (1 - {hi}) or [A]bort? ", 1, hi)
             if n is None:
                 return None
             f = self.g.fleet_by_number(self.emp, n)
@@ -968,8 +1022,18 @@ class Session:
         t, g = self.t, self.g
         ms = self.missions_for(f) if not group else \
             [m for m in range(16) if all(m in self.missions_for(x) for x in group)]
+        if not g.bases_of(self.emp):
+            ms = [m for m in ms if m != R.GUARD_SB]   # [OBS] hidden without a starbase
+        # [OBS] header lines and dashed frame of the mission list
         t.nl()
-        t.bar(f"Possible missions for the {ordinal(f.number)} Fleet:")
+        t.nl()
+        t.line("Note: All missions also include movement (if required).")
+        t.line(f"{ordinal(f.number)} Fleet's current mission : {self.order_text(f.mission, f.tx, f.ty, f.raw[35])}")
+        t.line(f"{ordinal(f.number)} Fleet's current location: "
+               f"{'Solar System' if g.planet_at(f.x, f.y) else 'Sector'} at ({f.x},{f.y})")
+        t.nl()
+        t.line(f"Possible missions for the {ordinal(f.number)} Fleet:")
+        t.line("-" * 79)
         half = math.ceil(len(ms) / 2)
         for i in range(half):
             a = ms[i]
@@ -978,10 +1042,11 @@ class Session:
             if i + half < len(ms):
                 b = ms[i + half]
                 r = f"<{b}> {R.MISSION_NAMES[b]}"
-            t.line(f"   {l:<36}{r}")
+            t.line(f"      {l:<32}{r}")
+        t.line("-" * 79)
         t.nl()
         while True:
-            v = t.token("Enter the number corresponding to the mission or (A)bort. -> ")
+            v = t.token("Enter the number corresponding to the mission or [A]bort. -> ")
             if v.lower() in ("a", "q", ""):
                 return
             if v.isdigit() and int(v) in ms:
@@ -1270,15 +1335,17 @@ def first_time(g: Game, t: Term, user: str) -> int | None:
     help_ = {"H": "show this help", "Q": "leave the game", "L": "list the empires in this game",
              "J": "join this game and take an empire", "A": "ANSI colour on or off",
              "V": "read the game introduction"}
+    show = True
     while True:
         t.nl()
-        if not t.expert:
+        if show and not t.expert:
             t.bar("FIRST TIME MENU:")
             t.line("  " + t.hotkey("H>elp with commands") + "     " + t.hotkey("L>ist current empires")
                    + "     " + t.hotkey("A>nsi color ON/OFF"))
             t.line("  " + t.hotkey("Q>uit back to BBS") + "       " + t.hotkey("J>oin this game")
                    + "           " + t.hotkey("V>iew Game Introduction"))
         k = t.token(t.c(BLACK, "FIRST TIME COMMAND", LGRAY) + " " + t.c(YELLOW, "<-H,Q,L,J,A,V->") + " ").upper()[:1]
+        show = k != ""          # an empty line only repeats the prompt
         if k == "Q":
             return None
         if k == "H":

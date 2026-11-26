@@ -1,0 +1,69 @@
+# g65-y6: ECMAINT /I /R
+base=g65-y5
+CONQUEST.DAT: len 10->10, 1 bytes changed
+  @    0            be -> bf
+DATABASE.DAT: len 8000->8000, 18 bytes changed
+  @ 1222 rec12+22   bd -> be
+  @ 1224 rec12+24   bd -> be
+  @ 1229 rec12+29   04 -> 05
+  @ 1230 rec12+30   0b -> 0e
+  @ 1239 rec12+39   bd -> be
+  @ 1322 rec13+22   bd -> be
+  @ 1324 rec13+24   bd -> be
+  @ 1330 rec13+30   9a -> db
+  @ 1339 rec13+39   bd -> be
+  @ 3522 rec35+22   bd -> be
+  @ 3524 rec35+24   bd -> be
+  @ 3539 rec35+39   bd -> be
+  @ 4422 rec44+22   bd -> be
+  @ 4424 rec44+24   bd -> be
+  @ 4439 rec44+39   bd -> be
+  @ 6822 rec68+22   bd -> be
+  @ 6824 rec68+24   bd -> be
+  @ 6839 rec68+39   bd -> be
+DATABASE.SAV: len 8000->8000, 17 bytes changed
+  @ 1222            bc -> bd
+  @ 1224            bc -> bd
+  @ 1230            08 -> 0b
+  @ 1239            bc -> bd
+  @ 1322            bc -> bd
+  @ 1324            bc -> bd
+  @ 1330            59 -> 9a
+  @ 1339            bc -> bd
+  @ 3522            bc -> bd
+  @ 3524            bc -> bd
+  @ 3539            bc -> bd
+  @ 4422            bc -> bd
+  @ 4424            bc -> bd
+  @ 4439            bc -> bd
+  @ 6822            bc -> bd
+  @ 6824            bc -> bd
+  @ 6839            bc -> bd
+PLANETS.DAT: len 1940->1940, 12 bytes changed
+  @ 1168 rec12+4    1b -> 14
+  @ 1169 rec12+5    2f -> ae
+  @ 1170 rec12+6    dd -> 47
+  @ 1171 rec12+7    24 -> e1
+  @ 1172 rec12+8    0a -> 16
+  @ 1174 rec12+10   28 -> ef
+  @ 1175 rec12+11   0f -> 5a
+  @ 1176 rec12+12   0b -> 42
+  @ 1177 rec12+13   35 -> 3e
+  @ 1178 rec12+14   30 -> 61
+  @ 1274 rec13+13   00 -> 80
+  @ 1275 rec13+14   4d -> 6d
+PLANETS.SAV: len 1940->1940, 12 bytes changed
+  @ 1168            cf -> 1b
+  @ 1169            f7 -> 2f
+  @ 1170            53 -> dd
+  @ 1171            e3 -> 24
+  @ 1172            05 -> 0a
+  @ 1174            d9 -> 28
+  @ 1175            5f -> 0f
+  @ 1176            76 -> 0b
+  @ 1177            4f -> 35
+  @ 1178            03 -> 30
+  @ 1274            80 -> 00
+  @ 1275            2c -> 4d
+RANKINGS.TXT: len 1508->1508, 1 bytes changed
+  @   90            36 -> 37

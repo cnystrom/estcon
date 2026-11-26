@@ -1,0 +1,5 @@
+# e20-autopilot: general: autopilot toggle on
+base=e03c-joined-exited
+keys=L:g L:a L:y
+PLAYER.DAT: len 440->440, 1 bytes changed
+  @  109 rec0+109   00 -> 01

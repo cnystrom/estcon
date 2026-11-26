@@ -1,0 +1,5 @@
+# e07-tax65: set empire tax 50->65
+base=e03c-joined-exited
+keys=L:p L:t L:65
+PLAYER.DAT: len 440->440, 1 bytes changed
+  @   81 rec0+81    32 -> 41

@@ -1,0 +1,7 @@
+# e25-order-colonize: fleet 1 (CA+ET) order 12 colonize world (13,12), default speed
+base=e03c-joined-exited
+keys=L:f L:o L:1 L:12 L:13 L:12 L: L:y
+FLEETS.DAT: len 864->864, 3 bytes changed
+  @   10 rec0+10    00 -> 03
+  @   31 rec0+31    05 -> 0c
+  @   33 rec0+33    0d -> 0c

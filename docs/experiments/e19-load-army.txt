@@ -1,0 +1,7 @@
+# e19: load 1 army onto fleet 5 (1 TT)
+base=e15-comm-TT
+FLEETS.DAT: len 918->918, 2 bytes changed
+  @  908 rec16+44   01 -> 00
+  @  910 rec16+46   00 -> 01
+PLANETS.DAT: len 1940->1940, 1 bytes changed
+  @ 1349 rec13+88   0c -> 0b

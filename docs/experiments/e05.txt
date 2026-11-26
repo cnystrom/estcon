@@ -1,0 +1,2 @@
+PLANETS.DAT: len 1940->1940, 1 bytes changed
+  @ 1297 rec13+36   00 -> 01

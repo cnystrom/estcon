@@ -1,0 +1,45 @@
+# e24b-maint-SB: ECMAINT /I /R
+base=e24-build-SB
+CONQUEST.DAT: len 10->10, 1 bytes changed
+  @    0            bb -> bc
+DATABASE.DAT: len 8000->8000, 12 bytes changed
+  @ 1322 rec13+22   ba -> bb
+  @ 1324 rec13+24   ba -> bb
+  @ 1339 rec13+39   ba -> bb
+  @ 3522 rec35+22   ba -> bb
+  @ 3524 rec35+24   ba -> bb
+  @ 3539 rec35+39   ba -> bb
+  @ 4422 rec44+22   ba -> bb
+  @ 4424 rec44+24   ba -> bb
+  @ 4439 rec44+39   ba -> bb
+  @ 6822 rec68+22   ba -> bb
+  @ 6824 rec68+24   ba -> bb
+  @ 6839 rec68+39   ba -> bb
+DATABASE.SAV: len 8000->8000, 13 bytes changed
+  @ 1322            b9 -> ba
+  @ 1324            b9 -> ba
+  @ 1330            47 -> 4c
+  @ 1339            b9 -> ba
+  @ 3522            b9 -> ba
+  @ 3524            b9 -> ba
+  @ 3539            b9 -> ba
+  @ 4422            b9 -> ba
+  @ 4424            b9 -> ba
+  @ 4439            b9 -> ba
+  @ 6822            b9 -> ba
+  @ 6824            b9 -> ba
+  @ 6839            b9 -> ba
+PLANETS.DAT: len 1940->1940, 2 bytes changed
+  @ 1309 rec13+48   01 -> 00
+  @ 1341 rec13+80   00 -> 01
+PLANETS.SAV: len 1940->1940, 4 bytes changed
+  @ 1275            0e -> 18
+  @ 1301            01 -> 00
+  @ 1309            00 -> 01
+  @ 1325            00 -> 01
+PLAYER.SAV: len 440->440, 1 bytes changed
+  @   78            ba -> bb
+RANKINGS.TXT: len 1508->1508, 3 bytes changed
+  @   68            34 -> 35
+  @   69            39 -> 37
+  @   90            33 -> 34

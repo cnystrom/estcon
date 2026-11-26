@@ -1,0 +1,83 @@
+# e25e-maint4: ECMAINT /I /R
+base=e25d-maint3
+CONQUEST.DAT: len 10->10, 1 bytes changed
+  @    0            bb -> bc
+DATABASE.DAT: len 8000->8000, 18 bytes changed
+  @ 1222 rec12+22   ba -> bb
+  @ 1224 rec12+24   ba -> bb
+  @ 1229 rec12+29   06 -> 09
+  @ 1230 rec12+30   05 -> 0a
+  @ 1239 rec12+39   ba -> bb
+  @ 1322 rec13+22   ba -> bb
+  @ 1324 rec13+24   ba -> bb
+  @ 1330 rec13+30   b9 -> eb
+  @ 1339 rec13+39   ba -> bb
+  @ 3522 rec35+22   ba -> bb
+  @ 3524 rec35+24   ba -> bb
+  @ 3539 rec35+39   ba -> bb
+  @ 4422 rec44+22   ba -> bb
+  @ 4424 rec44+24   ba -> bb
+  @ 4439 rec44+39   ba -> bb
+  @ 6822 rec68+22   ba -> bb
+  @ 6824 rec68+24   ba -> bb
+  @ 6839 rec68+39   ba -> bb
+DATABASE.SAV: len 8000->8000, 18 bytes changed
+  @ 1222            b9 -> ba
+  @ 1224            b9 -> ba
+  @ 1229            04 -> 06
+  @ 1230            02 -> 05
+  @ 1239            b9 -> ba
+  @ 1322            b9 -> ba
+  @ 1324            b9 -> ba
+  @ 1330            87 -> b9
+  @ 1339            b9 -> ba
+  @ 3522            b9 -> ba
+  @ 3524            b9 -> ba
+  @ 3539            b9 -> ba
+  @ 4422            b9 -> ba
+  @ 4424            b9 -> ba
+  @ 4439            b9 -> ba
+  @ 6822            b9 -> ba
+  @ 6824            b9 -> ba
+  @ 6839            b9 -> ba
+PLANETS.DAT: len 1940->1940, 13 bytes changed
+  @ 1167 rec12+3    83 -> 84
+  @ 1168 rec12+4    f4 -> 64
+  @ 1169 rec12+5    fd -> 3b
+  @ 1170 rec12+6    d4 -> df
+  @ 1171 rec12+7    78 -> 4f
+  @ 1172 rec12+8    45 -> 13
+  @ 1173 rec12+9    83 -> 84
+  @ 1174 rec12+10   b1 -> 0b
+  @ 1175 rec12+11   72 -> d7
+  @ 1176 rec12+12   68 -> a3
+  @ 1177 rec12+13   91 -> 70
+  @ 1178 rec12+14   23 -> 1b
+  @ 1275 rec13+14   39 -> 6b
+PLANETS.SAV: len 1940->1940, 12 bytes changed
+  @ 1168            6d -> f4
+  @ 1169            e7 -> fd
+  @ 1170            fb -> d4
+  @ 1171            a9 -> 78
+  @ 1172            01 -> 45
+  @ 1173            82 -> 83
+  @ 1174            6d -> b1
+  @ 1175            e7 -> 72
+  @ 1176            fb -> 68
+  @ 1177            a9 -> 91
+  @ 1178            01 -> 23
+  @ 1275            07 -> 39
+PLAYER.DAT: len 440->440, 1 bytes changed
+  @   82 rec0+82    6a -> 6d
+PLAYER.SAV: len 440->440, 1 bytes changed
+  @   82            68 -> 6a
+RANKINGS.TXT: len 1508->1508, 7 bytes changed
+  @   90            33 -> 34
+  @  453            36 -> 39
+  @  461            34 -> 36
+  @  930            36 -> 39
+  @  938            34 -> 36
+  @ 1402            36 -> 39
+  @ 1410            34 -> 36
+SETUP.DAT: len 522->522, 1 bytes changed
+  @   13            68 -> 6a

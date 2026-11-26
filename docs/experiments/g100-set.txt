@@ -1,0 +1,20 @@
+# g100-set: set tax 100
+base=e25b-maint1
+keys=L:n L:n L: L:Colony L:y L: L:p L:t L:100
+DATABASE.DAT: len 8000->8000, 6 bytes changed
+  @ 1200 rec12+0    0d -> 06
+  @ 1201 rec12+1    4e -> 43
+  @ 1203 rec12+3    74 -> 6c
+  @ 1204 rec12+4    20 -> 6f
+  @ 1205 rec12+5    4e -> 6e
+  @ 1206 rec12+6    61 -> 79
+PLANETS.DAT: len 1940->1940, 6 bytes changed
+  @ 1179 rec12+15   0d -> 06
+  @ 1180 rec12+16   4e -> 43
+  @ 1182 rec12+18   74 -> 6c
+  @ 1183 rec12+19   20 -> 6f
+  @ 1184 rec12+20   4e -> 6e
+  @ 1185 rec12+21   61 -> 79
+PLAYER.DAT: len 440->440, 2 bytes changed
+  @   78 rec0+78    b8 -> b9
+  @   81 rec0+81    32 -> 64

@@ -1,0 +1,57 @@
+# e17-maint-BB: ECMAINT /I /R
+base=e16-build-BB
+CONQUEST.DAT: len 10->10, 1 bytes changed
+  @    0            ba -> bb
+DATABASE.DAT: len 8000->8000, 13 bytes changed
+  @ 1322 rec13+22   b9 -> ba
+  @ 1324 rec13+24   b9 -> ba
+  @ 1330 rec13+30   47 -> 4c
+  @ 1339 rec13+39   b9 -> ba
+  @ 3522 rec35+22   b9 -> ba
+  @ 3524 rec35+24   b9 -> ba
+  @ 3539 rec35+39   b9 -> ba
+  @ 4422 rec44+22   b9 -> ba
+  @ 4424 rec44+24   b9 -> ba
+  @ 4439 rec44+39   b9 -> ba
+  @ 6822 rec68+22   b9 -> ba
+  @ 6824 rec68+24   b9 -> ba
+  @ 6839 rec68+39   b9 -> ba
+DATABASE.SAV: len 8000->8000, 14 bytes changed
+  @ 1322            b8 -> b9
+  @ 1324            b8 -> b9
+  @ 1330            55 -> 47
+  @ 1335            0a -> 0c
+  @ 1339            b8 -> b9
+  @ 3522            b8 -> b9
+  @ 3524            b8 -> b9
+  @ 3539            b8 -> b9
+  @ 4422            b8 -> b9
+  @ 4424            b8 -> b9
+  @ 4439            b8 -> b9
+  @ 6822            b8 -> b9
+  @ 6824            b8 -> b9
+  @ 6839            b8 -> b9
+PLANETS.DAT: len 1940->1940, 3 bytes changed
+  @ 1275 rec13+14   0e -> 18
+  @ 1301 rec13+40   01 -> 00
+  @ 1325 rec13+64   00 -> 01
+PLANETS.SAV: len 1940->1940, 14 bytes changed
+  @ 1275            2a -> 0e
+  @ 1297            01 -> 00
+  @ 1299            01 -> 00
+  @ 1301            00 -> 01
+  @ 1303            01 -> 00
+  @ 1305            01 -> 00
+  @ 1307            01 -> 00
+  @ 1313            02 -> 00
+  @ 1317            00 -> 01
+  @ 1321            00 -> 01
+  @ 1329            00 -> 01
+  @ 1333            00 -> 01
+  @ 1337            00 -> 01
+  @ 1349            0a -> 0c
+PLAYER.SAV: len 440->440, 1 bytes changed
+  @   78            b9 -> ba
+RANKINGS.TXT: len 1508->1508, 2 bytes changed
+  @   69            33 -> 39
+  @   90            32 -> 33

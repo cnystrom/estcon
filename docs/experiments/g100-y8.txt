@@ -1,0 +1,49 @@
+# g100-y8: ECMAINT /I /R
+base=g100-y7
+CONQUEST.DAT: len 10->10, 1 bytes changed
+  @    0            c0 -> c1
+DATABASE.DAT: len 8000->8000, 17 bytes changed
+  @ 1222 rec12+22   bf -> c0
+  @ 1224 rec12+24   bf -> c0
+  @ 1230 rec12+30   07 -> 08
+  @ 1239 rec12+39   bf -> c0
+  @ 1322 rec13+22   bf -> c0
+  @ 1324 rec13+24   bf -> c0
+  @ 1330 rec13+30   e3 -> e4
+  @ 1339 rec13+39   bf -> c0
+  @ 3522 rec35+22   bf -> c0
+  @ 3524 rec35+24   bf -> c0
+  @ 3539 rec35+39   bf -> c0
+  @ 4422 rec44+22   bf -> c0
+  @ 4424 rec44+24   bf -> c0
+  @ 4439 rec44+39   bf -> c0
+  @ 6822 rec68+22   bf -> c0
+  @ 6824 rec68+24   bf -> c0
+  @ 6839 rec68+39   bf -> c0
+DATABASE.SAV: len 8000->8000, 17 bytes changed
+  @ 1222            be -> bf
+  @ 1224            be -> bf
+  @ 1230            06 -> 07
+  @ 1239            be -> bf
+  @ 1322            be -> bf
+  @ 1324            be -> bf
+  @ 1330            e2 -> e3
+  @ 1339            be -> bf
+  @ 3522            be -> bf
+  @ 3524            be -> bf
+  @ 3539            be -> bf
+  @ 4422            be -> bf
+  @ 4424            be -> bf
+  @ 4439            be -> bf
+  @ 6822            be -> bf
+  @ 6824            be -> bf
+  @ 6839            be -> bf
+PLANETS.DAT: len 1940->1940, 3 bytes changed
+  @ 1173 rec12+9    83 -> 84
+  @ 1178 rec12+14   60 -> 00
+  @ 1275 rec13+14   62 -> 63
+PLANETS.SAV: len 1940->1940, 2 bytes changed
+  @ 1178            40 -> 60
+  @ 1275            61 -> 62
+RANKINGS.TXT: len 1508->1508, 1 bytes changed
+  @   90            38 -> 39

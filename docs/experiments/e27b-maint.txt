@@ -1,0 +1,79 @@
+# e27b-maint: ECMAINT /I /R
+base=e27-build-SB2
+BASES.SAV: len 0->35, 35 bytes changed
+  @    0            -- -> 00
+  @    1            -- -> 00
+  @    2            -- -> 01
+  @    3            -- -> 00
+  @    4            -- -> 01
+  @    5            -- -> 00
+  @    6            -- -> 00
+  @    7            -- -> 01
+  @    8            -- -> 00
+  @    9            -- -> 00
+  @   10            -- -> 00
+  @   11            -- -> 0d
+  @   12            -- -> 0d
+  @   13            -- -> 80
+  @   14            -- -> 00
+  @   15            -- -> 00
+  @   16            -- -> 00
+  @   17            -- -> 00
+  @   18            -- -> 00
+  @   19            -- -> 80
+  @   20            -- -> 00
+  @   21            -- -> 00
+  @   22            -- -> 00
+  @   23            -- -> 00
+  @   24            -- -> 00
+  @   25            -- -> 81
+  @   26            -- -> 00
+  @   27            -- -> 00
+  @   28            -- -> 00
+  @   29            -- -> 00
+  @   30            -- -> 00
+  @   31            -- -> 00
+  @   32            -- -> 0d
+  @   33            -- -> 0d
+  @   34            -- -> 01
+CONQUEST.DAT: len 10->10, 1 bytes changed
+  @    0            bc -> bd
+DATABASE.DAT: len 8000->8000, 12 bytes changed
+  @ 1322 rec13+22   bb -> bc
+  @ 1324 rec13+24   bb -> bc
+  @ 1339 rec13+39   bb -> bc
+  @ 3522 rec35+22   bb -> bc
+  @ 3524 rec35+24   bb -> bc
+  @ 3539 rec35+39   bb -> bc
+  @ 4422 rec44+22   bb -> bc
+  @ 4424 rec44+24   bb -> bc
+  @ 4439 rec44+39   bb -> bc
+  @ 6822 rec68+22   bb -> bc
+  @ 6824 rec68+24   bb -> bc
+  @ 6839 rec68+39   bb -> bc
+DATABASE.SAV: len 8000->8000, 12 bytes changed
+  @ 1322            ba -> bb
+  @ 1324            ba -> bb
+  @ 1339            ba -> bb
+  @ 3522            ba -> bb
+  @ 3524            ba -> bb
+  @ 3539            ba -> bb
+  @ 4422            ba -> bb
+  @ 4424            ba -> bb
+  @ 4439            ba -> bb
+  @ 6822            ba -> bb
+  @ 6824            ba -> bb
+  @ 6839            ba -> bb
+PLANETS.DAT: len 1940->1940, 2 bytes changed
+  @ 1309 rec13+48   01 -> 00
+  @ 1341 rec13+80   00 -> 01
+PLAYER.DAT: len 440->440, 1 bytes changed
+  @   70 rec0+70    00 -> 01
+PLAYER.SAV: len 440->440, 2 bytes changed
+  @   68            00 -> 01
+  @   78            bb -> bc
+RANKINGS.TXT: len 1508->1508, 4 bytes changed
+  @   66            33 -> 34
+  @   68            35 -> 32
+  @   69            37 -> 38
+  @   90            34 -> 35

@@ -1,0 +1,4 @@
+# e21: declare empire 3 enemy
+base=e03c-joined-exited
+PLAYER.DAT: len 440->440, 1 bytes changed
+  @   86 rec0+86    00 -> 01

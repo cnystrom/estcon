@@ -1,0 +1,7 @@
+# e10-order-f3-view: fleet 3 (1 DD at 13,13) order 9 view world (13,12), default speed 6
+base=e03c-joined-exited
+keys=L:f L:o L:3 L:9 L:13 L:12 L: L:y
+FLEETS.DAT: len 864->864, 3 bytes changed
+  @  118 rec2+10    00 -> 06
+  @  139 rec2+31    05 -> 09
+  @  141 rec2+33    0d -> 0c

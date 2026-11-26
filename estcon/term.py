@@ -84,6 +84,9 @@ class Term:
             self.write(text)
         self.nl()
 
+    def bar_text(self, text: str) -> str:
+        return self.color(BLACK, LGRAY) + text + self.reset() if self.ansi else text
+
     def hotkey(self, label: str) -> str:
         """Render 'X>rest' with the letter highlighted."""
         if ">" not in label:

@@ -1,0 +1,5 @@
+# e06-build-TT: build 1 TT (unit 5) on home
+base=e03c-joined-exited
+keys=L:p L:b L:s L:5 L:1 L:0
+PLANETS.DAT: len 1940->1940, 1 bytes changed
+  @ 1305 rec13+44   00 -> 01

@@ -54,5 +54,7 @@ if __name__ == "__main__":
     shot(g, ["", "p", "b", "s", "<SNAP>"], f"{dest}/ours-build.png")
     shot(g, ["", "f", "o", "3", "<SNAP>"], f"{dest}/ours-missions.png")
     shot(g, ["", "f", "b", "<SNAP>"], f"{dest}/ours-fleets.png")
+    shot(g, ["", "f", "o", "3", "1", "10", "10", "", "<SNAP>"], f"{dest}/ours-order.png")
+    shot(g, ["", "g", "c", "2", "<SNAP>"], f"{dest}/ours-message-to.png")
     maint.run(g, seed=1)
     shot(g, ["", "v", "", "", "<SNAP>"], f"{dest}/ours-starmap.png")

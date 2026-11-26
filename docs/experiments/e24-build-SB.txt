@@ -1,0 +1,7 @@
+# e24-build-SB: build 1 starbase (unit 7) with 76 points
+base=e17-maint-BB
+keys=L:p L:b L:s L:7 L:1 L:0
+PLANETS.DAT: len 1940->1940, 1 bytes changed
+  @ 1309 rec13+48   00 -> 01
+PLAYER.DAT: len 440->440, 1 bytes changed
+  @   78 rec0+78    ba -> bb

@@ -1,0 +1,5 @@
+# e06-build-SC: build 1 SC (unit 4) on home
+base=e03c-joined-exited
+keys=L:p L:b L:s L:4 L:1 L:0
+PLANETS.DAT: len 1940->1940, 1 bytes changed
+  @ 1303 rec13+42   00 -> 01

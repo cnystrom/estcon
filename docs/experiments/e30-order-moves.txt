@@ -1,0 +1,21 @@
+# e30-order-moves: moves: f3 to (16,13) spd6; f4 to (13,15) spd3; f1 to (15,13) spd3; f2 to (10,10) spd3
+base=e03c-joined-exited
+keys=L:f L:o L:3 L:1 L:16 L:13 L: L:y L:o L:4 L:1 L:13 L:15 L:3 L:y L:o L:1 L:1 L:15 L:13 L: L:y L:o L:2 L:1 L:10 L:10 L: L:y L:q
+FLEETS.DAT: len 864->864, 17 bytes changed
+  @   10 rec0+10    00 -> 03
+  @   31 rec0+31    05 -> 01
+  @   32 rec0+32    0d -> 0f
+  @   34 rec0+34    01 -> 00
+  @   64 rec1+10    00 -> 03
+  @   85 rec1+31    05 -> 01
+  @   86 rec1+32    0d -> 0a
+  @   87 rec1+33    0d -> 0a
+  @   88 rec1+34    01 -> 00
+  @  118 rec2+10    00 -> 06
+  @  139 rec2+31    05 -> 01
+  @  140 rec2+32    0d -> 10
+  @  142 rec2+34    01 -> 00
+  @  172 rec3+10    00 -> 03
+  @  193 rec3+31    05 -> 01
+  @  195 rec3+33    0d -> 0f
+  @  196 rec3+34    01 -> 00

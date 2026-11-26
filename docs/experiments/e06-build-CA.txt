@@ -1,0 +1,5 @@
+# e06-build-CA: build 1 CA (unit 2) on home
+base=e03c-joined-exited
+keys=L:p L:b L:s L:2 L:1 L:0
+PLANETS.DAT: len 1940->1940, 1 bytes changed
+  @ 1299 rec13+38   00 -> 01

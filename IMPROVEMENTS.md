@@ -1,0 +1,16 @@
+# Suggested improvements (not implemented)
+
+EC 2.0 plays exactly like v1.5. Nothing here is built in. It is a list for later
+decisions only.
+
+1. **Seeded, logged maintenance.** The original seeds its random numbers from the clock, so a turn can't be replayed. A `--seed` (which EC 2.0 already has for testing) plus a log would let sysops check disputed results.
+2. **Clear the string tails in records.** The original leaves leftover bytes after short strings in MESSAGES and RESULTS records. EC 2.0 copies this for byte compatibility; a cleaner writer could zero them.
+3. **Unlinked fleet records.** A merged fleet keeps its record in FLEETS.DAT, only unlinked. Records could be reused or compacted.
+4. **ETA estimate.** The order screen's ETA uses straight-line distance over the maximum speed. Actual movement can take longer (see FORMATS.md, e30/e31), so the estimate could match the real movement.
+5. **Message addressees.** Messages can only go to joined empires, and there is no way to message the sysop or every empire at once.
+6. **Help text.** Fuller help on each menu, and a short tutorial for new players.
+7. **Larger fleets/bases cap and bigger maps** as a sysop option.
+8. **Modern terminals.** UTF-8 box drawing as an option, and line editing in telnet mode.
+9. **Door formats.** DOOR32.SYS and CHAIN.TXT, and multi-node play with file locking (listed as planned later work).
+10. **Packaging.** A single-file build for sysops without Python.
+11. **Report wording.** Some original report lines are terse. Wording could be clearer, but that would change the saved RESULTS text.

@@ -1,0 +1,7 @@
+# e28-join: fleet 4 order 13 join host fleet 3 (same place, answer n to merge-now)
+base=e03c-joined-exited
+keys=L:f L:o L:4 L:13 L:3 L:n L:y
+FLEETS.DAT: len 864->864, 3 bytes changed
+  @  172 rec3+10    00 -> 06
+  @  193 rec3+31    05 -> 0d
+  @  197 rec3+35    00 -> 03

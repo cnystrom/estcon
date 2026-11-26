@@ -1,0 +1,5 @@
+# e27-build-SB2: build 2nd starbase
+base=e26-comm-SB
+keys=L:p L:b L:s L:7 L:1 L:0
+PLANETS.DAT: len 1940->1940, 1 bytes changed
+  @ 1309 rec13+48   00 -> 01

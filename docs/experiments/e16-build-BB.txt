@@ -1,0 +1,7 @@
+# e16-build-BB: build 1 BB
+base=e14-maint-mix
+keys=L:p L:b L:s L:3 L:1 L:0
+PLANETS.DAT: len 1940->1940, 1 bytes changed
+  @ 1301 rec13+40   00 -> 01
+PLAYER.DAT: len 440->440, 1 bytes changed
+  @   78 rec0+78    b9 -> ba

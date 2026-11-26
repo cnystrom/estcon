@@ -1,0 +1,70 @@
+# g0-y2: ECMAINT /I /R
+base=g0-y1
+CONQUEST.DAT: len 10->10, 1 bytes changed
+  @    0            ba -> bb
+DATABASE.DAT: len 8000->8000, 16 bytes changed
+  @ 1222 rec12+22   b9 -> ba
+  @ 1224 rec12+24   b9 -> ba
+  @ 1229 rec12+29   0b -> 14
+  @ 1239 rec12+39   b9 -> ba
+  @ 1322 rec13+22   b9 -> ba
+  @ 1324 rec13+24   b9 -> ba
+  @ 1339 rec13+39   b9 -> ba
+  @ 3522 rec35+22   b9 -> ba
+  @ 3524 rec35+24   b9 -> ba
+  @ 3539 rec35+39   b9 -> ba
+  @ 4422 rec44+22   b9 -> ba
+  @ 4424 rec44+24   b9 -> ba
+  @ 4439 rec44+39   b9 -> ba
+  @ 6822 rec68+22   b9 -> ba
+  @ 6824 rec68+24   b9 -> ba
+  @ 6839 rec68+39   b9 -> ba
+DATABASE.SAV: len 8000->8000, 16 bytes changed
+  @ 1222            b8 -> b9
+  @ 1224            b8 -> b9
+  @ 1229            01 -> 0b
+  @ 1239            b8 -> b9
+  @ 1322            b8 -> b9
+  @ 1324            b8 -> b9
+  @ 1339            b8 -> b9
+  @ 3522            b8 -> b9
+  @ 3524            b8 -> b9
+  @ 3539            b8 -> b9
+  @ 4422            b8 -> b9
+  @ 4424            b8 -> b9
+  @ 4439            b8 -> b9
+  @ 6822            b8 -> b9
+  @ 6824            b8 -> b9
+  @ 6839            b8 -> b9
+PLANETS.DAT: len 1940->1940, 6 bytes changed
+  @ 1167 rec12+3    84 -> 85
+  @ 1168 rec12+4    0c -> e3
+  @ 1169 rec12+5    02 -> a5
+  @ 1170 rec12+6    2b -> 9b
+  @ 1171 rec12+7    87 -> c4
+  @ 1172 rec12+8    2c -> 1c
+PLANETS.SAV: len 1940->1940, 6 bytes changed
+  @ 1167            81 -> 84
+  @ 1168            00 -> 0c
+  @ 1169            00 -> 02
+  @ 1170            00 -> 2b
+  @ 1171            00 -> 87
+  @ 1172            00 -> 2c
+PLAYER.DAT: len 440->440, 1 bytes changed
+  @   82 rec0+82    6e -> 77
+PLAYER.SAV: len 440->440, 1 bytes changed
+  @   82            65 -> 6e
+RANKINGS.TXT: len 1508->1508, 11 bytes changed
+  @   69            30 -> 31
+  @   90            32 -> 33
+  @  453            30 -> 39
+  @  460            30 -> 31
+  @  461            31 -> 30
+  @  930            30 -> 39
+  @  937            30 -> 31
+  @  938            31 -> 30
+  @ 1402            30 -> 39
+  @ 1409            30 -> 31
+  @ 1410            31 -> 30
+SETUP.DAT: len 522->522, 1 bytes changed
+  @   13            65 -> 6e
