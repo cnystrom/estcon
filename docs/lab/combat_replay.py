@@ -34,8 +34,8 @@ CASES = {
     "cI-t1": ("cI", [], {}), "cD-t1": ("cD", [], {}), "cE-t1": ("cE", [], {}),
     "cF-t1": ("cF", [], {}), "cG-t1": ("cG", [], {}),
     # bombard / invade / blitz ordered through the original's order screen
-    "oD1-t1-a": ("oD1", [(16, (2, 3), (1, 3), None, None, "flee")], {"bomb_pct": 0}),
-    "oD1-t2-a": ("oD1", [(16, (2, 1), (1, 3), None, None, "unable")], {"bomb_pct": 1}),
+    "oD1-t1-a": ("oD1", [(16, (2, 3), (1, 3), None, None, "flee")], {}),
+    "oD1-t2-a": ("oD1", [(16, (2, 1), (1, 3), None, None, "unable")], {}),
     "oE1-t1-a": ("oE1", [(20, (2, 2), (1, 3), {CA: 0, ET: 0}, None, "fight")],
                  {"inv_ships": {BB: 3, CA: 0, DD: 0, SC: 0, ET: 0, TT: 15}, "lost_arm": 5}),
     "oE1-t2-a": ("oE1", [(20, (2, 4), (1, 3), None, None, "flee"),
@@ -69,6 +69,15 @@ CASES = {
                          (34, (2, 4), (1, 3), None, "-1", None),
                          (34, (2, 1), (1, 3), None, {TT: 0}, None)],
                  {"inv_ships": {BB: 0, CA: 2, DD: 0, SC: 0, ET: 0, TT: 5}, "lost_arm": 1}),
+    # failed assaults (batch8)
+    "oH1-t1-a": ("oH1", [], {"inv_ships": {BB: 0, CA: 2, DD: 0, SC: 0, ET: 0, TT: 5}, "lost_arm": 5,
+                             "def_lost": 2, "stored_pct": 8}),
+    "oH1-t2-a": ("oH1", [], {"inv_ships": {BB: 0, CA: 2, DD: 0, SC: 0, ET: 0, TT: 5}, "lost_arm": 5,
+                             "def_lost": 3, "stored_pct": 21}),
+    "oI1-t1-a": ("oI1", [], {"inv_ships": {BB: 0, CA: 0, DD: 0, SC: 0, ET: 0, TT: 5}}),
+    "oI1-t2-a": ("oI1", [], {"inv_ships": {BB: 0, CA: 0, DD: 0, SC: 0, ET: 0, TT: 5}}),
+    "oK1-t1-a": ("oK1", [], {"tt_lost": 5, "inside": 0, "lost_arm": 5}),
+    "oK1-t2-a": ("oK1", [], {"tt_lost": 5, "inside": 0, "lost_arm": 5}),
 }
 
 def replay_turn(events, pins):
@@ -96,7 +105,7 @@ def run(name):
     base, events, pins = CASES[name]
     t = "/tmp/crep-" + name; shutil.rmtree(t, ignore_errors=True)
     shutil.copytree(os.path.join(SNAPS, base), t)
-    if base.startswith(("oE", "oF", "oG")):
+    if base.startswith(("oD", "oE", "oF", "oG", "oH")):
         # the conquest's random results: production left and goods taken
         # (real numbers) as the original stored them in planet 16
         from estcon.state import Game

@@ -128,6 +128,60 @@ def oG(g):   # weak target: empire 2 home stripped to 2 armies, 0 batteries; 2 C
     h = g.planets[g.player(2).home - 1]; h.armies, h.batteries = 2, 0
     setfleet(g, 1, 3, 6, 15, roe=10, ca=2, tt_loaded=5)
 
+def away(g, x=1, y=1):
+    """empire 2's four fleets idle in deep space far from everything"""
+    for n in (1, 2, 3, 4):
+        f = g.fleet_by_number(2, n)
+        ships = {k: getattr(f, k) for k in ("bb", "ca", "dd", "tt", "tt_loaded", "et", "sc")}
+        setfleet(g, 2, n, x, y, roe=6, **{k: v for k, v in ships.items() if v})
+
+def home2(g, armies, batteries):
+    h = g.planets[g.player(2).home - 1]; h.armies, h.batteries = armies, batteries
+    return h
+
+@scen
+def oH(g):   # failed invasion on the ground: 40 armies, no batteries; 2 CA + 5 TT/5 armies
+    enemies(g); away(g); home2(g, 40, 0)
+    setfleet(g, 1, 3, 6, 15, roe=10, ca=2, tt_loaded=5)
+
+@scen
+def oI(g):   # failed invasion at the batteries: 10 batteries; 1 DD + 5 TT/5 armies
+    enemies(g); away(g); home2(g, 10, 10)
+    setfleet(g, 1, 3, 6, 15, roe=10, dd=1, tt_loaded=5)
+
+@scen
+def oK(g):   # failed blitz: 40 armies, 4 batteries; 5 TT/5 armies
+    enemies(g); away(g); home2(g, 40, 4)
+    setfleet(g, 1, 3, 6, 15, roe=10, tt_loaded=5)
+
+@scen
+def oJ(g):   # conquest with no defending fleets anywhere near (byte 32 test)
+    enemies(g); away(g); home2(g, 2, 0)
+    setfleet(g, 1, 3, 6, 15, roe=10, ca=2, tt_loaded=5)
+
+@scen
+def oM(g):   # conquest with the 4 defending fleets in orbit but no enemy declared (no combat)
+    home2(g, 2, 0)
+    setfleet(g, 1, 3, 6, 15, roe=10, ca=2, tt_loaded=5)
+
+@scen
+def sA(g):   # 10 DD (ROE 10) in orbit of empire 2's home, which has a starbase; no fleets of empire 2 there
+    enemies(g); away(g)
+    g.new_base(2, g.planets[g.player(2).home - 1])
+    setfleet(g, 1, 3, 5, 15, roe=10, dd=10)
+
+@scen
+def sB(g):   # 2 DD (ROE 10) against the starbase
+    enemies(g); away(g)
+    g.new_base(2, g.planets[g.player(2).home - 1])
+    setfleet(g, 1, 3, 5, 15, roe=10, dd=2)
+
+@scen
+def sC(g):   # 6 BB (ROE 10) against the starbase guarded by empire 2's fleets (guard starbase)
+    enemies(g)
+    g.new_base(2, g.planets[g.player(2).home - 1])
+    setfleet(g, 1, 3, 5, 15, roe=10, bb=6)
+
 if __name__ == "__main__":
     for n in sys.argv[1:] or SCEN:
         make(n, SCEN[n])

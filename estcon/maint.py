@@ -212,8 +212,10 @@ class Turn:
             if b <= 0 and not (px == cx and py == cy):
                 return False
         # 3) go into the system
-        if f.mission == R.BOMBARD and rnd(f.tick + b) >= 1.0:
-            return True           # [OBS oD1] the depth keeps its last value
+        if f.mission in (R.BOMBARD, R.BLITZ) and rnd(f.tick + b) >= 1.0:
+            # [OBS oD1, oK1] the depth keeps its last value (a blitz that
+            # succeeds is set to 1.0 in assault)
+            return True
         f.tick = rnd(f.tick + b)
         if f.mission == R.COLONIZE:
             # [OBS e25] colonizing counts as arrived with the depth a hair
@@ -735,9 +737,12 @@ class Turn:
             # goods were destroyed; both times the fleet was reported lost with
             # all hands, yet its record (5 CA, mission 6) stayed as it was
             karm = min(p.armies, 1)
-            pct = self.pick("bomb_pct", lambda: self.rng.choice((0, 1)))
+            # [OBS oD1-t2-a] the factory loss is a fraction (100 -> 98.7),
+            # reported rounded ("1%"); [OURS] drawn from 0-1.5%
+            p0 = p.production
+            p.production = self.pick("production", lambda: p0 * (1 - 0.015 * self.rng.random()))
+            pct = pround((p0 - p.production) / p0 * 100) if p0 else 0
             p.armies -= karm
-            p.production = p.production * (1 - pct / 100)
             p.stored = p.stored * 0.85
             self.assault_intel(f.owner, p, view=False)
             fac = f"{pct}% of the factories" if pct else "none of the factories"
@@ -775,6 +780,11 @@ class Turn:
                         sh[warships[0]] -= 1
                 return sh
             ships = self.pick("inv_ships", stage1)
+            if bat0 and not any(ships.get(u) for u in (DD, CA, BB)):
+                # [OBS oI1] the batteries got every warship: nobody lands
+                self.failed_assault(f, p, who, where, ships0, loaded0, ships, bat0, arm0,
+                                    old, landed=False)
+                return
             p.batteries = 0
             # stages 2-3: softened armies meet the landing [OBS oE1: 3-5 lost]
             lost_arm = self.pick("lost_arm", lambda: min(armies, int(arm0 * (0.3 + 0.2 * self.rng.random()))))
@@ -789,14 +799,11 @@ class Turn:
             armies -= inside
             lost_arm = self.pick("lost_arm", lambda: inside + min(armies, int(arm0 * (0.3 + 0.4 * self.rng.random()))))
         left = loaded0 - lost_arm
-        if m == R.INVADE and (not any(ships.get(u) for u in (DD, CA, BB)) and bat0) or left <= 0:
-            # [OURS] failed assault: not seen yet
-            f.tt_loaded = 0 if left <= 0 else f.tt_loaded
-            self.apply_losses(f, ships)
-            self.fleet_report(f, "We were unable to take the world.")
-            if not f.total_ships():
-                g.delete_fleet(f)
+        if left <= 0:
+            self.failed_assault(f, p, who, where, ships0, loaded0, ships, bat0, arm0, old)
             return
+        if m == R.BLITZ:
+            f.tick = 1.0
         verb, noun = ("invaded", "invading") if m == R.INVADE else ("blitzed", "blitzing")
         stored0 = p.stored
         if m == R.INVADE:
@@ -859,6 +866,90 @@ class Turn:
                     f"world is down to {pround(p.production)} point(s) out of a possible "
                     f"{p.potential}. Unfortunately, the aliens managed to capture {goods}. ",
                     planet_who)
+
+    def damage_text(self, karm: int, fac: int, goods: int) -> str:
+        """[OBS oD1, oH1, oI1] what a raid destroyed on the planet."""
+        parts = [self.armies_word(karm)] if karm else []
+        parts.append(f"{fac}% of the factories" if fac else "none of the factories")
+        parts.append(f"{goods}% of the stored goods (production points)" if goods
+                     else "no stored goods worth mentioning")
+        return self._join(parts)
+
+    def failed_assault(self, f: Fleet, p, who, where, ships0, loaded0, ships, bat0, arm0,
+                       old, landed=True):
+        """[OBS oH1, oI1, oK1] an invasion or blitz that did not take the world."""
+        m = f.mission
+        fleet_txt = self.ship_list(ships0, loaded0, tt_word="troop transport")
+        planet_who = f'From planet "{p.name}" in System({p.x},{p.y}):'
+        karm = fac = goods = 0
+        if m == R.BLITZ:
+            # [OBS oK1 x2] every transport lost; like a bombardment the fleet
+            # is reported lost with all hands while its record stays as it
+            # was, except ROE 0. [OURS] damage done by a failed blitz.
+            karm = self.pick("def_lost", lambda: 0)
+            p.armies -= karm
+            f.roe = 0
+            self.assault_intel(f.owner, p, view=False)   # [OBS oK1]
+            dmg = self.damage_text(karm, 0, 0)
+            got = (f"We have confirmed that they managed to destroy {dmg}." if karm else
+                   "We have been unable to confirm any alien casualties.")
+            self.report(f.owner, 0, "",
+                        f"We have lost all contact with the {ordinal(f.number)} Fleet shortly "
+                        f"after it began its blitz attempt against planet \"{p.name}\" in "
+                        f"System({p.x},{p.y}), owned by {self.empire_label(old)}. According "
+                        f"to the fleet's last report, the target world was defended by "
+                        f"{self.defence_text(bat0, arm0)}. {got} Records show that the "
+                        f"{ordinal(f.number)} Fleet was composed of {fleet_txt}, with all "
+                        f"hands presumed lost.", "From your Fleet Command Center:")
+            self.report(old, 0, "",
+                        f"We have just repelled a blitz attack by the {ordinal(f.number)} Fleet "
+                        f"of empire {self.empire_label(f.owner)}. The blitzing fleet initially "
+                        f"contained {fleet_txt}. The attackers were totally destroyed. Our "
+                        f"defensive force consisted of {self.defence_text(bat0, arm0)}. In the "
+                        f"attack, we lost {dmg}. ", planet_who)
+            return
+        lost = {u: ships0[u] - ships.get(u, 0) for u in ships0}
+        lost_parts = [self.n_of(lost[u], one, one + "s") for u, one in
+                      ((BB, "battleship"), (CA, "cruiser"), (DD, "destroyer"), (SC, "scout"),
+                       (TT, "troop transport"), (ET, "ETAC ship")) if lost.get(u)]
+        if landed:
+            # [OBS oH1 x2] all landed armies lost; they killed 2-3 of the
+            # defenders and damaged 2-3% of the factories and 8-21% of the
+            # stored goods [OURS fit]
+            lost_parts.append(self.armies_word(loaded0))
+            karm = self.pick("def_lost", lambda: min(p.armies, int(loaded0 * (0.4 + 0.2 * self.rng.random()))))
+            p0 = p.production
+            p.production = self.pick("production", lambda: p0 * (1 - 0.02 - 0.01 * self.rng.random()))
+            fac = pround((p0 - p.production) / p0 * 100) if p0 else 0
+            goods = self.pick("stored_pct", lambda: self.rng.randint(5, 25))
+            p.stored = p.stored * (1 - goods / 100)
+            p.armies -= karm
+            self.apply_losses(f, ships)
+            f.tt, f.tt_loaded = f.tt + f.tt_loaded, 0
+        else:
+            self.apply_losses(f, ships)
+        f.mission, f.speed = R.NONE, 0
+        if not any((f.dd, f.ca, f.bb)):
+            f.roe = 0                       # [OBS oI1] no warships left
+        self.assault_intel(f.owner, p, view=False)       # [OBS oH1, oI1]
+        lost_txt = self._join(lost_parts) if lost_parts else "nothing"
+        dmg = self.damage_text(karm, fac, goods)
+        did = (f"We managed to destroy {dmg}." if karm or fac or goods else
+               "We were unable to inflict any noticeable damage or casualties.")
+        self.report(f.owner, 0, where,
+                    f"{self.prefix_for(m)}Our invasion attempt was defeated. We failed to take "
+                    f"planet \"{p.name}\" from {self.empire_label(old)}. The target world was "
+                    f"defended by {self.defence_text(bat0, arm0)}. {did} Our force initially "
+                    f"contained {fleet_txt}. In the raid, we lost {lost_txt}. We are holding "
+                    f"our position and are awaiting new orders.", who)
+        self.report(old, 0, "",
+                    f"We have just repelled an invasion attempt by the {ordinal(f.number)} "
+                    f"Fleet of empire {self.empire_label(f.owner)}. The invading fleet "
+                    f"initially contained {fleet_txt}. We managed to destroy {lost_txt}. Our "
+                    f"defensive force consisted of {self.defence_text(bat0, arm0)}. In the "
+                    f"attack, we lost {dmg}. ", planet_who)
+        if not f.total_ships():
+            self.g.delete_fleet(f)
 
     def assault_intel(self, e: int, p, view: bool, mark: int | None = None):
         """[OBS oD1, oE1, oF1] what a bombardment or conquest records about
@@ -959,6 +1050,11 @@ class Turn:
         g = self.g
         self.autopilot()
         self.builds()
+        # [OBS oD1, oH1] growth and income come before the fleets move: a
+        # raid at stardate 21 took its share of the stored goods after this
+        # year's income (85 -> 72 for 15%, 85 -> 78 for 8%) and the damaged
+        # factories did not grow back the same year
+        self.economy()
         # [OBS f3] an idle fleet at the centre of a solar system (e.g. newly
         # commissioned, byte 34 = 0) is in orbit after the turn
         idle = [f for f in self.fleets() if f.mission == R.NONE and f.speed == 0
@@ -980,7 +1076,6 @@ class Turn:
             if f.mission == R.NONE and f.fx == 0.5 and f.fy == 0.5:
                 f.flag34 = 1
         self.move_bases()
-        self.economy()
         self.refresh_intel()
         self.players()
         g.conquest.year = g.year + 1
