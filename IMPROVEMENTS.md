@@ -15,3 +15,5 @@ decisions only.
 10. **Packaging.** A single-file build for sysops without Python.
 11. **Review the wording before publishing.** Screens and reports currently reuse the original v1.5 text (local use only). Before any public release, the wording must be reviewed and, where needed, rewritten.
 12. **Report wording.** Some original report lines are terse. Wording could be clearer, but that would change the saved RESULTS text.
+13. **Bombardment report.** The original reports a bombarding fleet "lost with all hands" while the fleet survives unchanged (oD1). EC 2.0 copies this; a fix would report the fleet's real state.
+14. **Spelling in reports.** "conquored" and "1 ground battery ." are kept from the original for byte-identical RESULTS.DAT.
