@@ -42,7 +42,7 @@ if __name__ == "__main__":
         "e06-build-TT", "e07-tax65", "e10-order-f3-view", "e13-build-mix", "e15-comm-CA", "e15-comm-ET",
         "e15-comm-SC", "e15-comm-TT", "e16-build-BB", "e18-comm-BB", "e20-autopilot", "e22-msg-self",
         "e23-msg-2lines", "e24-build-SB", "e25-order-colonize", "e27-build-SB2", "e28-join", "e28b-merge", "e30-order-moves",
-        "m1", "m2", "m3", "m4", "m5"]
+        "m1", "m2", "m3", "m4", "m5", "rd1"]
     ok = 0
     for e in ids:
         d = run(e)

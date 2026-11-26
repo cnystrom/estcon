@@ -1,0 +1,8 @@
+# rd1: original player: view reports on oG1-t1-a, delete report 2 only (Y), stop (N), keep the rest
+base=oG1-t1-a
+keys=L:y L: L:y L:y L:n L: L: L:q L:y
+PLAYER.DAT: len 440->440, 1 bytes changed
+  @   78 rec0+78    b8 -> b9
+RESULTS.DAT: len 7560->7560, 2 bytes changed
+  @ 1758            1b -> 35
+  @ 4442            1b -> 15

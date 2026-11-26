@@ -320,6 +320,26 @@ class Game:
             pl.fleet_first, pl.fleet_last = base + 1, base + len(fl)
         self.fleets[:] = new
 
+    def compact_bases(self):
+        """[OBS sC-t1, sA-t1] after a turn BASES.DAT holds only live bases,
+        empire by empire in list order, links renumbered, and PLAYER.DAT
+        68/70 point at each empire's first and last base."""
+        new = []
+        for e in range(1, len(self.players) + 1):
+            bl = [b for b in self.bases_of(e) if b.owner == e]
+            pl = self.player(e)
+            if not bl:
+                pl.base_first = pl.base_last = 0
+                continue
+            start = len(new)
+            for k, b in enumerate(bl):
+                b.index = start + k + 1
+                b.prev = start + k if k else 0
+                b.next = start + k + 2 if k < len(bl) - 1 else 0
+                new.append(b)
+            pl.base_first, pl.base_last = start + 1, start + len(bl)
+        self.bases[:] = new
+
     def add_result(self, emp: int, kind: int, lines: list[str]):
         """Append a report (list of text lines) for an empire."""
         pl = self.player(emp)
@@ -395,8 +415,8 @@ class Game:
 
     def delete_report(self, emp: int, head_index: int):
         """Unlink one report (by the 1-based record of its first line) from
-        the empire's chain. [OURS] the file effect of the original's
-        "Delete this report" has not been observed yet."""
+        the empire's chain. [OBS rd1] the previous report's next link and the
+        next report's back link (first line only) skip it; its lines stay."""
         pl = self.player(emp)
         prev, i = 0, pl.res_first
         while i and i != head_index:
@@ -404,6 +424,8 @@ class Game:
         if not i:
             return
         nxt = self.results[i - 1].next
+        if nxt:
+            self.results[nxt - 1].flag = prev
         if prev:
             self.results[prev - 1].next = nxt
         else:

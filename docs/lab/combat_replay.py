@@ -95,10 +95,43 @@ CASES = {
                          (18, (1, 3), (2, 1), None, {CA: 0, ET: 0}, None),
                          (51, (1, 3), (2, 3), None, None, None)],
                  {"inv_ships": {BB: 0, CA: 2, DD: 0, SC: 0, ET: 0, TT: 5}, "lost_arm": 0}),
+    # starbases: ("spot", sd, (base owner, base no), (fleet owner, no)) and
+    # ("attack", sd, (fleet owner, no), (base owner, base no), fleet left, base destroyed)
+    "sA-t1": ("sA", [("spot", 6, (2, 1), (1, 3))], {}),
+    "sA-t2": ("sA", [("spot", 2, (2, 1), (1, 3)), ("attack", 47, (1, 3), (2, 1), {DD: 0}, False)], {}),
+    "sA-t3": ("sA", [("spot", 7, (2, 1), (1, 3))], {}),
+    "sB-t1": ("sB", [("spot", 4, (2, 1), (1, 3))], {}),
+    "sB-t2": ("sB", [("spot", 7, (2, 1), (1, 3))], {}),
+    "sB-t3": ("sB", [("spot", 2, (2, 1), (1, 3)), ("attack", 23, (1, 3), (2, 1), {DD: 0}, False)], {}),
+    "sC-t1": ("sC", [(1, (2, 3), (1, 3), {DD: 0}, None, None),
+                     ("attack", 1, (1, 3), (2, 1), {BB: 5}, True),
+                     (30, (1, 3), (2, 1), None, {CA: 0, ET: 0}, None),
+                     (41, (1, 3), (2, 2), None, {CA: 0, ET: 0}, None)], {}),
+    "sC-t2": ("sC", [("spot", 1, (2, 1), (1, 3)), ("attack", 5, (1, 3), (2, 1), {BB: 5}, True),
+                     (6, (1, 3), (2, 2), None, {CA: 0, ET: 0}, None),
+                     (8, (1, 3), (2, 4), None, None, None)], {}),
+    "sC-t3": ("sC", [("spot", 5, (2, 1), (1, 3)),
+                     (19, (1, 3), (2, 2), None, {CA: 0, ET: 0}, None),
+                     ("attack", 21, (1, 3), (2, 1), {BB: 6}, True),
+                     (31, (1, 3), (2, 4), None, None, None),
+                     (34, (1, 3), (2, 1), None, {CA: 0, ET: 0}, None)], {}),
 }
 
 def replay_turn(events, pins):
+    bevents = [e for e in events if isinstance(e[0], str)]
+    events = [e for e in events if not isinstance(e[0], str)]
     class T(maint.Turn):
+        def base_encounters(self):
+            for ev in [e for e in bevents if e[1] == self.stardate]:
+                base = next(b for b in self.g.bases if (b.owner, b.number) == ev[2 if ev[0] == "spot" else 3])
+                if ev[0] == "spot":
+                    self.base_spot(base, self.g.fleet_by_number(*ev[3]))
+                else:
+                    self._bev = ev
+                    self.base_battle(self.g.fleet_by_number(*ev[2]), base)
+        def base_fight(self, ships):
+            ships.update(self._bev[4])
+            return 0 if self._bev[5] else 1
         def encounters(self):
             for ev in [e for e in events if e[0] == self.stardate]:
                 sd, att, dfn, la, ld, choice = ev

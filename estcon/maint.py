@@ -754,6 +754,113 @@ class Turn:
                     continue
                 self.battle(a, b)
 
+    # ------------------------------------------------------------ starbases
+    P_BASE_SPOT = 0.2      # [OURS fit] sA/sB: first sighting at stardates 2-7
+    P_BASE_FIND = 1 / 40   # [OURS fit] sA/sB/sC: 5 attacks in 9 runs
+    BASE_HULL = 30         # [OURS fit] 10 DD die without a scratch, 6 BB win losing 0-1
+
+    def base_encounters(self):
+        """[OBS sA, sB, sC] a starbase reports each enemy fleet inside its
+        system once a year; an enemy fleet in the system may attack it."""
+        g = self.g
+        for b in g.bases:
+            if not b.owner:
+                continue
+            for f in self.fleets():
+                if not b.owner:
+                    break
+                if not f.total_ships() or (f.x, f.y) != (b.x, b.y) or f.tick <= 0 \
+                        or not self.hostile(b.owner, f.owner):
+                    continue
+                key = ("base", b.owner, b.number, f.owner, f.number)
+                if key not in self.identified and self.rng.random() < self.P_BASE_SPOT:
+                    self.base_spot(b, f)
+                if self.hostile(f.owner, b.owner) and R.fleet_strength(f.ships()) > 0 \
+                        and f.roe > 0 and self.rng.random() < self.P_BASE_FIND:
+                    self.base_battle(f, b)
+
+    def base_spot(self, b, f: Fleet):
+        self.identified.add(("base", b.owner, b.number, f.owner, f.number))
+        self.report(b.owner, 0, self.where(b.x, b.y),
+                    f"We have located and identified an alien fleet in "
+                    f"{self.place(f)}. It is the {ordinal(f.number)} Fleet of "
+                    f"{self.empire_label(f.owner)}. Their fleet contains "
+                    f"{self.size_list(f.ships())} vessel(s) of unknown type. We "
+                    f"are alerting all fleets in the area.", f"From Starbase {b.number}")
+
+    def base_battle(self, f: Fleet, b):
+        g = self.g
+        loc = self.place(f)
+        base_who = f"From Starbase {b.number}"
+        label = f"Starbase {b.number} of {self.empire_label(b.owner)}"
+        self.fleet_report(f, f"Sensor contact shows an alien starbase in {loc} that seems to "
+                             f"be guarding the world within. We are closing to obtain a "
+                             f"positive identification...")
+        self.fleet_report(f, f"We have located and identified the alien starbase in {loc}. "
+                             f"It is {label}. Accelerating to attack enemy base...")
+        ships0 = f.ships()
+        ships = dict(ships0)
+        base_left = self.base_fight(ships)
+        lost = {u: ships0[u] - ships.get(u, 0) for u in ships0}
+        nl = sum(lost.values())
+        o = f"the {ordinal(f.number)} Fleet of {self.empire_label(f.owner)}"
+        self.apply_losses(f, ships)
+        if not base_left:
+            if f.total_ships():
+                tail = f"We lost {self.ship_list(lost)}." if nl else "Luckily, we suffered no losses."
+                self.fleet_report(f, f"We successfully intercepted {label}. We had "
+                                     f"{self.ship_list(ships0, f.tt_loaded)}. The aliens were "
+                                     f"completely destroyed. {tail} ")
+            rec = (f"recorded alien ship casualties of {self.ship_list(lost)}. " if nl
+                   else "had no record of alien ships destroyed. ")
+            self.report(b.owner, 0, "",
+                        f"We lost all contact with Starbase {b.number} shortly after it was "
+                        f"attacked by {o} in {loc}. According to a burnt flight recorder we "
+                        f"recovered, the alien force initially contained "
+                        f"{self.ship_list(ships0)}. The flight recorder {rec}",
+                        "From your Fleet Command Center:")
+            b.owner = 0
+        if not f.total_ships():
+            if base_left:
+                self.report(f.owner, 0, "",
+                            f"We lost all contact with the {ordinal(f.number)} Fleet shortly "
+                            f"after it intercepted {label} in {loc}. Records show the "
+                            f"{ordinal(f.number)} Fleet was composed of {self.ship_list(ships0)}. "
+                            f"The flight recorder had no record of alien ships destroyed. ",
+                            "From your Fleet Command Center:")
+                self.report(b.owner, 0, self.where(b.x, b.y),
+                            f"We were attacked by {o} in {loc}. Alien force contained "
+                            f"{self.ship_list(ships0)}. The aliens were completely destroyed. "
+                            f"Luckily, we suffered no losses. ", base_who)
+            g.delete_fleet(f)
+        elif base_left:
+            # [OURS] both still there: not seen yet
+            self.fleet_report(f, f"We were unable to destroy {label}. "
+                                 + (f"We lost {self.ship_list(lost)}. " if nl else ""))
+
+    def base_fight(self, ships: dict) -> int:
+        """Volleys between a starbase and a fleet until one is gone;
+        edits ships, returns the base's remaining hull (0 = destroyed)."""
+        hull = self.pick("base_hull", lambda: self.BASE_HULL)
+        rounds = 0
+        while hull > 0 and sum(ships.values()) and rounds < 20:
+            rounds += 1
+            hits_on_base = sum(1 for _ in range(int(R.fleet_strength(ships)))
+                               if self.rng.random() < self.HIT)
+            hits = sum(1 for _ in range(int(R.ATTACK[SB])) if self.rng.random() < self.HIT)
+            pool = [[u, 0] for u, n in ships.items() for _ in range(n)]
+            for _ in range(hits):
+                if pool:
+                    self.rng.choice(pool)[1] += 1
+            alive = {}
+            for u, d in pool:
+                if d < self.COMBAT_HULL.get(u, 1):
+                    alive[u] = alive.get(u, 0) + 1
+            for u in ships:
+                ships[u] = alive.get(u, 0)
+            hull -= hits_on_base
+        return max(0, hull)
+
     # ------------------------------------------------------------ assault
     @staticmethod
     def n_of(n: int, one: str, many: str) -> str:
@@ -1059,6 +1166,14 @@ class Turn:
                             "Starbase report: we have reached our destination.",
                             f"From your Starbase {b.number}")
 
+    def system_contact(self, f: Fleet, p):
+        """[OBS sA-sC] a fleet in another empire's system records the world's
+        name, owner, potential and the year at 22 (no view stamp at 33),
+        even if it is destroyed later in the year (sA-t2, sB-t3)."""
+        it = self.g.intel_for(f.owner, self.g.planet_no(p))
+        it.name, it.owner, it.potential = p.name, p.owner, p.potential
+        it.year = self.g.year
+
     def refresh_intel(self):
         g = self.g
         # [OBS m4, m5] a fleet inside a foreign solar system at the end of
@@ -1066,8 +1181,9 @@ class Turn:
         for f in self.fleets():
             p = g.planet_at(f.x, f.y)
             if p is not None and f.tick > 0 and not p.owner:
-                # [OBS oD1] not for a world owned by another empire
                 view_intel(g, g.intel_for(f.owner, g.planet_no(p)), p)
+            elif p is not None and f.tick > 0 and p.owner != f.owner:
+                self.system_contact(f, p)
         for pno, p in enumerate(g.planets, 1):
             if p.owner and pno not in self.conquered:
                 it = g.intel_for(p.owner, pno)
@@ -1114,6 +1230,10 @@ class Turn:
         # commissioned, byte 34 = 0) is in orbit after the turn
         idle = [f for f in self.fleets() if f.mission == R.NONE and f.speed == 0
                 and f.fx == 0.5 and f.fy == 0.5 and f.tick == 1.0]   # [OBS cI] world or not
+        for f in self.fleets():
+            p = g.planet_at(f.x, f.y)
+            if p is not None and f.tick > 0 and p.owner and p.owner != f.owner:
+                self.system_contact(f, p)
         for sd in range(1, R.STARDATES + 1):
             self.stardate = sd
             stalled, self.stall = self.stall, set()   # only the next stardate
@@ -1129,6 +1249,7 @@ class Turn:
                 if self.move_tick(f):
                     self.arrive(f)
             self.encounters()
+            self.base_encounters()
         self.stardate = R.STARDATES
         for f in idle:
             if f.mission == R.NONE and f.fx == 0.5 and f.fy == 0.5:
@@ -1199,6 +1320,7 @@ def run(path: str, years: int = 1, seed: int | None = None, backup: bool = True,
         g.relink_results()
         (turn_cls or Turn)(g, rng).run_year()
         g.compact_fleets()
+        g.compact_bases()
     stamp_setup(g, prev)
     g.save()
     if write_rankings:

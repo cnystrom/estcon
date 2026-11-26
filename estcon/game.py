@@ -137,9 +137,9 @@ class Session:
                     break
                 t.line("Invalid Response")
             if v != "n":
-                self.login_reports(nonstop=(v == "ns"))
-                t.nl()
-                t.line("All reports seen.")
+                if self.login_reports(nonstop=(v == "ns")):
+                    t.nl()
+                    t.line("All reports seen.")   # [OBS rd1] not after "n"
             t.nl()
             if t.yesno("Would you like to delete ALL of your reports(s)?", default=False):
                 g.clear_mail(self.emp)
@@ -549,7 +549,7 @@ class Session:
                     if v in ("", "y", "n", "ns"):
                         break
                 if v == "n":
-                    break
+                    return False
                 nonstop = v == "ns"
             for r in grp:
                 t.line(" -> " + r.text)
@@ -557,12 +557,15 @@ class Session:
             if not nonstop and t.yesno("Delete this report", default=False):
                 g.delete_report(self.emp, head)
                 self.save()
+                t.nl()
+                t.line("Report deleted.")      # [OBS rd1]
         msgs = [m for m in g.messages_for(self.emp) if m]
         for msg in msgs:
             t.nl()
             t.line(f" -> Message from {self.empire_name(msg[0].sender)}, year {msg[0].year}:")
             for m in msg:
                 t.line(" -> " + m.text)
+        return True
 
     def review(self, nonstop: bool = False):
         t, g = self.t, self.g

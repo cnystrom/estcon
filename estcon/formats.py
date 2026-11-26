@@ -159,6 +159,7 @@ class Player(Record):
     fleet_first = U16(64)      # head of this empire's fleet list (1-based FLEETS rec)
     fleet_last = U16(66)
     base_first = U16(68)       # head of this empire's starbase list (BASES rec)
+    base_last = U16(70)        # tail of that list; written by the turn [OBS e27b, sA]
     home = U8(76)              # homeworld planet number (1-based)
     capital = U8(77)
     last_year = U16(78)        # last year the player gave orders
