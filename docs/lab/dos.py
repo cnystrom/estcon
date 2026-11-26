@@ -74,10 +74,16 @@ def snapshot(gamedir_host, dest):
     shutil.copytree(gamedir_host, dest)
     return dest
 
+# files and directories only EC 2.0 writes (the original ignores them;
+# FORMATS.md, "EC 2.0's own files")
+EC2_ONLY = {"EC2TURNS", "EC2SYSOP.MSG", "EC2.LCK", "EC2.CFG"}
+
 def diff_dirs(a, b):
     """report changed byte offsets per file"""
     out = {}
     for f in sorted(set(os.listdir(a)) | set(os.listdir(b))):
+        if f.upper() in EC2_ONLY:
+            continue
         pa, pb = os.path.join(a, f), os.path.join(b, f)
         if not (os.path.isfile(pa) and os.path.isfile(pb)):
             out[f] = "added" if os.path.isfile(pb) else "removed"; continue

@@ -6,6 +6,7 @@ import datetime
 import math
 import os
 import random
+import secrets
 import textwrap
 
 from . import real48
@@ -14,7 +15,7 @@ from .formats import (DD, CA, BB, SC, TT, ET, SB, ARMY, GB, UNIT_COST,
                       SHIP_SPEED, Fleet, Planet)
 from .state import Game, fill_intel, view_intel, ordinal
 from .formats import write_text
-from . import compat, spelling
+from . import compat, spelling, turnlog
 
 # result kinds [OBS e11, e25b]: 4 fleet movement, 5 colonize, 6 view.
 # Others are [OURS].
@@ -1591,12 +1592,16 @@ def stamp_setup(g: Game, prev: dict | None = None):
 
 
 def close(path: str, seed: int | None = None, backup: bool = True,
-          write_rankings: bool = True) -> Game:
+          write_rankings: bool = True, log: bool = True) -> Game:
     """ECMAINT /C [DOC]: close the game, making every unclaimed empire
     computer-run. [OBS tF-t1] PLAYER byte 0 becomes 255 and the name
     "Rogues"; no year is played, but every owned world's record in its
     owner's intelligence database is refreshed with last year's stamp."""
     g = Game.load(path)
+    if log:
+        seed = new_seed() if seed is None else seed
+        entry = turnlog.new_entry(g.year, 0, seed, turnlog.hashes(path), kind="close")
+        turnlog.snapshot(path, g.year)
     if backup:
         g.backup()
     for pl in g.players:
@@ -1607,16 +1612,32 @@ def close(path: str, seed: int | None = None, backup: bool = True,
         if p.owner:
             fill_intel(g, g.intel_for(p.owner, pno), p, full=True, year=g.year - 1)
     g.save()
+    if log:
+        entry["after"] = turnlog.hashes(path)
+        turnlog.append(path, entry)
     if write_rankings:
         write_text(os.path.join(path, "RANKINGS.TXT"), rankings(g, {}))
     return g
 
 
+def new_seed() -> int:
+    """[IMPROVEMENTS 1] a fresh seed, logged so the turn can be replayed."""
+    return secrets.randbelow(2 ** 31)
+
+
 def run(path: str, years: int = 1, seed: int | None = None, backup: bool = True,
-        write_rankings: bool = True, turn_cls=None) -> Game:
+        write_rankings: bool = True, turn_cls=None, log: bool = True) -> Game:
     """Run the turn program. turn_cls lets a lab replay pin the random
-    choices (contact time, attacker, losses) to what the original drew."""
+    choices (contact time, attacker, losses) to what the original drew.
+
+    [IMPROVEMENTS 1] Every run is seeded; without a seed a fresh one is
+    drawn. With log=True the data files are copied to EC2TURNS/<year>/ and
+    the seed and file hashes go to EC2TURNS/MAINT.LOG (turnlog.replay)."""
     g = Game.load(path)
+    if log:
+        seed = new_seed() if seed is None else seed
+        entry = turnlog.new_entry(g.year, years, seed, turnlog.hashes(path))
+        turnlog.snapshot(path, g.year)
     if backup:
         g.backup()
     prev = {}
@@ -1629,6 +1650,9 @@ def run(path: str, years: int = 1, seed: int | None = None, backup: bool = True,
         g.compact_bases()
     stamp_setup(g, prev)
     g.save()
+    if log:
+        entry["after"] = turnlog.hashes(path)
+        turnlog.append(path, entry)
     if write_rankings:
         write_text(os.path.join(path, "RANKINGS.TXT"), rankings(g, prev))
     return g

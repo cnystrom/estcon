@@ -27,6 +27,11 @@ def main(argv=None):
     a.add_argument("--no-backup", action="store_true")
     a.add_argument("--close", action="store_true",
                    help="close the game: unclaimed empires become computer-run rogues (ECMAINT /C)")
+    a.add_argument("--replay", type=int, metavar="YEAR",
+                   help="rerun the logged turn that started in YEAR and check it matches")
+    a.add_argument("--out", help="with --replay: directory for the replayed files")
+    a = sub.add_parser("turns", help="list the logged maintenance runs (seed, time, files)")
+    a.add_argument("dir")
     a = sub.add_parser("door", help="run as a BBS door on stdin/stdout")
     a.add_argument("dir")
     a.add_argument("dropfile", help="DOOR.SYS or DORINFOx.DEF (or a directory holding one)")
@@ -47,12 +52,25 @@ def main(argv=None):
         play(args.dir, t, args.user)
     elif args.cmd == "maint":
         from . import maint
+        if args.replay is not None:
+            from . import turnlog
+            ok, bad = turnlog.replay(args.dir, args.replay, args.out)
+            if ok:
+                print(f"Replay of the {args.replay} turn matches the log byte for byte.")
+                return 0
+            print(f"Replay of the {args.replay} turn differs: {', '.join(bad)}")
+            return 1
         if args.close:
             maint.close(args.dir, backup=not args.no_backup)
             print("Game closed. Unclaimed empires are now run by the computer.")
             return 0
         g = maint.run(args.dir, years=args.years, seed=args.seed, backup=not args.no_backup)
         print(f"Turn complete. The year is now {g.year} A.D.")
+    elif args.cmd == "turns":
+        from . import turnlog
+        for e in turnlog.entries(args.dir):
+            print(f"{e['year']} A.D.  {e['kind']:<5}  years {e['years']}  seed {e['seed']:<10}  "
+                  f"{e['time']}  EC 2.0 {e['version']}")
     elif args.cmd == "door":
         from .doors import read_drop
         from .term import Term
