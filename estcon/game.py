@@ -59,7 +59,7 @@ class Session:
             if k == "":
                 continue
             if k not in letters:
-                t.line("That is not one of the choices.")
+                t.nl(); t.line(f"\"{k.lower()}\" is not an option")
                 continue
             if k == "H":
                 t.nl()
@@ -364,7 +364,7 @@ class Session:
                           "P>rofile of your empire", "M>ap of the galaxy", "R>eview messages/results",
                           "D>elete ALL messages/results", "O>ther empires (rankings)",
                           "E>nemies, declare or list", "C>ommunicate (send message)"],
-                          "GENERAL COMMAND", "HQXVIASPMRDOEC", help_)
+                          "GENERAL COMMAND", "HQXVIASPMCRDOE", help_)
             if self.common(k):
                 continue
             t, g = self.t, self.g
@@ -389,17 +389,50 @@ class Session:
                     self.save()
             elif k == "O":
                 t.nl()
-                t.line(f"{'#':>3}  {'Empire':<22}{'Planets':>8}{'Production':>12}  Status")
-                for e, pl in enumerate(g.players, 1):
-                    st = "playing" if pl.active else "in civil disorder"
-                    rel = ""
-                    if e != self.emp and self.me.enemy(e):
-                        rel = " (your enemy)"
-                    t.line(f"{e:>3}  {pl.name:<22}{pl.planets:>8}{pl.total_prod:>12}  {st}{rel}")
+                v = t.token("Rank empires by <I>D, <P>roduction, <N>umber of planets or <A>bort? [I] -> ")
+                v = (v or "I").upper()[:1]
+                if v in "IPN":
+                    self.empire_table(v)
             elif k == "E":
                 self.enemies()
             elif k == "C":
                 self.compose()
+
+    def empire_table(self, by: str = "I"):
+        """[OBS] the in-game empire list (joined empires only)."""
+        t, g = self.t, self.g
+        rows = [(e, g.player(e)) for e in range(1, len(g.players) + 1) if g.player(e).active]
+        key = {"I": lambda r: r[0], "P": lambda r: -r[1].total_prod,
+               "N": lambda r: -r[1].planets}[by]
+        t.nl()
+        t.line("NOTE: Previous Year's Information is Parenthesized.")
+        t.line("-" * 79)
+        t.line("Empire Name                  ID     Planets Owned     Current Production    Status")
+        t.line("-" * 79)
+        for e, pl in sorted(rows, key=key):
+            mark = "*" if e == self.emp else ""   # [OURS] meaning of '*' not yet observed
+            t.line(f"{pl.name[:24]:<26}{e:>5}{pl.planets:>12}  ({pl.planets:>3})"
+                   f"{pl.total_prod:>14}  ({pl.total_prod:>5})      {mark:>5}")
+        t.line("-" * 79)
+        t.nl()
+
+    def ask_empire(self) -> int:
+        """[OBS e29] addressee prompt: only joined empires are valid; L lists them."""
+        t, g = self.t, self.g
+        t.nl()
+        t.line('Enter an Empire\'s ID Number to send it a message, or type "L" to')
+        t.line('see a list of empires, or "0" to abort.')
+        while True:
+            t.nl()
+            v = t.token("Empire ID or <L>? [0] -> ").strip()
+            if v.upper() == "L":
+                self.empire_table("I")
+                continue
+            if v in ("", "0") or v.upper() in ("A", "Q"):
+                return 0
+            if v.isdigit() and 1 <= int(v) <= len(g.players) and g.player(int(v)).active:
+                return int(v)
+            t.line("Invalid response")
 
     def enemies(self):
         t, g = self.t, self.g
@@ -435,7 +468,7 @@ class Session:
         t, g = self.t, self.g
         to = set()
         body: list[str] = []
-        e = t.number(f"Send a message to which empire (1 - {len(g.players)})", 1, len(g.players))
+        e = self.ask_empire()
         if not e:
             return
         to.add(e)
@@ -459,7 +492,7 @@ class Session:
             if k == "Q":
                 return
             if k == "N":
-                e = t.number("Send to which empire", 1, len(g.players))
+                e = self.ask_empire()
                 if e:
                     to.add(e)
                     t.line(f"Addressed to: {', '.join(str(x) for x in sorted(to))}")
@@ -545,7 +578,7 @@ class Session:
                           "B>UILD MENU...", "D>etail Planet List", "P>lanet: Brief List",
                           "T>ax rate: Empire", "S>corch planets", "L>oad TTs w/Armies",
                           "U>nload TT Armies"],
-                          "PLANET COMMAND", "HQXVICTASBLDUP", help_)
+                          "PLANET COMMAND", "HQXVCABIDPTSLU", help_)
             if self.common(k):
                 continue
             t, g = self.t, self.g
@@ -708,7 +741,7 @@ class Session:
             k = self.menu(f'COMMISSION FROM PLANET: "{p.name}" IN SYSTEM ({p.x},{p.y}):',
                           ["P>lanets, List your", "R>eview current planet", "C>hange current planet",
                            "N>ext planet", "B>ases, commission", "F>leet, commission",
-                           "L>ist stardock contents"], "COMMISSION COMMAND", "HQXVIPRCNBFL", help_)
+                           "L>ist stardock contents"], "COMMISSION COMMAND", "HQXVPRCNBFL", help_)
             if self.common(k):
                 continue
             if k == "Q":
@@ -865,7 +898,7 @@ class Session:
                           "G>ROUP FLEET ORDER", "E>TA Calculation", "C>hange ROE,ID,Speed",
                           "M>erge a Fleet", "D>etach Ships", "T>ransfer Ships",
                           "L>oad TTs w/Armies", "U>nload TT Armies"],
-                          "FLEET COMMAND", "HQXVISBFROGECMDTLU", help_)
+                          "FLEET COMMAND", "HQXVSBFRECIDTOGMLU", help_)
             if self.common(k):
                 continue
             t, g = self.t, self.g
@@ -958,8 +991,33 @@ class Session:
         tx, ty = f.x, f.y
         join_to = 0
         if m == R.JOIN:
-            host = self.pick_fleet("Join which fleet")
+            hi = max(x.number for x in g.fleets_of(self.emp))
+            t.nl()
+            n = t.number(f"Enter the ID number of the host fleet: (1 - {hi}) or <A>bort?",
+                         1, hi, 1)
+            host = g.fleet_by_number(self.emp, n) if n else None
             if not host or host is f:
+                return
+            if (host.x, host.y) == (f.x, f.y) and not group:
+                # [OBS e28/e28b] fleets already together: offer to merge now
+                t.nl()
+                t.line("These two fleets are already together.")
+                if t.yesno("Do you wish to merge them now?", default=True):
+                    t.nl()
+                    t.line(f"Deleting the {ordinal(f.number)} Fleet...")
+                    self.merge_into(f, host)
+                    self.save()
+                    t.pause()
+                    return
+                t.nl()
+                t.line(f"The {ordinal(f.number)} Fleet will accomplish its mission this year.")
+                t.nl()
+                t.line(f"NEW ORDERS:  Join {ordinal(host.number)} Fleet now in System ({host.x},{host.y})")
+                if not t.yesno("Proceed with orders?", default=True):
+                    return
+                f.mission, f.speed = m, f.max_speed
+                f.raw[35] = host.number
+                self.save()
                 return
             join_to = host.number
             tx, ty = host.x, host.y
@@ -992,14 +1050,52 @@ class Session:
             speed = t.number(f"Enter current speed for this fleet (1 - {slow}):", 1, slow, slow)
             if speed is None:
                 return
-        if not t.yesno("Is this order correct?", default=True):
+        t.nl()
+        t.nl()
+        t.line(f"NEW ORDERS:  {self.order_text(m, tx, ty, join_to)}")
+        if not t.yesno("Proceed with orders?", default=True):
             return
         for x in fleets:
             x.mission, x.tx, x.ty, x.speed = m, tx, ty, min(speed, x.max_speed)
             if m == R.JOIN:
-                x.raw[35:37] = join_to.to_bytes(2, "little")   # [OURS] pending a mapping test
+                x.raw[35] = join_to   # [OBS e28] host fleet number
+            if m == R.MOVE:
+                x.flag34 = 0          # [OBS e30] a move order leaves orbit
         self.save()
-        t.line("Orders recorded.")
+        t.line("Orders Received.")
+        t.nl()
+        t.pause()
+
+    def order_text(self, m: int, x: int, y: int, host: int = 0) -> str:
+        """The NEW ORDERS line. [OBS] move/view/colonize/join; rest [OURS]."""
+        place = f"{'System' if self.g.planet_at(x, y) else 'Sector'} ({x},{y})"
+        verb = {R.VIEW: "View world", R.COLONIZE: "Colonize world",
+                R.BOMBARD: "Bombard world", R.INVADE: "Invade world",
+                R.BLITZ: "Blitz world", R.GUARD_WORLD: "Guard/blockade world",
+                R.SCOUT_SYSTEM: "Scout", R.SALVAGE: "Salvage fleet",
+                R.GUARD_SB: "Guard starbase"}.get(m)
+        if m == R.JOIN:
+            return f"Join {ordinal(host)} Fleet now in {place}"
+        if verb:
+            return f"{verb} in {place}"
+        if m == R.MOVE:
+            return f"Move to {place}"
+        if m == R.SEEK_HOME:
+            return "Seek home"
+        if m == R.PATROL:
+            return f"Patrol {place}"
+        if m == R.SCOUT_SECTOR:
+            return f"Scout {place}"
+        if m == R.RENDEZVOUS:
+            return f"Rendezvous at {place}"
+        return "None (hold position)"
+
+    def merge_into(self, f: Fleet, host: Fleet):
+        """Move all of f's ships into host and drop f from the fleet list.
+        [OBS e28b] the record itself is left in place, only unlinked."""
+        for name in ("bb", "ca", "dd", "tt", "tt_loaded", "et", "sc"):
+            setattr(host, name, getattr(host, name) + getattr(f, name))
+        self.g.delete_fleet(f, blank=False)
 
     def group_order(self):
         t, g = self.t, self.g

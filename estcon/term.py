@@ -162,7 +162,15 @@ class Term:
             self.line(f"Please enter a number from {lo} to {hi}.")
 
     def pause(self):
-        self.token("(Press Return)")
+        """[OBS e30] the original's "(Press Return)" accepts any key and
+        leaves a non-Return key for the next prompt (type-ahead survives)."""
+        self.write("(Press Return)")
+        if self.queue:
+            self.write(self.queue[0])
+            self.nl()
+            return
+        s = self._readline()
+        self.queue = [p for p in re.split(r"[ ;,]+", s.strip()) if p != ""]
 
     def more(self, lines: list[str], page: int = 20):
         """Show lines a page at a time with a More? prompt."""

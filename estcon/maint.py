@@ -23,7 +23,20 @@ CONQ = 94
 
 
 def wrap(text: str) -> list[str]:
-    return textwrap.wrap(text, 71) or [""]
+    """[OBS e11/e25b/e31] report lines keep their trailing space; a word is
+    added while the line plus the word stays within 71 characters."""
+    out, cur = [], ""
+    for w in text.split():
+        if cur and len(cur) + len(w) > 71:
+            out.append(cur)
+            cur = ""
+        cur += w + " "
+    out.append(cur.rstrip())
+    return out
+
+
+MOVE_TEXT = ("Move mission report: We have arrived at our destination and are "
+             "awaiting new orders.")   # [OBS e11/e31]
 
 
 class Turn:
@@ -99,7 +112,7 @@ class Turn:
                 return False
             f.tx, f.ty = home.x, home.y
         if f.mission == R.JOIN:
-            host = self.g.fleet_by_number(f.owner, f.raw[35] | (f.raw[36] << 8))
+            host = self.g.fleet_by_number(f.owner, f.raw[35])
             if host is None:
                 f.mission = R.NONE
                 return False
@@ -147,8 +160,7 @@ class Turn:
                 if not f.total_ships():
                     return
             self.report(f.owner, K_MOVE, where,
-                        "Movement report: we have reached our destination and "
-                        "are holding position until new orders arrive.", who)
+                        MOVE_TEXT, who)
             if m != R.PATROL:
                 f.mission = R.NONE
             f.speed = 0
@@ -164,7 +176,7 @@ class Turn:
         elif m == R.SALVAGE:
             self.salvage(f, p, who, where)
         elif m == R.JOIN:
-            host = g.fleet_by_number(f.owner, f.raw[35] | (f.raw[36] << 8))
+            host = g.fleet_by_number(f.owner, f.raw[35])
             if host is not None and (host.x, host.y) == (f.x, f.y):
                 self.merge(host, f)
                 self.report(f.owner, K_MOVE, where,
@@ -182,20 +194,21 @@ class Turn:
         else:
             it = self.g.intel_for(f.owner, self.g.planet_no(p))
             view_intel(self.g, it, p)
+            # [OBS e11] unowned wording; owned wording [OURS]
             own = "is unowned" if not p.owner else \
-                f"belongs to {self.g.player(p.owner).name} (empire #{p.owner})"
+                f"is owned by empire #{p.owner}"
             self.report(f.owner, K_VIEW, self.where(p.x, p.y),
-                        f"Viewing report: our long range scan of the world here "
-                        f"is complete. The world {own} and has a potential of "
-                        f"{p.potential} points. We are pulling back out of the "
-                        f"solar system to wait for orders.", who)
+                        f"Viewing mission report: We have entered System({p.x},{p.y}) "
+                        f"and have completed a long range viewing analysis of the "
+                        f"world found within. The world {own} but has a potential "
+                        f"of {p.potential} points. Until ordered otherwise, we will "
+                        f"be moving out of the solar system.", who)
             # [OBS e11] a second, movement report follows when the fleet
             # reaches deep space in the same sector
             sd = self.stardate
             self.stardate = min(R.STARDATES, sd + 9)
             self.report(f.owner, K_MOVE, f"located in Sector({f.x},{f.y})",
-                        "Movement report: we have reached our destination and "
-                        "are holding position until new orders arrive.", who)
+                        MOVE_TEXT, who)
             self.stardate = sd
         f.mission, f.speed = R.NONE, 0
         f.tick = 0.0
@@ -227,9 +240,9 @@ class Turn:
             # [OBS e25b] the time field reads just under 1.0 after colonizing
             f.raw[25:31] = bytes.fromhex("80b9ffffff7f")
             self.report(f.owner, K_COLONY, where,
-                        f"Colonization report: we have terraformed this world "
-                        f"and founded a colony. Its potential is {p.potential} "
-                        f"points.", who)
+                        "Colonization mission report: We have arrived at our "
+                        "target world, successfully terraformed it, and have "
+                        "started a new colony. We await new orders...", who)
         f.mission, f.speed = R.NONE, 0
 
     def scout(self, f, p, who, where):

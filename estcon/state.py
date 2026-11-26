@@ -137,10 +137,8 @@ class Game:
             if f.owner == emp and f.total_ships():
                 out.append(f)
             i = f.next
-        # fall back to a scan if the list was damaged
-        for f in self.fleets:
-            if f.owner == emp and f.total_ships() and f not in out:
-                out.append(f)
+        # [OBS e28b] a merged-away fleet keeps its record but is unlinked,
+        # so only the linked list counts (no scan of the whole file)
         return sorted(out, key=lambda f: f.number)
 
     def fleet_by_number(self, emp: int, num: int) -> Fleet | None:
@@ -260,8 +258,8 @@ class Game:
     def _linked(self, f: Fleet) -> bool:
         return f.owner != 0 and f.index != 0
 
-    def delete_fleet(self, f: Fleet):
-        """Unlink a fleet and blank its record."""
+    def delete_fleet(self, f: Fleet, blank: bool = True):
+        """Unlink a fleet (and blank its record unless blank=False)."""
         pl = self.player(f.owner) if f.owner else None
         if f.prev:
             self.fleets[f.prev - 1].next = f.next
@@ -269,15 +267,27 @@ class Game:
             pl.fleet_first = f.next
         if f.next:
             self.fleets[f.next - 1].prev = f.prev
-        f.raw[:] = bytes(Fleet.SIZE)
+        elif pl is not None and pl.fleet_last == f.index:
+            pl.fleet_last = f.prev
+        if blank:
+            f.raw[:] = bytes(Fleet.SIZE)
 
     def add_result(self, emp: int, kind: int, lines: list[str]):
         """Append a report (list of text lines) for an empire."""
         pl = self.player(emp)
         first = len(self.results) + 1
+        # [OBS e11/e25b/e31] the original builds each line in one reused
+        # 73-byte string buffer, so a short line keeps the tail of longer
+        # earlier lines after its length byte; we keep the same buffer
+        buf = self.__dict__.setdefault("_line_buf", bytearray(73))
         for k, t in enumerate(lines):
+            b = t[:72].encode("cp437", "replace")
+            buf[0] = len(b)
+            buf[1:1 + len(b)] = b
             r = Result()
-            r.kind, r.text, r.year = kind, t[:72], self.year
+            r.raw[1:74] = buf
+            r.kind, r.year = kind, self.year
+            r.flag = pl.res_last     # [OBS e31] back link to the previous report
             self.results.append(r)
         if pl.res_last:
             self.results[pl.res_last - 1].next = first

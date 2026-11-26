@@ -22,8 +22,8 @@ MISSION_NAMES = {
     GUARD_WORLD: "Guard/Blockade a World", BOMBARD: "Bombard a World",
     INVADE: "Invade a World", BLITZ: "Blitz a World", VIEW: "View a World",
     SCOUT_SECTOR: "Scout a Sector", SCOUT_SYSTEM: "Scout a Solar System",
-    COLONIZE: "Colonize a World", JOIN: "Join another fleet",
-    RENDEZVOUS: "Rendezvous at Sector", SALVAGE: "Salvage",
+    COLONIZE: "Colonize a World", JOIN: "Join Another Fleet",
+    RENDEZVOUS: "Rendezvous at Sector", SALVAGE: "Salvage Fleet",
 }
 
 # ROE thresholds [DOC]: our strength / their strength needed to engage

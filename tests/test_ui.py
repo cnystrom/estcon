@@ -31,6 +31,30 @@ class SessionTest(unittest.TestCase):
         out = session(d, ["", "q", "y"], ansi=True)  # returning player
         self.assertIn("\x1b[", out)
 
+    def test_join_order_when_together_sets_host(self):
+        d = fresh()
+        session(d, JOIN + ["f", "o", "4", "13", "3", "n", "y", "q", "q", "y"])
+        g = Game.load(d)
+        f4 = g.fleet_by_number(1, 4)
+        self.assertEqual((f4.mission, f4.raw[35], f4.speed), (13, 3, f4.max_speed))
+
+    def test_merge_now_unlinks_but_keeps_record(self):
+        d = fresh()
+        before = Game.load(d)
+        dd3 = before.fleet_by_number(1, 3).dd
+        session(d, JOIN + ["f", "o", "4", "13", "3", "y", "", "q", "q", "y"])
+        g = Game.load(d)
+        self.assertIsNone(g.fleet_by_number(1, 4))
+        self.assertEqual(g.fleet_by_number(1, 3).dd, dd3 + 1)
+        self.assertEqual(g.player(1).fleet_last, 3)
+        self.assertEqual(len(g.fleets), len(before.fleets))
+
+    def test_message_to_unjoined_empire_is_refused(self):
+        d = fresh()
+        out = session(d, JOIN + ["g", "c", "2", "0", "q", "q", "y"])
+        self.assertIn("Invalid response", out)
+        self.assertEqual(Game.load(d).player(2).msg_first, 0)
+
     def test_build_with_typeahead(self):
         d = fresh()
         session(d, JOIN + ["p;b;s;1;2;0", "q", "q", "q", "y"])
