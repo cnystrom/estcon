@@ -170,7 +170,7 @@ Harnesses in `docs/lab/` (run from the lab directory with the snapshots):
 - `compare_ui.py`: keystroke experiments replayed in EC 2.0: **30 of 30 identical**, including the m1-m5 move/view/colonize orders and rd1.
 - `compare.py`: EC 2.0's turn on the original's bases: **19 of 23 identical, 3 more identical except random colony growth.** The last one (e31) differs in a fleet-order detail handled by a hypothesis.
 - `combat_replay.py`: the c-, o- and s-series runs replayed in EC 2.0 with the random draws (contact stardate, finder, ships lost, goods captured, base sightings and attacks) pinned to what the original's reports show: **54 of 54 identical**, every .DAT file byte for byte.
-- `screencmp.py`: original screens (decoded from screenshots by `screen.py`) against EC 2.0's line output: rd1 3 of 4 screens identical (the fourth differs only by the original's blank-line run before the reports prompt).
+- `screencmp.py`: original screens (decoded from screenshots by `screen.py`) against EC 2.0's line output: rd1 3 of 4 screens identical (the fourth differs only by the original's blank-line run before the reports prompt); the sC-t2 starbase report screen (`screens-sC.json`) identical.
 - A new game made by EC 2.0 was joined and run by the original: every .DAT file equals EC 2.0's own turn byte for byte. Only the RANKINGS.TXT title differs ("EC 2.0", deliberate).
 - A 4-turn EC 2.0 game loads in the original player and turn programs (f-series).
 

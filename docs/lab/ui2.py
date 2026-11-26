@@ -6,7 +6,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import dos
 name = "UI2"
 os.makedirs("/workspace/ec-run/v150u/" + name, exist_ok=True)
-dos.restore("oG1-t1-a", name); dos.dorinfo(name)
+dos.restore(os.environ.get("UI2SNAP", "oG1-t1-a"), name); dos.dorinfo(name)
 d = dos.Dos(); d.start(dos.dosdir(name), r"..\ECGAME DORINFO1.DEF", wait=6)
 n = [0]
 def shot(tag):
