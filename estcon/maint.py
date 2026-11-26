@@ -53,10 +53,8 @@ class Turn:
 
     # ------------------------------------------------------------ helpers
     def has_base(self, p: Planet) -> bool:
-        return p.stardock(SB) > 0 or self.base_at(p.x, p.y, p.owner)
-
-    def base_at(self, x, y, owner) -> bool:
-        return any(b for b in getattr(self.g, "base_list", []) if b == (x, y, owner))
+        """A commissioned starbase of the owner orbits the planet."""
+        return self.g.base_at(p.x, p.y, p.owner) is not None
 
     def hostile(self, a: int, b: int) -> bool:
         """Will empire a's forces attack empire b's?"""
@@ -293,8 +291,9 @@ class Turn:
     # ------------------------------------------------------------ combat
     def planet_defense(self, p: Planet) -> dict:
         d = {GB: p.batteries}
-        if self.has_base(p):
-            d[SB] = 1
+        n = sum(1 for b in self.g.bases if b.owner == p.owner and (b.x, b.y) == (p.x, p.y))
+        if n:
+            d[SB] = n
         return d
 
     def volley(self, attacker: dict, defender: dict) -> dict:
@@ -500,6 +499,21 @@ class Turn:
                                     self.has_base(p), self.rng)
             p.stored = round(p.stored + R.revenue(p.production, tax), 4)
 
+    def move_bases(self):
+        """[DOC] starbases move 1 sector a year [OURS straight-line step]."""
+        for b in self.g.bases:
+            if not b.owner or (b.x, b.y) == (b.tx, b.ty):
+                continue
+            dx = (b.tx > b.x) - (b.tx < b.x)
+            dy = (b.ty > b.y) - (b.ty < b.y)
+            b.x, b.y = b.x + dx, b.y + dy
+            b.in_orbit = 1 if self.g.planet_at(b.x, b.y) else 0
+            if (b.x, b.y) == (b.tx, b.ty):
+                b.moving = 0
+                self.report(b.owner, K_MOVE, self.where(b.x, b.y),
+                            "Starbase report: we have reached our destination.",
+                            f"From your Starbase {b.number}")
+
     def refresh_intel(self):
         g = self.g
         for pno, p in enumerate(g.planets, 1):
@@ -558,6 +572,7 @@ class Turn:
             if sd % 10 == 0:
                 self.encounters()
         self.stardate = R.STARDATES
+        self.move_bases()
         self.economy()
         self.refresh_intel()
         self.players()

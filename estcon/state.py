@@ -149,9 +149,6 @@ class Game:
                 return f
         return None
 
-    def live_fleet_count(self, emp: int) -> int:
-        return len(self.fleets_of(emp))
-
     # ------------------------------------------------------------ edits
     def new_fleet(self, emp: int, x: int, y: int) -> Fleet:
         """Create an empty fleet for emp at (x, y) and link it in."""
@@ -191,6 +188,74 @@ class Game:
         else:
             pl.fleet_first = rec
         return f
+
+    # ------------------------------------------------------------ starbases
+    def bases_of(self, emp: int) -> list[Base]:
+        out, seen = [], set()
+        i = self.player(emp).base_first
+        while i and i not in seen and i <= len(self.bases):
+            seen.add(i)
+            b = self.bases[i - 1]
+            if b.owner == emp:
+                out.append(b)
+            i = b.next
+        for b in self.bases:
+            if b.owner == emp and b not in out:
+                out.append(b)
+        return sorted(out, key=lambda b: b.number)
+
+    def base_at(self, x: int, y: int, owner: int | None = None) -> Base | None:
+        for b in self.bases:
+            if b.owner and b.x == x and b.y == y and (owner is None or b.owner == owner):
+                return b
+        return None
+
+    def new_base(self, emp: int, p: Planet) -> Base:
+        """Commission a starbase at planet p [OBS e26/e27c layout]."""
+        used = {b.number for b in self.bases_of(emp)}
+        num = 1
+        while num in used:
+            num += 1
+        b = Base()
+        rec = None
+        for i, o in enumerate(self.bases):
+            if not o.owner:
+                rec = i + 1
+                self.bases[i] = b
+                break
+        if rec is None:
+            self.bases.append(b)
+            rec = len(self.bases)
+        b.number, b.owner, b.index = num, emp, rec
+        b.x, b.y, b.tx, b.ty = p.x, p.y, p.x, p.y
+        b.fx = b.fy = 0.5
+        b.tick = 1.0
+        b.in_orbit = 1
+        pl = self.player(emp)
+        last, i, seen = 0, pl.base_first, set()
+        while i and i not in seen and i <= len(self.bases):
+            seen.add(i)
+            last = i
+            i = self.bases[i - 1].next
+        if last:
+            self.bases[last - 1].next = rec
+            b.prev = last
+        else:
+            pl.base_first = rec
+        return b
+
+    def delete_base(self, b: Base):
+        pl = self.player(b.owner) if b.owner else None
+        if b.prev:
+            self.bases[b.prev - 1].next = b.next
+        elif pl is not None and pl.base_first == b.index:
+            pl.base_first = b.next
+        if b.next:
+            self.bases[b.next - 1].prev = b.prev
+        b.raw[:] = bytes(Base.SIZE)
+
+    def live_fleet_count(self, emp: int) -> int:
+        return len(self.fleets_of(emp)) + len(self.bases_of(emp))
 
     def _linked(self, f: Fleet) -> bool:
         return f.owner != 0 and f.index != 0

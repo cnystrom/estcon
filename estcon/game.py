@@ -180,6 +180,7 @@ class Session:
         for f in g.fleets_of(e):
             for u, n in f.ships().items():
                 active[u] += n
+        active[SB] = len(g.bases_of(e))
         for p in own:
             for u in dock:
                 dock[u] += p.stardock(u)
@@ -434,6 +435,16 @@ class Session:
         t, g = self.t, self.g
         to = set()
         body: list[str] = []
+        e = t.number(f"Send a message to which empire (1 - {len(g.players)})", 1, len(g.players))
+        if not e:
+            return
+        to.add(e)
+        t.line("Enter your message. A blank line ends it.")
+        while len(body) < 50:
+            s = t.text(f"{len(body) + 1:>2}: ", 70)
+            if not s.strip():
+                break
+            body.append(s)
         help_ = dict(self.COMMON_HELP, L="list the message", C="continue (add lines)",
                      S="send the message", N="choose who gets the message",
                      I="insert a line", D="delete a line", M="move a line",
@@ -592,7 +603,7 @@ class Session:
         return cap, spent
 
     def base_here(self, p: Planet) -> bool:
-        return False
+        return self.g.base_at(p.x, p.y, self.emp) is not None
 
     def build_menu(self):
         t, g = self.t, self.g
@@ -721,22 +732,45 @@ class Session:
             elif k == "F":
                 self.commission_fleet(p)
             elif k == "B":
-                t.line("Starbase commissioning is not available yet in this build.")
+                have = p.stardock(SB)
+                if not have:
+                    t.line("There are no starbases in this stardock.")
+                    continue
+                n = t.number(f"Enter the number of starbases you wish to commission (0 - {have}):", 0, have, have)
+                for _ in range(n or 0):
+                    if g.live_fleet_count(self.emp) >= MAX_FLEETS:
+                        t.line("You already have the maximum number of fleets and bases.")
+                        break
+                    b = g.new_base(self.emp, p)
+                    p.set_stardock(SB, p.stardock(SB) - 1)
+                    t.line(f"Commissioning Starbase {b.number}...")
+                self.save()
 
     def commission_fleet(self, p: Planet, take: dict | None = None, quiet=False) -> Fleet | None:
+        """Pick ships from the stardock by unit number, like the build table
+        [OBS e15: P C F, unit, quantity, 0 = done, then ROE]."""
         t, g = self.t, self.g
         if g.live_fleet_count(self.emp) >= MAX_FLEETS:
-            t.line("You already have the maximum number of fleets.")
+            t.line("You already have the maximum number of fleets and bases.")
             return None
         if take is None:
             take = {}
-            for u in (DD, CA, BB, SC, TT, ET):
+            while True:
+                t.nl()
+                t.line(f"{'NO. UNIT TYPE':<22}{'IN DOCK':>8}  {'CHOSEN':>6}")
+                t.line("<0> DONE")
+                for u in (DD, CA, BB, SC, TT, ET):
+                    t.line(f"{'<' + str(u) + '> ' + UNIT_NAMES[u] + 's':<22}{p.stardock(u):>8}  {take.get(u, 0):>6}")
+                u = t.number("Enter the unit's number or \"0\" if done (0 - 6):", 0, 6, 0)
+                if not u:
+                    break
                 have = p.stardock(u) - take.get(u, 0)
                 if have <= 0:
+                    t.line(f"There are no {UNIT_NAMES[u]}s left in this stardock.")
                     continue
-                n = t.number(f"How many {UNIT_NAMES[u]}s ({have} in stardock)", 0, have, have)
+                n = t.number(f"How many {UNIT_NAMES[u]}s (0 - {have})", 0, have, have)
                 if n:
-                    take[u] = n
+                    take[u] = take.get(u, 0) + n
         if not sum(take.values()):
             return None
         f = g.new_fleet(self.emp, p.x, p.y)
@@ -755,6 +789,7 @@ class Session:
         self.save()
         if not quiet:
             t.line(f"The {ordinal(f.number)} Fleet has been commissioned.")
+            t.pause()
         return f
 
     def auto_commission(self):
@@ -1095,7 +1130,34 @@ class Session:
                 continue
             if k == "Q":
                 return
-            self.t.line("You have no commissioned starbases.")
+            t, g = self.t, self.g
+            bases = g.bases_of(self.emp)
+            if not bases:
+                t.line("You have no commissioned starbases.")
+                continue
+            if k == "S":
+                t.line(f"{'Base':>5} {'Location':>9} {'Destination':>12}")
+                for b in bases:
+                    t.line(f"{b.number:>5} {'(' + str(b.x) + ',' + str(b.y) + ')':>9} "
+                           f"{'(' + str(b.tx) + ',' + str(b.ty) + ')':>12}")
+                continue
+            hi = max(b.number for b in bases)
+            n = t.number(f"Which starbase (1 - {hi}) or (A)bort?", 1, hi)
+            b = next((x for x in bases if x.number == n), None)
+            if b is None:
+                continue
+            if k == "R":
+                p = g.planet_at(b.x, b.y)
+                t.line(f"Starbase {b.number} is at ({b.x},{b.y})"
+                       + (f", orbiting {p.name}" if p and p.owner == self.emp else "")
+                       + (f", moving to ({b.tx},{b.ty})." if (b.tx, b.ty) != (b.x, b.y) else "."))
+            elif k == "M":
+                xy = self.ask_xy("of the destination (same spot = halt) ", b.x, b.y)
+                if xy:
+                    b.tx, b.ty = xy
+                    b.moving = 1 if xy != (b.x, b.y) else 0
+                    self.save()
+                    t.line("Starbase orders recorded.")
 
 
 def find_empire(g: Game, user: str) -> int | None:

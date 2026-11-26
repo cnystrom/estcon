@@ -60,7 +60,7 @@ class SessionTest(unittest.TestCase):
 
     def test_message_round_trip(self):
         d = fresh()
-        session(d, JOIN + ["g", "c", "n", "1", "Hello there", "", "s", "y", "q", "q", "q", "y"])
+        session(d, JOIN + ["g", "c", "1", "Hello there", "", "s", "y", "q", "q", "q", "y"])
         g = Game.load(d)
         msgs = g.messages_for(1)
         self.assertEqual(len(msgs), 1)
