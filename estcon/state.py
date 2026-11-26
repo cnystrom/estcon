@@ -6,7 +6,7 @@ import os
 import random
 import shutil
 
-from .formats import (Planet, Player, Fleet, Base, Message, Result, Intel,
+from .formats import (read_bytes, write_bytes, Planet, Player, Fleet, Base, Message, Result, Intel,
                       Conquest, Setup, read_records, write_records,
                       DD, CA, ET)
 
@@ -58,9 +58,9 @@ class Game:
     @classmethod
     def load(cls, path: str) -> "Game":
         g = cls(path)
-        g.conquest = Conquest(open(g.f("CONQUEST.DAT"), "rb").read()[:10])
+        g.conquest = Conquest(read_bytes(g.f("CONQUEST.DAT"))[:10])
         if os.path.exists(g.f("SETUP.DAT")):
-            g.setup = Setup(open(g.f("SETUP.DAT"), "rb").read()[:522])
+            g.setup = Setup(read_bytes(g.f("SETUP.DAT"))[:522])
         g.planets = read_records(g.f("PLANETS.DAT"), Planet)
         g.players = read_records(g.f("PLAYER.DAT"), Player)
         g.fleets = read_records(g.f("FLEETS.DAT"), Fleet)
@@ -69,15 +69,15 @@ class Game:
         g.results = read_records(g.f("RESULTS.DAT"), Result)
         g.intel = read_records(g.f("DATABASE.DAT"), Intel)
         if os.path.exists(g.f("IPBM.DAT")):
-            g.ipbm = open(g.f("IPBM.DAT"), "rb").read()
+            g.ipbm = read_bytes(g.f("IPBM.DAT"))
         return g
 
     def save(self, path: str | None = None):
         p = path or self.path
         os.makedirs(p, exist_ok=True)
         j = lambda n: os.path.join(p, n)
-        open(j("CONQUEST.DAT"), "wb").write(bytes(self.conquest.raw))
-        open(j("SETUP.DAT"), "wb").write(bytes(self.setup.raw))
+        write_bytes(j("CONQUEST.DAT"), bytes(self.conquest.raw))
+        write_bytes(j("SETUP.DAT"), bytes(self.setup.raw))
         write_records(j("PLANETS.DAT"), self.planets)
         write_records(j("PLAYER.DAT"), self.players)
         write_records(j("FLEETS.DAT"), self.fleets)
@@ -85,8 +85,8 @@ class Game:
         write_records(j("MESSAGES.DAT"), self.messages)
         write_records(j("RESULTS.DAT"), self.results)
         write_records(j("DATABASE.DAT"), self.intel)
-        open(j("IPBM.DAT"), "wb").write(self.ipbm)
-        open(j("GALAXY.MAP"), "wb").write(galaxy_map(self).encode("cp437"))
+        write_bytes(j("IPBM.DAT"), self.ipbm)
+        write_bytes(j("GALAXY.MAP"), galaxy_map(self).encode("cp437"))
 
     def backup(self):
         """Copy each .DAT to .SAV, as the original's turn program does."""

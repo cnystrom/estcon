@@ -1,0 +1,65 @@
+# EC 2.0 - public domain (Unlicense). See LICENSE.
+"""Command line: estcon new | play | maint | door | telnet"""
+from __future__ import annotations
+
+import argparse
+import os
+import sys
+
+from . import PRODUCT, __version__
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(prog="estcon", description=f"{PRODUCT} {__version__}")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    a = sub.add_parser("new", help="create a new game in a directory")
+    a.add_argument("dir")
+    a.add_argument("--players", type=int, default=4, choices=(4, 9, 16, 25))
+    a.add_argument("--seed", type=int)
+    a = sub.add_parser("play", help="play locally in this console")
+    a.add_argument("dir")
+    a.add_argument("--user", default=os.environ.get("USER", "SYSOP").upper())
+    a.add_argument("--plain", action="store_true", help="no ANSI colour")
+    a = sub.add_parser("maint", help="run the yearly turn")
+    a.add_argument("dir")
+    a.add_argument("--years", type=int, default=1)
+    a.add_argument("--seed", type=int)
+    a.add_argument("--no-backup", action="store_true")
+    a = sub.add_parser("door", help="run as a BBS door on stdin/stdout")
+    a.add_argument("dir")
+    a.add_argument("dropfile", help="DOOR.SYS or DORINFOx.DEF (or a directory holding one)")
+    a = sub.add_parser("telnet", help="serve the game over telnet")
+    a.add_argument("dir")
+    a.add_argument("--host", default="127.0.0.1")
+    a.add_argument("--port", type=int, default=2323)
+    args = ap.parse_args(argv)
+
+    if args.cmd == "new":
+        from .state import new_game
+        new_game(args.dir, args.players, args.seed)
+        print(f"New {args.players}-player game created in {args.dir}")
+    elif args.cmd == "play":
+        from .term import Term
+        from .game import play
+        t = Term(sys.stdin, sys.stdout, ansi=not args.plain)
+        play(args.dir, t, args.user)
+    elif args.cmd == "maint":
+        from . import maint
+        g = maint.run(args.dir, years=args.years, seed=args.seed, backup=not args.no_backup)
+        print(f"Turn complete. The year is now {g.year} A.D.")
+    elif args.cmd == "door":
+        from .doors import read_drop
+        from .term import Term
+        from .game import play
+        info = read_drop(args.dropfile)
+        t = Term(sys.stdin, sys.stdout, ansi=info.ansi)
+        t.crlf = True
+        play(args.dir, t, info.user)
+    elif args.cmd == "telnet":
+        from .telnet import serve
+        serve(args.dir, args.host, args.port)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

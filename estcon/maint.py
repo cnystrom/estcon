@@ -11,6 +11,7 @@ from . import rules as R
 from .formats import (DD, CA, BB, SC, TT, ET, SB, ARMY, GB, UNIT_COST,
                       SHIP_SPEED, Fleet, Planet)
 from .state import Game, fill_intel, view_intel, ordinal
+from .formats import write_text
 
 # result kinds [OBS e11, e25b]: 4 fleet movement, 5 colonize, 6 view.
 # Others are [OURS].
@@ -610,5 +611,5 @@ def run(path: str, years: int = 1, seed: int | None = None, backup: bool = True,
     stamp_setup(g)
     g.save()
     if write_rankings:
-        open(os.path.join(path, "RANKINGS.TXT"), "w", newline="").write(rankings(g, prev))
+        write_text(os.path.join(path, "RANKINGS.TXT"), rankings(g, prev))
     return g

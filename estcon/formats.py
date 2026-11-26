@@ -282,7 +282,7 @@ FILES = {
 def read_records(path: str, cls) -> list:
     if not os.path.exists(path):
         return []
-    data = open(path, "rb").read()
+    data = read_bytes(path)
     n = len(data) // cls.SIZE
     return [cls(data[i * cls.SIZE:(i + 1) * cls.SIZE]) for i in range(n)]
 
@@ -293,3 +293,18 @@ def write_records(path: str, recs) -> None:
         for r in recs:
             f.write(bytes(r.raw))
     os.replace(tmp, path)
+
+
+def read_bytes(path: str) -> bytes:
+    with open(path, "rb") as f:
+        return f.read()
+
+
+def write_bytes(path: str, data: bytes) -> None:
+    with open(path, "wb") as f:
+        f.write(data)
+
+
+def write_text(path: str, text: str) -> None:
+    with open(path, "w", newline="", encoding="cp437", errors="replace") as f:
+        f.write(text)

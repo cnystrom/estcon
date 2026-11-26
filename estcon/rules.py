@@ -81,30 +81,39 @@ def spend_cap(production: float, stored: float, has_base: bool) -> float:
 def growth(production: float, potential: int, tax: int, has_base: bool, rnd) -> float:
     """Next year's current production.
 
-    [OBS g-series] A new colony starts at 1.0 and gains a few points a year;
-    the gain varies from year to year (it is random in the original).
-    Lower tax grows faster [DOC]; a starbase speeds growth [DOC]; above
-    65% (about 70% with a base) production falls [DOC].
-    The constants are fitted to the g-series runs; see FORMATS.md.
+    Fitted to the original's behaviour [OBS g-series, FORMATS.md section 5]:
+    a 71-point colony followed for 8 years at 0, 50, 65, 80 and 100% tax,
+    and the 100-point home world alongside it.
+
+    * At or below 65% tax, production gains about
+      potential * 0.00152 * (70 - tax)^1.06 a year, slowing as the planet
+      nears its potential, with a random spread of about +/-25%.
+    * Above 65% tax production falls; the yearly loss fraction is about
+      0.00256 * (tax - 65)^1.42 (12% a year at 80% tax, 40% at 100%).
+      Production never drops below 1.0.
+    * [DOC] a starbase lets a planet stand 67-70% and grow faster;
+      [OURS] we use a 70% limit and 1.5x growth with a base.
     """
     pot = float(potential)
     limit = 70 if has_base else 65
     if tax > limit:
-        # [OURS] decline above the tolerated rate
-        loss = (tax - limit) / 100.0 * production * (0.5 + rnd.random())
-        return max(1.0, production - loss)
+        loss = DECLINE_K * (tax - limit) ** DECLINE_P
+        loss *= 0.85 + 0.3 * rnd.random()
+        return max(1.0, round(production * (1.0 - min(0.95, loss)), 3))
     if production >= pot:
         return pot
-    rate = GROWTH_BASE + GROWTH_TAX * (100 - tax) / 100.0
+    base = pot * GROWTH_K * max(0.0, 70 - tax) ** GROWTH_P
     if has_base:
-        rate *= 1.5
-    gain = (pot - production) * rate * (0.6 + 0.8 * rnd.random())
-    gain = max(gain, 0.001)
+        base *= 1.5
+    eff = production / pot
+    gain = base * math.sqrt(max(0.0, 1.0 - eff)) * (0.75 + 0.5 * rnd.random())
     return min(pot, round(production + gain, 3))
 
 
-GROWTH_BASE = 0.02     # refitted from observation, see FORMATS.md
-GROWTH_TAX = 0.04
+GROWTH_K = 0.00152
+GROWTH_P = 1.06
+DECLINE_K = 0.00256
+DECLINE_P = 1.42
 
 
 def fleet_strength(ships: dict) -> float:

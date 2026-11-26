@@ -1,0 +1,1186 @@
+# EC 2.0 - public domain (Unlicense). See LICENSE.
+"""The player program: login, menus and order entry."""
+from __future__ import annotations
+
+import math
+
+from . import rules as R
+from . import SHORT, PRODUCT, __version__
+from .formats import (DD, CA, BB, SC, TT, ET, SB, ARMY, GB, UNIT_NAMES,
+                      UNIT_COST, SHIP_SPEED, Fleet, Planet)
+from .state import Game, ordinal, fill_intel, MAX_FLEETS
+from .term import (Term, Hangup, BLACK, BLUE, CYAN, LGRAY, WHITE, YELLOW,
+                   LCYAN, LGREEN, LRED, GREEN)
+
+COMMON = ["H>elp with commands", "Q>uit to previous menu", "X>pert mode ON/OFF",
+          "V>iew Partial Starmap", "I>nfo about a Planet"]
+
+SHIP_ATTR = {DD: "dd", CA: "ca", BB: "bb", SC: "sc", ET: "et"}
+SHORTN = {DD: "DD", CA: "CA", BB: "BB", SC: "SC", TT: "TT", ET: "ET", SB: "SB"}
+
+
+class Quit(Exception):
+    pass
+
+
+class Session:
+    def __init__(self, g: Game, t: Term, emp: int):
+        self.g, self.t, self.emp = g, t, emp
+
+    # ------------------------------------------------------------ basics
+    @property
+    def me(self):
+        return self.g.player(self.emp)
+
+    def save(self):
+        self.me.last_year = self.g.year
+        self.g.save()
+
+    def menu(self, title: str, options: list[str], prompt: str, letters: str,
+             help_text: dict[str, str]) -> str:
+        t = self.t
+        if not t.expert:
+            t.nl()
+            t.bar(title)
+            opts = COMMON[:3] + options + COMMON[3:]
+            cols = 3
+            rows = math.ceil(len(opts) / cols)
+            for r in range(rows):
+                cells = []
+                for c in range(cols):
+                    i = c * rows + r
+                    if i < len(opts):
+                        cells.append(t.hotkey(opts[i]) + " " * max(1, 26 - len(opts[i])))
+                t.line("".join(cells).rstrip())
+        t.nl()
+        keys = ",".join(letters)
+        while True:
+            k = t.token(t.c(BLACK, prompt, LGRAY) + " " + t.c(YELLOW, f"<-{keys}->") + " ").upper()[:1]
+            if k == "":
+                continue
+            if k not in letters:
+                t.line("That is not one of the choices.")
+                continue
+            if k == "H":
+                t.nl()
+                for kk in letters:
+                    if kk in help_text:
+                        t.line(f"{kk} - {help_text[kk]}")
+                continue
+            if k == "X":
+                t.expert = not t.expert
+                t.line(f"Expert mode is {'ON' if t.expert else 'OFF'}.")
+                return "X"
+            return k
+
+    COMMON_HELP = {"H": "show this help", "Q": "go back to the previous menu",
+                   "X": "turn the option list off or on",
+                   "V": "show a 17 x 17 part of the galaxy map",
+                   "I": "show what you know about a planet"}
+
+    def common(self, k: str) -> bool:
+        if k == "V":
+            self.starmap()
+            return True
+        if k == "I":
+            self.planet_info()
+            return True
+        return k == "X"
+
+    # ------------------------------------------------------------ login
+    def login(self):
+        t, g = self.t, self.g
+        t.cls()
+        t.line(t.c(LCYAN, f"{PRODUCT}  (version {__version__})"))
+        t.line("A clean-room re-creation, compatible with Esterian Conquest 1.5 game files.")
+        t.line("Public domain (Unlicense).")
+        t.nl()
+        pl = self.me
+        t.line(f"{t.user.split()[0] if t.user else 'Player'}, you are \"{pl.name}\", (Empire #{self.emp})")
+        t.nl()
+        t.line(f"The year is: {g.year} A.D.")
+        t.nl()
+        t.line(f"Last year on: {str(pl.last_year) + ' A.D.' if self.returning else 'NEVER'}")
+        t.nl()
+        t.line(f"Autopilot is {'on' if pl.autopilot else 'off'}.")
+        t.nl()
+        t.pause()
+        if g.player(self.emp).res_first or g.player(self.emp).msg_first:
+            t.nl()
+            if t.yesno("You have undeleted reports. View them?", default=None):
+                self.review()
+            if t.yesno("Delete ALL of your reports and messages?", default=False):
+                g.clear_mail(self.emp)
+                self.save()
+            t.pause()
+        for p in g.owned(self.emp):
+            if p.name == "Not Named Yet":
+                t.nl()
+                t.line(f"You have a world in the solar system at X={p.x}, Y={p.y}. Its current production")
+                eff = 100.0 * p.production / max(1, p.potential)
+                t.line(f"is {round(p.production)} of a possible {p.potential} points ({eff:.0f}% efficiency).")
+                t.nl()
+                while True:
+                    name = t.text("Name this world (20 characters or less) -> ", 20).strip()
+                    if name and t.yesno(f'"{name}" <- Is this correct?', default=False):
+                        break
+                p.name = name
+                it = g.intel_for(self.emp, g.planet_no(p))
+                it.name = name
+                self.save()
+
+    returning = True
+
+    # ------------------------------------------------------------ main
+    def run(self):
+        try:
+            self.login()
+            self.main_menu()
+        except Quit:
+            pass
+        self.save()
+
+    def main_menu(self):
+        help_ = dict(self.COMMON_HELP, A="ANSI colour on or off", T="list your planet database",
+                     G="general command menu", P="planet command menu", F="fleet command menu",
+                     B="brief empire report", D="detailed empire report", Q="leave the game")
+        while True:
+            k = self.menu("MAIN MENU:", ["A>nsi color ON/OFF", "G>ENERAL COMMAND MENU...",
+                                         "P>LANET COMMAND MENU...", "F>LEET COMMAND MENU...",
+                                         "T>otal Planet Database", "B>rief Empire Report",
+                                         "D>etailed Empire Report"],
+                          "MAIN COMMAND", "HQXVAGPFTIBD", help_)
+            if self.common(k):
+                continue
+            if k == "Q":
+                if self.t.yesno("Leave the game and return to the BBS?", default=True):
+                    raise Quit()
+            elif k == "A":
+                self.t.ansi = not self.t.ansi
+                self.t.line(f"ANSI colour is {'ON' if self.t.ansi else 'OFF'}.")
+            elif k == "G":
+                self.general_menu()
+            elif k == "P":
+                self.planet_menu()
+            elif k == "F":
+                self.fleet_menu()
+            elif k == "T":
+                self.total_db()
+            elif k == "B":
+                self.brief_report()
+            elif k == "D":
+                self.detail_report()
+
+    # ------------------------------------------------------------ reports
+    def empire_numbers(self):
+        g, e = self.g, self.emp
+        own = g.owned(e)
+        active = {u: 0 for u in (DD, CA, BB, SC, TT, ET, SB)}
+        dock = dict(active)
+        for f in g.fleets_of(e):
+            for u, n in f.ships().items():
+                active[u] += n
+        for p in own:
+            for u in dock:
+                dock[u] += p.stardock(u)
+        return own, active, dock
+
+    def detail_report(self, confirm=True):
+        t, g, pl = self.t, self.g, self.me
+        if confirm:
+            t.nl()
+            t.line("This shows your whole empire in one report, handy for capturing")
+            t.line("to a file with your terminal program.")
+            if not t.yesno("Show the report?", default=True):
+                return
+        own, active, dock = self.empire_numbers()
+        cur = sum(p.production for p in own)
+        pot = sum(p.potential for p in own)
+        pts = sum(p.stored for p in own)
+        t.nl()
+        t.bar(f"Empire Name: {pl.name}".center(78))
+        t.nl()
+        rank_p = 1 + sum(1 for o in g.players if o.active and o.planets > pl.planets)
+        rank_c = 1 + sum(1 for o in g.players if o.active and o.total_prod > pl.total_prod)
+        rows = [("Number of Planets", len(own), "Rank by Number of Planets", ordinal(rank_p)),
+                ("Present Production", round(cur), "Rank by Present Production", ordinal(rank_c)),
+                ("Potential Production", pot, "Tax Rate of Empire", f"{pl.tax:.1f}%"),
+                ("Total Available Points", round(pts), "Maximum # of Fleets & Bases", MAX_FLEETS),
+                ("Efficiency of Empire", f"{100 * cur / max(1, pot):.1f}%",
+                 "Current # of Fleets & Bases", g.live_fleet_count(self.emp))]
+        for a, b, c, d in rows:
+            t.line(f"{a:<22}: {b!s:<14}{c:<29}: {d}")
+        t.nl()
+        t.line(t.c(YELLOW, f"{'SHIPS & OTHER UNITS IN ACTIVE DUTY':<40}SHIPS & OTHER UNITS IN STARDOCK"))
+        names = [(DD, "Destroyers"), (CA, "Cruisers"), (BB, "Battleships"), (SC, "Scouts"),
+                 (TT, "Transports"), (ET, "ETACs"), (SB, "StarBases")]
+        for u, n in names:
+            t.line(f"{n:<15}: {active[u]:<22}{n:<15}: {dock[u]}")
+        t.line(f"{'Armies':<15}: {sum(p.armies for p in own)}")
+        t.line(f"{'Ground Batteries':<15}: {sum(p.batteries for p in own)}")
+        t.nl()
+        t.line(f"Autopilot is {'ON' if pl.autopilot else 'OFF'}.".center(78))
+        t.pause()
+
+    def brief_report(self):
+        self.planet_list(brief=True)
+        self.fleet_list(brief=True)
+
+    # ------------------------------------------------------------ database / map
+    def ask_xy(self, what: str, dx: int | None = None, dy: int | None = None):
+        n = self.g.size
+        x = self.t.number(f"Enter X coordinate {what}or (A)bort:", 1, n, dx)
+        if x is None:
+            return None
+        y = self.t.number(f"Enter Y coordinate {what}or (A)bort:", 1, n, dy)
+        if y is None:
+            return None
+        return x, y
+
+    def intel_line(self, pno: int) -> str:
+        g, p = self.g, self.g.planets[pno - 1]
+        it = g.intel_for(self.emp, pno)
+        if it.owner == 0xFF:
+            return f"({p.x:>2},{p.y:>2})  unexplored"
+        owner = "unowned" if it.owner == 0 else f"empire #{it.owner}"
+        if it.owner == self.emp:
+            owner = "yours"
+        pot = "?" if it.potential == 0xFF else it.potential
+        return f"({p.x:>2},{p.y:>2})  {it.name:<20} {owner:<12} potential {pot:>3}  seen {it.year or '-'}"
+
+    def planet_info(self):
+        t, g = self.t, self.g
+        hp = g.planets[self.me.home - 1]
+        xy = self.ask_xy("of the planet ", hp.x, hp.y)
+        if not xy:
+            return
+        p = g.planet_at(*xy)
+        if p is None:
+            t.line(f"There is no solar system at ({xy[0]},{xy[1]}).")
+            return
+        pno = g.planet_no(p)
+        it = g.intel_for(self.emp, pno)
+        t.nl()
+        t.bar(f"Database entry for System ({p.x},{p.y})")
+        if it.owner == 0xFF:
+            t.line("Your fleets have not explored this system yet.")
+            return
+        t.line(f"Name           : {it.name}")
+        t.line(f"Owner          : {'none' if it.owner == 0 else self.empire_name(it.owner)}")
+        t.line(f"Potential      : {it.potential if it.potential != 0xFF else 'unknown'}")
+        if it.raw[29] != 0xFF and (it.owner == self.emp or it.year3):
+            t.line(f"Production     : {it.production}")
+            t.line(f"Armies         : {it.armies}")
+            t.line(f"Batteries      : {it.batteries}")
+        t.line(f"Last report    : {it.year} A.D.")
+
+    def empire_name(self, e: int) -> str:
+        if not e or e > len(self.g.players):
+            return "none"
+        return f"{self.g.player(e).name} (#{e})"
+
+    def total_db(self):
+        t, g = self.t, self.g
+        k = t.token("Show A>ll, E>nemy, N>eutral, S>pecific empire, U>nowned, or X> unexplored worlds? [A] -> ").upper()[:1] or "A"
+        emp = None
+        if k == "S":
+            emp = t.number("Which empire", 1, len(g.players))
+        rows = []
+        for pno, p in enumerate(g.planets, 1):
+            it = g.intel_for(self.emp, pno)
+            o = it.owner
+            keep = {"A": True, "E": o not in (0, 0xFF, self.emp) and self.me.enemy(o),
+                    "N": o not in (0, 0xFF, self.emp) and not self.me.enemy(o),
+                    "S": o == emp, "U": o == 0, "X": o == 0xFF}.get(k, True)
+            if keep:
+                rows.append((pno, p, it))
+        s = t.token("Sort by L>ocation, R>ange, E>mpire or M>aximum production? [L] -> ").upper()[:1] or "L"
+        if s == "R":
+            hp = g.planets[self.me.home - 1]
+            xy = self.ask_xy("to measure from ", hp.x, hp.y) or (hp.x, hp.y)
+            rows.sort(key=lambda r: R.distance(r[1].x, r[1].y, *xy))
+        elif s == "E":
+            rows.sort(key=lambda r: r[2].owner)
+        elif s == "M":
+            rows.sort(key=lambda r: -(r[2].potential if r[2].potential != 0xFF else -1))
+        t.nl()
+        t.more([self.intel_line(pno) for pno, p, it in rows] or ["No planets match."])
+
+    def starmap(self):
+        t, g = self.t, self.g
+        hp = g.planets[self.me.home - 1]
+        xy = self.ask_xy("for the map centre ", hp.x, hp.y)
+        if not xy:
+            return
+        cx, cy = xy
+        show_pot = False
+        while True:
+            t.nl()
+            for y in range(cy + 8, cy - 9, -1):
+                row = f"{y:>3}|" if 1 <= y <= g.size else "   |"
+                for x in range(cx - 8, cx + 9):
+                    cell = "    "
+                    if 1 <= x <= g.size and 1 <= y <= g.size:
+                        p = g.planet_at(x, y)
+                        if p is None:
+                            cell = "  . "
+                        else:
+                            it = g.intel_for(self.emp, g.planet_no(p))
+                            if show_pot:
+                                v = it.potential
+                                cell = " ?? " if v == 0xFF else f"{v:>3} "
+                            elif it.owner == 0xFF:
+                                cell = "  * "
+                            elif it.owner == 0:
+                                cell = "  o "
+                            else:
+                                cell = f"{it.owner:>3} "
+                                if it.owner == self.emp:
+                                    cell = t.c(LGREEN, cell)
+                    row += cell
+                t.line(row)
+            t.line("    " + "".join(f"{x:>3} " if 1 <= x <= g.size else "    "
+                                    for x in range(cx - 8, cx + 9)))
+            t.line("Slide: 8=up 2=down 4=left 6=right  5=toggle potential  0=done")
+            k = t.token("-> ")
+            if k in ("", "0", "q", "Q"):
+                return
+            if k == "8": cy = min(g.size, cy + 8)
+            elif k == "2": cy = max(1, cy - 8)
+            elif k == "4": cx = max(1, cx - 8)
+            elif k == "6": cx = min(g.size, cx + 8)
+            elif k == "5": show_pot = not show_pot
+
+    # ------------------------------------------------------------ general
+    def general_menu(self):
+        help_ = dict(self.COMMON_HELP, A="turn autopilot on or off", R="review reports and messages",
+                     S="status of your empire", D="delete all reports and messages",
+                     P="profile of your empire", O="list the other empires",
+                     M="show the whole galaxy map", E="declare empires enemy or neutral",
+                     C="send a message to other empires")
+        while True:
+            k = self.menu("GENERAL COMMAND CENTER:", ["A>utopilot ON/OFF", "S>tatus, your empire",
+                          "P>rofile of your empire", "M>ap of the galaxy", "R>eview messages/results",
+                          "D>elete ALL messages/results", "O>ther empires (rankings)",
+                          "E>nemies, declare or list", "C>ommunicate (send message)"],
+                          "GENERAL COMMAND", "HQXVIASPMRDOEC", help_)
+            if self.common(k):
+                continue
+            t, g = self.t, self.g
+            if k == "Q":
+                return
+            if k == "A":
+                pl = self.me
+                if t.yesno(f"Autopilot is {'ON' if pl.autopilot else 'OFF'}. Change it?", default=False):
+                    pl.autopilot = 0 if pl.autopilot else 1
+                    self.save()
+                t.line(f"Autopilot is {'ON' if self.me.autopilot else 'OFF'}.")
+            elif k in "SP":
+                self.detail_report()
+            elif k == "M":
+                from .state import galaxy_map
+                t.more(galaxy_map(g).replace("\f", "").split("\r\n"))
+            elif k == "R":
+                self.review()
+            elif k == "D":
+                if t.yesno("Delete ALL your reports and messages?", default=False):
+                    g.clear_mail(self.emp)
+                    self.save()
+            elif k == "O":
+                t.nl()
+                t.line(f"{'#':>3}  {'Empire':<22}{'Planets':>8}{'Production':>12}  Status")
+                for e, pl in enumerate(g.players, 1):
+                    st = "playing" if pl.active else "in civil disorder"
+                    rel = ""
+                    if e != self.emp and self.me.enemy(e):
+                        rel = " (your enemy)"
+                    t.line(f"{e:>3}  {pl.name:<22}{pl.planets:>8}{pl.total_prod:>12}  {st}{rel}")
+            elif k == "E":
+                self.enemies()
+            elif k == "C":
+                self.compose()
+
+    def enemies(self):
+        t, g = self.t, self.g
+        t.nl()
+        for e, pl in enumerate(g.players, 1):
+            if e != self.emp:
+                t.line(f"{e:>3}  {pl.name:<22} {'ENEMY' if self.me.enemy(e) else 'neutral'}")
+        while True:
+            e = t.number("Change which empire (0 = done)", 0, len(g.players), 0)
+            if not e:
+                break
+            if e == self.emp:
+                t.line("That is you.")
+                continue
+            self.me.set_enemy(e, not self.me.enemy(e))
+            t.line(f"Empire #{e} is now {'an ENEMY' if self.me.enemy(e) else 'neutral'}.")
+        self.save()
+
+    def review(self):
+        t, g = self.t, self.g
+        lines = []
+        for grp in g.reports(self.emp):
+            lines += [r.text for r in grp] + [""]
+        for msg in g.messages_for(self.emp):
+            if not msg:
+                continue
+            lines.append(f"Message from {self.empire_name(msg[0].sender)}, year {msg[0].year}:")
+            lines += [m.text for m in msg] + [""]
+        t.nl()
+        t.more(lines or ["You have no reports or messages."])
+
+    def compose(self):
+        t, g = self.t, self.g
+        to = set()
+        body: list[str] = []
+        help_ = dict(self.COMMON_HELP, L="list the message", C="continue (add lines)",
+                     S="send the message", N="choose who gets the message",
+                     I="insert a line", D="delete a line", M="move a line",
+                     E="edit a line", R="throw the message away")
+        while True:
+            k = self.menu("MESSAGE COMMAND CENTER:", ["N>ew addressee for message",
+                          "C>ontinue message", "L>ist message", "S>end (transmit) message",
+                          "E>dit a line", "D>elete a line", "M>ove a line", "R>emove message from memory"],
+                          "MESSAGE COMMAND", "HQXNCLSIEDMR", help_)
+            if k == "X":
+                continue
+            if k == "Q":
+                return
+            if k == "N":
+                e = t.number("Send to which empire", 1, len(g.players))
+                if e:
+                    to.add(e)
+                    t.line(f"Addressed to: {', '.join(str(x) for x in sorted(to))}")
+                    if not body:
+                        k = "C"
+            if k == "C":
+                t.line("Enter your message. A blank line ends it.")
+                while len(body) < 50:
+                    s = t.text(f"{len(body) + 1:>2}: ", 70)
+                    if not s.strip():
+                        break
+                    body.append(s)
+            elif k == "L":
+                for i, s in enumerate(body, 1):
+                    t.line(f"{i:>2}: {s}")
+            elif k in "IED" and body:
+                n = t.number("Which line", 1, len(body))
+                if n:
+                    if k == "D":
+                        body.pop(n - 1)
+                    elif k == "E":
+                        body[n - 1] = t.text(f"{n:>2}: ", 70)
+                    else:
+                        body.insert(n - 1, t.text(f"{n:>2}: ", 70))
+            elif k == "M" and body:
+                a = t.number("Move which line", 1, len(body))
+                b = t.number("To position", 1, len(body)) if a else None
+                if a and b:
+                    body.insert(b - 1, body.pop(a - 1))
+            elif k == "R":
+                body, to = [], set()
+            elif k == "S":
+                if not to:
+                    e = t.number("Send to which empire", 1, len(g.players))
+                    if e:
+                        to.add(e)
+                if not body or not to:
+                    t.line("Nothing to send.")
+                    continue
+                if t.yesno("Send the message now?", default=True):
+                    for e in sorted(to):
+                        g.add_message(self.emp, e, body)
+                    self.save()
+                    t.line("Message sent.")
+                    body, to = [], set()
+
+    # ------------------------------------------------------------ planets
+    def planet_list(self, brief=True):
+        t, g = self.t, self.g
+        own = g.owned(self.emp)
+        t.nl()
+        if brief:
+            t.line(f"{'Planet':<21}{'Loc':>8} {'Cur':>5} {'Max':>5} {'Points':>7} {'Arm':>5} {'GB':>4}")
+            for p in own:
+                t.line(f"{p.name:<21}{'(' + str(p.x) + ',' + str(p.y) + ')':>8} {round(p.production):>5} "
+                       f"{p.potential:>5} {round(p.stored):>7} {p.armies:>5} {p.batteries:>4}")
+        else:
+            for p in own:
+                self.planet_detail(p)
+
+    def planet_detail(self, p: Planet):
+        t = self.t
+        t.bar(f'Planet "{p.name}" in System ({p.x},{p.y})')
+        eff = 100 * p.production / max(1, p.potential)
+        t.line(f"Current production : {p.production:.1f} of {p.potential} ({eff:.0f}% efficiency)")
+        t.line(f"Stored points      : {p.stored:.1f}")
+        t.line(f"Armies             : {p.armies}")
+        t.line(f"Ground batteries   : {p.batteries}")
+        dock = [f"{p.stardock(u)} {UNIT_NAMES[u]}" for u in (DD, CA, BB, SC, TT, ET, SB) if p.stardock(u)]
+        t.line(f"Stardock           : {', '.join(dock) or 'empty'}")
+        q = [f"{p.queued(u)} {UNIT_NAMES[u]}" for u in (DD, CA, BB, SC, TT, ET, SB, ARMY, GB) if p.queued(u)]
+        t.line(f"Building           : {', '.join(q) or 'nothing'}")
+        t.nl()
+
+    def planet_menu(self):
+        help_ = dict(self.COMMON_HELP, C="commission ships from a stardock",
+                     T="set the empire tax rate", A="commission all new ships from all planets",
+                     S="scorch a planet's surface", B="build menu",
+                     L="load armies onto troop transports", D="detailed planet list",
+                     U="unload armies from transports", P="brief planet list")
+        while True:
+            k = self.menu("PLANET COMMAND CENTER:", ["C>OMMISSION MENU", "A>UTO-COMMISSION",
+                          "B>UILD MENU...", "D>etail Planet List", "P>lanet: Brief List",
+                          "T>ax rate: Empire", "S>corch planets", "L>oad TTs w/Armies",
+                          "U>nload TT Armies"],
+                          "PLANET COMMAND", "HQXVICTASBLDUP", help_)
+            if self.common(k):
+                continue
+            t, g = self.t, self.g
+            if k == "Q":
+                return
+            if k == "P":
+                self.planet_list(True)
+            elif k == "D":
+                self.planet_list(False)
+            elif k == "T":
+                v = t.number(f"The tax rate is {self.me.tax}%. New rate (0-100)", 0, 100, self.me.tax)
+                if v is not None:
+                    self.me.tax = v
+                    self.save()
+            elif k == "B":
+                self.build_menu()
+            elif k == "C":
+                self.commission_menu()
+            elif k == "A":
+                self.auto_commission()
+            elif k == "S":
+                self.scorch()
+            elif k == "L":
+                self.load_unload(load=True)
+            elif k == "U":
+                self.load_unload(load=False)
+
+    def pick_planet(self, prompt="Which planet") -> Planet | None:
+        own = self.g.owned(self.emp)
+        if not own:
+            self.t.line("You own no planets.")
+            return None
+        if len(own) == 1:
+            return own[0]
+        for i, p in enumerate(own, 1):
+            self.t.line(f"{i:>3}  {p.name:<20} ({p.x},{p.y})")
+        n = self.t.number(f"{prompt} (1-{len(own)}) or (A)bort", 1, len(own))
+        return own[n - 1] if n else None
+
+    def scorch(self):
+        t = self.t
+        p = self.pick_planet("Scorch which planet")
+        if not p:
+            return
+        if t.yesno(f"Really destroy the factories and stored points on {p.name}?", default=False):
+            # [DOC] scorched earth wrecks factories and stored points [OURS amounts]
+            p.production = 1.0
+            p.stored = 0.0
+            self.save()
+            t.line("The factories have been destroyed.")
+
+    def spend_info(self, p: Planet):
+        cap = R.spend_cap(p.production, p.stored, p.stardock(SB) > 0 or self.base_here(p))
+        spent = sum(UNIT_COST[u] * p.queued(u) for u in (DD, CA, BB, SC, TT, ET, SB, ARMY, GB))
+        return cap, spent
+
+    def base_here(self, p: Planet) -> bool:
+        return False
+
+    def build_menu(self):
+        t, g = self.t, self.g
+        own = g.owned(self.emp)
+        if not own:
+            t.line("You own no planets.")
+            return
+        idx = 0
+        help_ = dict(self.COMMON_HELP, P="list your planets", S="choose what to build",
+                     R="review this planet", A="cancel this planet's builds",
+                     C="pick another planet", L="list builds on all planets",
+                     N="next planet with points to spend")
+        while True:
+            p = own[idx]
+            cap, spent = self.spend_info(p)
+            t.nl()
+            t.line(f"You have spent {spent} out of {int(cap)} points.  You have {int(cap - spent)} points left to spend.")
+            k = self.menu(f'BUILD ON CURRENT PLANET: "{p.name}" IN SYSTEM ({p.x},{p.y}):',
+                          ["P>lanets, List your", "R>eview current planet", "C>hange current planet",
+                           "N>ext planet", "S>pecify Build Orders", "A>bort planet's builds",
+                           "L>ist builds"], "BUILD COMMAND", "HQXVPRCNSALI", help_)
+            if self.common(k):
+                continue
+            if k == "Q":
+                return
+            if k == "P":
+                self.planet_list(True)
+            elif k == "R":
+                self.planet_detail(p)
+            elif k == "C":
+                q = self.pick_planet()
+                if q:
+                    idx = own.index(q)
+            elif k == "N":
+                for j in range(1, len(own) + 1):
+                    q = own[(idx + j) % len(own)]
+                    c2, s2 = self.spend_info(q)
+                    if c2 - s2 >= 2:
+                        idx = own.index(q)
+                        break
+            elif k == "A":
+                for u in (DD, CA, BB, SC, TT, ET, SB, ARMY, GB):
+                    p.set_queued(u, 0)
+                self.save()
+            elif k == "L":
+                for q in own:
+                    b = [f"{q.queued(u)} {SHORTN.get(u, UNIT_NAMES[u])}" for u in
+                         (DD, CA, BB, SC, TT, ET, SB, ARMY, GB) if q.queued(u)]
+                    t.line(f"{q.name:<20} ({q.x},{q.y})  {', '.join(b) or '-'}")
+            elif k == "S":
+                self.specify(p)
+
+    def specify(self, p: Planet):
+        t = self.t
+        while True:
+            cap, spent = self.spend_info(p)
+            left = int(cap - spent)
+            t.nl()
+            t.line(f"You have spent {spent} out of {int(cap)} points.  You have {left} points left to spend.")
+            t.nl()
+            left_col = [(0, "DONE"), (DD, "Destroyers"), (CA, "Cruisers"), (BB, "Battleships"), (SC, "Scouts")]
+            right_col = [(TT, "Troop transports"), (ET, "ETACs"), (SB, "Starbases"),
+                         (ARMY, "Armies"), (GB, "Ground batteries")]
+            t.line(f"{'NO. UNIT TYPE':<22}{'COST':>5}  {'QTY.':<9}{'NO. UNIT TYPE':<24}{'COST':>5}  QTY.")
+            for (a, an), (b, bn) in zip(left_col, right_col):
+                ls = f"<{a}> {an}"
+                lc = "" if a == 0 else f"{UNIT_COST[a]:>5}  ({p.queued(a)})"
+                rs = f"<{b}> {bn}"
+                t.line(f"{ls:<22}{lc:<16}{rs:<24}{UNIT_COST[b]:>5}  ({p.queued(b)})")
+            t.nl()
+            u = t.number("Enter the unit's number or \"0\" if done (0 - 10):", 0, 10, 0)
+            if not u:
+                break
+            if u == 8:
+                t.line("There is no unit 8.")
+                continue
+            most = left // UNIT_COST[u]
+            if u == GB:
+                most = min(most, max(0, 100 - p.batteries - p.queued(GB)))   # [OBS] cap 100
+            if u == ARMY:
+                most = min(most, max(0, 1000 - p.armies - p.queued(ARMY)))   # [OBS] cap 1000
+            n = t.number(f"How many {UNIT_NAMES[u]}s (0 - {most})", 0, most, 0)
+            if n:
+                p.set_queued(u, p.queued(u) + n)
+                self.save()
+
+    def commission_menu(self):
+        t, g = self.t, self.g
+        own = [p for p in g.owned(self.emp)]
+        if not own:
+            return
+        idx = 0
+        for i, p in enumerate(own):
+            if any(p.stardock(u) for u in (DD, CA, BB, SC, TT, ET, SB)):
+                idx = i
+                break
+        help_ = dict(self.COMMON_HELP, P="list your planets", B="commission starbases",
+                     R="review this planet", F="commission ships into a fleet",
+                     C="pick another planet", L="list the stardock", N="next planet with ships")
+        while True:
+            p = own[idx]
+            k = self.menu(f'COMMISSION FROM PLANET: "{p.name}" IN SYSTEM ({p.x},{p.y}):',
+                          ["P>lanets, List your", "R>eview current planet", "C>hange current planet",
+                           "N>ext planet", "B>ases, commission", "F>leet, commission",
+                           "L>ist stardock contents"], "COMMISSION COMMAND", "HQXVIPRCNBFL", help_)
+            if self.common(k):
+                continue
+            if k == "Q":
+                return
+            if k == "P":
+                self.planet_list(True)
+            elif k == "R":
+                self.planet_detail(p)
+            elif k == "C":
+                q = self.pick_planet()
+                if q:
+                    idx = own.index(q)
+            elif k == "N":
+                for j in range(1, len(own) + 1):
+                    q = own[(idx + j) % len(own)]
+                    if any(q.stardock(u) for u in (DD, CA, BB, SC, TT, ET, SB)):
+                        idx = own.index(q)
+                        break
+            elif k == "L":
+                self.planet_detail(p)
+            elif k == "F":
+                self.commission_fleet(p)
+            elif k == "B":
+                t.line("Starbase commissioning is not available yet in this build.")
+
+    def commission_fleet(self, p: Planet, take: dict | None = None, quiet=False) -> Fleet | None:
+        t, g = self.t, self.g
+        if g.live_fleet_count(self.emp) >= MAX_FLEETS:
+            t.line("You already have the maximum number of fleets.")
+            return None
+        if take is None:
+            take = {}
+            for u in (DD, CA, BB, SC, TT, ET):
+                have = p.stardock(u) - take.get(u, 0)
+                if have <= 0:
+                    continue
+                n = t.number(f"How many {UNIT_NAMES[u]}s ({have} in stardock)", 0, have, have)
+                if n:
+                    take[u] = n
+        if not sum(take.values()):
+            return None
+        f = g.new_fleet(self.emp, p.x, p.y)
+        for u, n in take.items():
+            attr = SHIP_ATTR.get(u, "tt")
+            setattr(f, attr, getattr(f, attr) + n)
+            p.set_stardock(u, p.stardock(u) - n)
+        f.max_speed = f.slowest()
+        f.flag34 = 0
+        f.roe = 6 if f.combat() else 0
+        f.mission = R.NONE
+        if f.combat() and not quiet:
+            v = t.number("Rules of engagement for this fleet (0-10)", 0, 10, 6)
+            if v is not None:
+                f.roe = v
+        self.save()
+        if not quiet:
+            t.line(f"The {ordinal(f.number)} Fleet has been commissioned.")
+        return f
+
+    def auto_commission(self):
+        n = 0
+        for p in self.g.owned(self.emp):
+            take = {u: p.stardock(u) for u in (DD, CA, BB, SC, TT, ET) if p.stardock(u)}
+            if take and self.commission_fleet(p, take, quiet=True):
+                n += 1
+        self.t.line(f"{n} fleet(s) commissioned.")
+
+    def load_unload(self, load: bool):
+        t, g = self.t, self.g
+        f = self.pick_fleet("Which fleet")
+        if not f:
+            return
+        p = g.planet_at(f.x, f.y)
+        if p is None or p.owner != self.emp:
+            t.line("The fleet must be at one of your planets.")
+            return
+        if load:
+            most = min(f.tt, max(0, p.armies - 0))
+            n = t.number(f"Load how many armies (0-{most})", 0, most, most)
+            if n:
+                f.tt -= n
+                f.tt_loaded += n
+                p.armies -= n
+        else:
+            most = f.tt_loaded
+            n = t.number(f"Unload how many armies (0-{most})", 0, most, most)
+            if n:
+                f.tt_loaded -= n
+                f.tt += n
+                p.armies += n
+        self.save()
+
+    # ------------------------------------------------------------ fleets
+    def pick_fleet(self, prompt: str) -> Fleet | None:
+        fl = self.g.fleets_of(self.emp)
+        if not fl:
+            self.t.line("You have no fleets.")
+            return None
+        hi = max(f.number for f in fl)
+        while True:
+            n = self.t.number(f"{prompt} (1 - {hi}) or (A)bort?", 1, hi)
+            if n is None:
+                return None
+            f = self.g.fleet_by_number(self.emp, n)
+            if f:
+                return f
+            self.t.line(f"You have no fleet number {n}.")
+
+    def fleet_list(self, brief=True):
+        t, g = self.t, self.g
+        t.nl()
+        t.line(f"{'Fleet':>5} {'Loc':>8} {'Dest':>8}  {'Mission':<22}{'Spd':>3}/{'Max':<3}{'ROE':>4}  Ships")
+        for f in g.fleets_of(self.emp):
+            ships = " ".join(f"{n}{SHORTN[u]}" for u, n in f.ships().items() if n)
+            if f.tt_loaded:
+                ships += f" ({f.tt_loaded} loaded)"
+            t.line(f"{f.number:>5} {'(' + str(f.x) + ',' + str(f.y) + ')':>8} "
+                   f"{'(' + str(f.tx) + ',' + str(f.ty) + ')':>8}  {R.MISSION_NAMES[f.mission][:21]:<22}"
+                   f"{f.speed:>3}/{f.max_speed:<3}{f.roe:>4}  {ships}")
+
+    def fleet_menu(self):
+        help_ = dict(self.COMMON_HELP, S="starbase menu", B="brief fleet list", F="full fleet list",
+                     R="review one fleet", O="give a fleet a mission", G="give several fleets one mission",
+                     E="estimate travel time", M="merge two fleets", C="change ROE, ID or speed",
+                     D="detach ships into a new fleet", T="move ships between fleets",
+                     L="load armies", U="unload armies")
+        while True:
+            k = self.menu("FLEET COMMAND CENTER:", ["S>TARBASE MENU...", "B>rief Fleet List",
+                          "F>ull Fleet List", "R>eview a Fleet", "O>rder a Fleet",
+                          "G>ROUP FLEET ORDER", "E>TA Calculation", "C>hange ROE,ID,Speed",
+                          "M>erge a Fleet", "D>etach Ships", "T>ransfer Ships",
+                          "L>oad TTs w/Armies", "U>nload TT Armies"],
+                          "FLEET COMMAND", "HQXVISBFROGECMDTLU", help_)
+            if self.common(k):
+                continue
+            t, g = self.t, self.g
+            if k == "Q":
+                return
+            if k in "BF":
+                self.fleet_list(k == "B")
+            elif k == "R":
+                f = self.pick_fleet("Review which fleet")
+                if f:
+                    self.fleet_detail(f)
+            elif k == "O":
+                f = self.pick_fleet("Give orders to which fleet")
+                if f:
+                    self.order(f)
+            elif k == "G":
+                self.group_order()
+            elif k == "E":
+                f = self.pick_fleet("ETA for which fleet")
+                if f:
+                    xy = self.ask_xy("of the destination ", f.x, f.y)
+                    if xy:
+                        self.show_eta(f, *xy)
+            elif k == "C":
+                self.change_fleet()
+            elif k == "M":
+                self.merge()
+            elif k == "D":
+                self.detach()
+            elif k == "T":
+                self.transfer()
+            elif k == "L":
+                self.load_unload(True)
+            elif k == "U":
+                self.load_unload(False)
+            elif k == "S":
+                self.starbase_menu()
+
+    def fleet_detail(self, f: Fleet):
+        t = self.t
+        t.nl()
+        t.bar(f"The {ordinal(f.number)} Fleet")
+        t.line(f"Location     : ({f.x},{f.y})")
+        t.line(f"Mission      : {R.MISSION_NAMES[f.mission]}  target ({f.tx},{f.ty})")
+        t.line(f"Speed        : {f.speed} (maximum {f.max_speed})")
+        t.line(f"ROE          : {f.roe}")
+        for u, n in f.ships().items():
+            if n:
+                t.line(f"{UNIT_NAMES[u] + 's':<13}: {n}")
+        if f.tt_loaded:
+            t.line(f"Armies aboard: {f.tt_loaded}")
+
+    def show_eta(self, f: Fleet, x: int, y: int):
+        d = R.distance(f.x, f.y, x, y)
+        sp = max(1, f.max_speed)
+        yrs = max(1, math.ceil(d / sp - 1e-9)) if d > 0 else 0
+        p = self.g.planet_at(x, y)
+        kind = "System" if p else "Sector"
+        self.t.nl()
+        self.t.line(f"Destination is {kind} ({x},{y}). At maximum speed, travel")
+        self.t.line(f"time would be {yrs} year{'s' if yrs != 1 else ''}. ETA would be year {self.g.year + yrs} A.D.")
+
+    def missions_for(self, f: Fleet) -> list[int]:
+        return [m for m in range(16) if R.mission_allowed(m, f.ships(), f.tt_loaded)]
+
+    def order(self, f: Fleet, group: list[Fleet] | None = None):
+        t, g = self.t, self.g
+        ms = self.missions_for(f) if not group else \
+            [m for m in range(16) if all(m in self.missions_for(x) for x in group)]
+        t.nl()
+        t.bar(f"Possible missions for the {ordinal(f.number)} Fleet:")
+        half = math.ceil(len(ms) / 2)
+        for i in range(half):
+            a = ms[i]
+            l = f"<{a}> {R.MISSION_NAMES[a]}"
+            r = ""
+            if i + half < len(ms):
+                b = ms[i + half]
+                r = f"<{b}> {R.MISSION_NAMES[b]}"
+            t.line(f"   {l:<36}{r}")
+        t.nl()
+        while True:
+            v = t.token("Enter the number corresponding to the mission or (A)bort. -> ")
+            if v.lower() in ("a", "q", ""):
+                return
+            if v.isdigit() and int(v) in ms:
+                m = int(v)
+                break
+            t.line("That mission is not available for this fleet.")
+        tx, ty = f.x, f.y
+        join_to = 0
+        if m == R.JOIN:
+            host = self.pick_fleet("Join which fleet")
+            if not host or host is f:
+                return
+            join_to = host.number
+            tx, ty = host.x, host.y
+        elif m == R.SEEK_HOME:
+            pass
+        elif m != R.NONE:
+            what = {R.VIEW: "view", R.COLONIZE: "colonize", R.BOMBARD: "bombard",
+                    R.INVADE: "invade", R.BLITZ: "blitz", R.SCOUT_SYSTEM: "scout",
+                    R.GUARD_WORLD: "guard", R.SALVAGE: "salvage at"}.get(m)
+            t.nl()
+            t.line(f"Enter coordinates of the {'world to ' + what if what else 'destination'}:")
+            t.nl()
+            xy = self.ask_xy("", f.tx, f.ty)
+            if not xy:
+                return
+            tx, ty = xy
+            needs_world = m in (R.VIEW, R.COLONIZE, R.BOMBARD, R.INVADE, R.BLITZ,
+                                R.SCOUT_SYSTEM, R.GUARD_WORLD, R.SALVAGE)
+            if needs_world and g.planet_at(tx, ty) is None:
+                t.line(f"There is no solar system at ({tx},{ty}).")
+                return
+        fleets = group or [f]
+        speed = 0
+        if m not in (R.NONE,):
+            self.show_eta(f, tx, ty)
+            slow = min(x.max_speed for x in fleets)
+            t.nl()
+            t.line(f"The {ordinal(f.number)} Fleet's maximum speed is {slow}.")
+            t.nl()
+            speed = t.number(f"Enter current speed for this fleet (1 - {slow}):", 1, slow, slow)
+            if speed is None:
+                return
+        if not t.yesno("Is this order correct?", default=True):
+            return
+        for x in fleets:
+            x.mission, x.tx, x.ty, x.speed = m, tx, ty, min(speed, x.max_speed)
+            if m == R.JOIN:
+                x.raw[35:37] = join_to.to_bytes(2, "little")   # [OURS] pending a mapping test
+        self.save()
+        t.line("Orders recorded.")
+
+    def group_order(self):
+        t, g = self.t, self.g
+        line = t.text("Enter the fleet numbers for the group, separated by spaces -> ")
+        nums = [int(x) for x in line.replace(",", " ").split() if x.isdigit()]
+        fl = [g.fleet_by_number(self.emp, n) for n in nums]
+        fl = [f for f in fl if f]
+        if not fl:
+            t.line("No such fleets.")
+            return
+        self.order(fl[0], group=fl)
+
+    def change_fleet(self):
+        t, g = self.t, self.g
+        f = self.pick_fleet("Change which fleet")
+        if not f:
+            return
+        k = t.token("Change R>OE, I>D number or S>peed? -> ").upper()[:1]
+        if k == "R":
+            if not f.combat():
+                t.line("Fleets without combat ships always have ROE 0.")
+                return
+            v = t.number("New ROE (0-10)", 0, 10, f.roe)
+            if v is not None:
+                f.roe = v
+        elif k == "I":
+            v = t.number("New fleet ID number", 1, 999, f.number)
+            if v and v != f.number:
+                if g.fleet_by_number(self.emp, v):
+                    t.line("That number is in use.")
+                    return
+                f.number = v
+        elif k == "S":
+            v = t.number(f"New speed (0-{f.max_speed})", 0, f.max_speed, f.speed)
+            if v is not None:
+                f.speed = v
+        self.save()
+
+    def merge(self):
+        t, g = self.t, self.g
+        a = self.pick_fleet("Merge which fleet")
+        if not a:
+            return
+        b = self.pick_fleet("Into which fleet")
+        if not b or b is a:
+            return
+        if (a.x, a.y) != (b.x, b.y):
+            t.line("The fleets must be in the same sector. Use the Join mission instead.")
+            return
+        if a.total_ships() + b.total_ships() > R.MAX_FLEET_SHIPS:
+            t.line("A fleet can hold at most 3000 ships.")
+            return
+        for at in ("bb", "ca", "dd", "tt", "tt_loaded", "et", "sc"):
+            setattr(b, at, getattr(b, at) + getattr(a, at))
+        b.max_speed = b.slowest()
+        b.speed = min(b.speed, b.max_speed)
+        g.delete_fleet(a)
+        self.save()
+        t.line(f"Merged into the {ordinal(b.number)} Fleet.")
+
+    def split_ships(self, src: Fleet) -> dict:
+        t = self.t
+        take = {}
+        for at, name in (("bb", "Battleships"), ("ca", "Cruisers"), ("dd", "Destroyers"),
+                         ("sc", "Scouts"), ("et", "ETACs"), ("tt", "empty Transports"),
+                         ("tt_loaded", "loaded Transports")):
+            have = getattr(src, at)
+            if have:
+                n = t.number(f"How many {name} ({have})", 0, have, 0)
+                if n:
+                    take[at] = n
+        return take
+
+    def detach(self):
+        t, g = self.t, self.g
+        src = self.pick_fleet("Detach ships from which fleet")
+        if not src:
+            return
+        take = self.split_ships(src)
+        if not take or sum(take.values()) >= src.total_ships():
+            t.line("Nothing detached (a fleet must keep at least one ship).")
+            return
+        f = g.new_fleet(self.emp, src.x, src.y)
+        f.fx, f.fy, f.flag34 = src.fx, src.fy, src.flag34
+        for at, n in take.items():
+            setattr(src, at, getattr(src, at) - n)
+            setattr(f, at, n)
+        for x in (src, f):
+            x.max_speed = x.slowest()
+            x.speed = min(x.speed, x.max_speed)
+            if not x.combat():
+                x.roe = 0
+        f.roe = src.roe if f.combat() else 0
+        f.mission, f.tx, f.ty = R.NONE, f.x, f.y
+        self.save()
+        t.line(f"The {ordinal(f.number)} Fleet has been formed.")
+
+    def transfer(self):
+        t, g = self.t, self.g
+        a = self.pick_fleet("Transfer ships from which fleet")
+        if not a:
+            return
+        b = self.pick_fleet("To which fleet")
+        if not b or b is a:
+            return
+        if (a.x, a.y) != (b.x, b.y):
+            t.line("The fleets must be in the same sector.")
+            return
+        take = self.split_ships(a)
+        for at, n in take.items():
+            setattr(a, at, getattr(a, at) - n)
+            setattr(b, at, getattr(b, at) + n)
+        for x in (a, b):
+            if x.total_ships():
+                x.max_speed = x.slowest()
+                x.speed = min(x.speed, x.max_speed)
+        if not a.total_ships():
+            g.delete_fleet(a)
+        self.save()
+
+    def starbase_menu(self):
+        help_ = dict(self.COMMON_HELP, S="list starbases", R="review a starbase", M="move or halt a starbase")
+        while True:
+            k = self.menu("STARBASE COMMAND:", ["S>tarbases-List", "R>eview a Starbase",
+                                                 "M>ove/Halt Starbase"], "STARBASE COMMAND",
+                          "HQXVISRM", help_)
+            if self.common(k):
+                continue
+            if k == "Q":
+                return
+            self.t.line("You have no commissioned starbases.")
+
+
+def find_empire(g: Game, user: str) -> int | None:
+    """Empire owned by this BBS user, or None."""
+    u = user.upper().strip()
+    for e, pl in enumerate(g.players, 1):
+        if pl.active and pl.handle.strip().upper() == u:
+            return e
+    return None
+
+
+def first_time(g: Game, t: Term, user: str) -> int | None:
+    """FIRST TIME MENU for a caller with no empire [OBS e03]."""
+    help_ = {"H": "show this help", "Q": "leave the game", "L": "list the empires in this game",
+             "J": "join this game and take an empire", "A": "ANSI colour on or off",
+             "V": "read the game introduction"}
+    while True:
+        t.nl()
+        if not t.expert:
+            t.bar("FIRST TIME MENU:")
+            t.line("  " + t.hotkey("H>elp with commands") + "     " + t.hotkey("L>ist current empires")
+                   + "     " + t.hotkey("A>nsi color ON/OFF"))
+            t.line("  " + t.hotkey("Q>uit back to BBS") + "       " + t.hotkey("J>oin this game")
+                   + "           " + t.hotkey("V>iew Game Introduction"))
+        k = t.token(t.c(BLACK, "FIRST TIME COMMAND", LGRAY) + " " + t.c(YELLOW, "<-H,Q,L,J,A,V->") + " ").upper()[:1]
+        if k == "Q":
+            return None
+        if k == "H":
+            for kk, v in help_.items():
+                t.line(f"{kk} - {v}")
+        elif k == "A":
+            t.ansi = not t.ansi
+        elif k == "L":
+            for e, pl in enumerate(g.players, 1):
+                t.line(f"{e:>3}  {pl.name:<22} {'taken' if pl.active else 'open'}")
+        elif k == "V":
+            t.more(INTRO)
+        elif k == "J":
+            free = [e for e, pl in enumerate(g.players, 1) if not pl.active]
+            if not free:
+                t.line("Sorry, every empire in this game is taken.")
+                continue
+            if not t.yesno("Would you like to join the current game?", default=None):
+                continue
+            while True:
+                name = t.text("Enter the name of your empire (up to 20 characters) --> ", 20).strip()
+                if name and t.yesno(f'"{name}" <- Is this correct?', default=True):
+                    break
+            e = free[0]
+            pl = g.player(e)
+            # [OBS e03] joining writes the handle, empire name, year and a 50% tax
+            pl.active = 1
+            pl.handle = user.upper()
+            pl.name = name
+            pl.last_year = g.year
+            pl.tax = 50
+            g.save()
+            return e
+
+
+INTRO = [
+    "You lead one planet of a galaxy that fell into civil disorder when its old",
+    "rulers vanished. Every empire starts with a home world and four small fleets.",
+    "Tax your planets to earn production points, build ships, armies and ground",
+    "batteries, colonize empty worlds with ETACs, scout your neighbours, and take",
+    "their worlds by invasion or blitz. Each turn is one year; you give orders",
+    "between turns and the turn program carries them out for everyone at once.",
+    "The empire that the others acknowledge as Emperor wins.",
+]
+
+
+def play(path: str, t: Term, user: str):
+    g = Game.load(path)
+    t.user = user
+    emp = find_empire(g, user)
+    returning = emp is not None
+    try:
+        if emp is None:
+            t.cls()
+            t.line(t.c(LCYAN, f"{PRODUCT}  (version {__version__})"))
+            emp = first_time(g, t, user)
+            if emp is None:
+                return
+        s = Session(g, t, emp)
+        s.returning = returning
+        s.run()
+    except Hangup:
+        g.save()
