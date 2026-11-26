@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "estcon"
+version = "2.0.0"
+description = "Esterian Conquest 2.0: a clean-room re-creation of the BBS door game Esterian Conquest v1.5"
+readme = "README.md"
+requires-python = ">=3.11"
+license = {text = "Unlicense"}
+authors = [{name = "Chris Nystrom"}]
+classifiers = [
+    "License :: OSI Approved :: The Unlicense (Unlicense)",
+    "Programming Language :: Python :: 3",
+    "Topic :: Games/Entertainment :: Turn Based Strategy",
+    "Topic :: Communications :: BBS",
+]
+
+[project.scripts]
+estcon = "estcon.__main__:main"
+
+[tool.setuptools]
+packages = ["estcon"]

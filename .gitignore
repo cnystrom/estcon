@@ -4,3 +4,7 @@ __pycache__/
 /dist/
 /games/
 *.egg-info/
+.venv/
+/release-files/
+EC2TURNS/
+EC2.LCK

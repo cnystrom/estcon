@@ -3,6 +3,15 @@
 A clean-room re-creation, in Python, of the BBS door game *Esterian Conquest* v1.5.
 Author: Chris Nystrom. License: public domain (Unlicense). See `LICENSE`.
 
+## Credits
+
+EC 2.0 is inspired by *Esterian Conquest*, the DOS BBS door game by Bentley C. Griffith
+(Griffith International, 1990-1992), with the Player's Guide by Joel B. Cohen. All credit
+for the original game design goes to them. EC 2.0 is an independent, unofficial
+re-creation: it contains none of the original's code, files or manuals, and is not
+affiliated with or endorsed by the original's authors. "Esterian Conquest" is a trademark
+of its owner.
+
 The aim is the v1.5 game exactly: the same rules, the same screens and the same
 data files. Game files from the original can be played with EC 2.0, and the reverse.
 Changes beyond v1.5 are listed in `IMPROVEMENTS.md`; those marked Done are built in.
@@ -32,7 +41,24 @@ deliberate difference from the original's output, and the compatibility checks a
 
 ## Requirements
 
-Python 3.11 or newer. Standard library only.
+Python 3.11 or newer. Standard library only; nothing to install.
+
+## Install
+
+From a source release (`estcon-2.0.0.tar.gz`) or a clone:
+
+```
+tar xzf estcon-2.0.0.tar.gz
+cd estcon-2.0.0
+python3 -m estcon new games/one --players 4
+python3 -m estcon play games/one
+```
+
+Or install it as a command with `pip install .` (then use `estcon ...` in place of
+`python -m estcon ...`).
+
+On Windows, unzip `estcon-2.0.0-windows.zip`, install Python 3.11 or newer from
+python.org (tick "Add python.exe to PATH"), and run `run.bat` (see `WINDOWS.txt`; both are in `packaging/windows/`).
 
 ## Use
 
@@ -131,15 +157,17 @@ python -m unittest discover -s tests
 - `estcon/sysop.py`: sysop messages. `estcon/helptext.py`: menu help and tutorial.
 - `estcon/config.py`, `estcon/ai.py`: sysop options and the computer players above classic.
 - `estcon/spelling.py`, `estcon/compat.py`: typo table and the lab-only v1.5 switch.
+- `packaging/windows/`: `run.bat` and `WINDOWS.txt` for the Windows zip.
 
 Rules sit in `rules.py`/`maint.py`, and screens sit in `game.py`/`term.py`.
 
 ## Status
 
-This is an alpha checkpoint. Gaps against v1.5 are listed under "Not yet matched" in
-`FORMATS.md`. In short: fleet movement timing, combat, invasion, bombing and detection
-are still our own model, not yet fitted to the original.
+Version 2.0.0. Movement, combat, invasion, bombardment, scouting, salvage and computer
+play are fitted to the original's observed behaviour, and its data files load in EC 2.0
+and the reverse. What is still not matched (mostly the original's exact random
+distributions) is listed under "Not yet matched" in `FORMATS.md`.
 
 ## Planned later work
 
-- Single-file builds (PyInstaller) for DOS-less sysops.
+- Single-file builds (PyInstaller) for sysops without Python.

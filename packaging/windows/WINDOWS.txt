@@ -1,0 +1,27 @@
+Esterian Conquest 2.0 on Windows
+================================
+
+1. Install Python 3.11 or newer from https://www.python.org/downloads/windows/
+   In the installer, tick "Add python.exe to PATH".
+2. Unzip estcon-2.0.0-windows.zip anywhere, for example C:\estcon.
+3. Double-click run.bat. The first time it makes a 4-player game in
+   games\default, then starts it. Join with J.
+
+From a Command Prompt in that folder, run.bat takes the same commands as
+"python -m estcon":
+
+  run.bat new games\mygame --players 9 --difficulty normal
+  run.bat play games\mygame
+  run.bat maint games\mygame            (the yearly turn; run once a day)
+  run.bat config games\mygame --difficulty hard
+  run.bat sysop games\mygame            (read players' messages to you)
+  run.bat telnet games\mygame --port 2323
+  run.bat door games\mygame C:\BBS\NODE1\DOOR32.SYS
+
+For a BBS door, point the BBS at a batch file that runs, for example:
+  C:\estcon\run.bat door C:\estcon\games\mygame %1
+(DOOR32.SYS socket handover works only on Linux/BSD/macOS; on Windows let
+the BBS redirect the door's standard input/output.)
+
+README.md has the full instructions, IMPROVEMENTS.md what is new in 2.0,
+LICENSE the licence (public domain, Unlicense).
