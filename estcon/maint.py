@@ -62,7 +62,8 @@ class Turn:
         self.new_colonies = set()
         self.conquered = set()
         self.identified = set()
-        self.kills = set()         # (winner, loser, x, y): a fleet wiped out
+        self.kills = set()
+        self.stall = set()         # finders that lose their next move         # (winner, loser, x, y): a fleet wiped out
         self.conquests = []        # (conqueror, old owner, planet)    # (empire, fleet owner, fleet number) seen this year
 
     # ------------------------------------------------------------ reports
@@ -496,6 +497,15 @@ class Turn:
                 return p
         return None
 
+    def own_system(self, f: Fleet) -> bool:
+        p = self.g.planet_at(f.x, f.y)
+        return p is not None and p.owner == f.owner and f.tick > 0
+
+    def blocking(self, a: Fleet, b: Fleet) -> bool:
+        """b guards the world a is on its way to bombard, invade or blitz."""
+        return (a.mission in self.VERB and b.mission == R.GUARD_WORLD
+                and (a.tx, a.ty) == (b.tx, b.ty) == (b.x, b.y))
+
     def battle(self, a: Fleet, b: Fleet):
         """a has found b in its sector.
 
@@ -540,8 +550,33 @@ class Turn:
                 return
             flee_at_once = choice == "flee"
             self.fleet_report(a, ident + " Accelerating to intercept alien fleet...")
-        elif not quiet:
-            self.fleet_report(a, ident + " Accelerating to engage the enemy...")
+        else:
+            # [OBS sC, oM1-t2-a] a faster fleet whose ROE says avoid gets away
+            # (an unarmed one does not: oF1, oG1 transports were caught)
+            escapes = R.fleet_strength(sb) > 0 and b.max_speed > a.max_speed and not R.will_engage(
+                b.roe, R.fleet_strength(sb), R.fleet_strength(sa), R.fleet_strength(sa) == 0)
+            if not self.hostile(a.owner, b.owner) and self.blocking(a, b):
+                # [OBS oM1-t2-a] a neutral guard in the way of an assault
+                text = " The alien fleet is blocking our path to the target world."
+                go, nogo = " Accelerating to engage alien fleet...", None
+            elif not self.hostile(a.owner, b.owner):
+                # [OBS oM1] a neutral fleet inside one of our systems
+                text = (" Even though the alien fleet belongs to a neutral empire, it is "
+                        "within one of our star systems.")
+                go, nogo = (" Accelerating to intercept the aliens...",
+                            " However, we are unable to intercept the aliens. ")
+            else:
+                text = ""
+                go, nogo = (" Accelerating to engage the enemy...",
+                            " We are unable to intercept the enemy. ")
+            if escapes and nogo:
+                if not quiet:
+                    self.fleet_report(a, ident + text + nogo)
+                return
+            if not quiet:
+                self.fleet_report(a, ident + text + go)
+        # [OBS oM1-t2-a] the finder spends its next stardate's move on the fight
+        self.stall.add(a.index)
         sa0, sb0 = dict(sa), dict(sb)
         arm_a, arm_b = a.tt_loaded, b.tt_loaded
         if flee_at_once:
@@ -699,7 +734,14 @@ class Turn:
         for a in fl:
             for b in fl:
                 if not a.total_ships() or not b.total_ships() or a.owner == b.owner \
-                        or (a.x, a.y) != (b.x, b.y) or not self.hostile(a.owner, b.owner):
+                        or (a.x, a.y) != (b.x, b.y):
+                    continue
+                # [OBS cI] no fights between empires at peace, except [OBS
+                # oM1] a guard against a fleet about to attack its world, an
+                # assault fleet against a guard in its way, and a fleet in one
+                # of its own systems
+                if not (self.hostile(a.owner, b.owner) or self.threat(a, b) is not None
+                        or self.blocking(a, b) or self.own_system(a)):
                     continue
                 # [OBS cD-cG, cB] a fleet out in deep space and one inside
                 # the solar system of the same sector never met all year
@@ -1074,12 +1116,15 @@ class Turn:
                 and f.fx == 0.5 and f.fy == 0.5 and f.tick == 1.0]   # [OBS cI] world or not
         for sd in range(1, R.STARDATES + 1):
             self.stardate = sd
+            stalled, self.stall = self.stall, set()   # only the next stardate
             # [OBS e31] fleets arriving on the same stardate report in
             # reverse record order (4th fleet before 1st)
             for f in reversed(self.fleets()):
                 if f.mission == R.NONE:
                     continue
                 if f.index in self.done:
+                    continue
+                if f.index in stalled:
                     continue
                 if self.move_tick(f):
                     self.arrive(f)

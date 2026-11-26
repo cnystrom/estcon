@@ -107,6 +107,7 @@ class CombatTest(unittest.TestCase):
             p.owner = 0
         b = g.fleet_by_number(2, 3)
         b.dd, b.ca, b.et, b.mission, b.roe = 0, 1, 1, R.GUARD_WORLD, 6
+        b.max_speed = b.slowest()
         b.tx, b.ty = b.x, b.y
         g.save()
 
