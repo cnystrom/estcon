@@ -61,13 +61,15 @@ class Turn:
         self.done = set()          # fleets whose mission completed this year
         self.new_colonies = set()
         self.conquered = set()
-        self.identified = set()    # (empire, fleet owner, fleet number) seen this year
+        self.identified = set()
+        self.kills = set()         # (winner, loser, x, y): a fleet wiped out
+        self.conquests = []        # (conqueror, old owner, planet)    # (empire, fleet owner, fleet number) seen this year
 
     # ------------------------------------------------------------ reports
     def report(self, emp: int, kind: int, where: str, body: str, who: str = ""):
         g = self.g
-        if not emp or emp > len(g.players):
-            return
+        if not emp or emp > len(g.players) or not g.player(emp).active:
+            return                # [OBS oN1] none for an empire nobody plays
         head = f"{who or 'Report'}, {where}" if where else who
         sd = f"Stardate: {self.stardate}/{g.year}"
         head = head[: 71 - len(sd)].ljust(72 - len(sd)) + sd
@@ -148,7 +150,9 @@ class Turn:
         back up to 1.0. Every intermediate result is rounded to Real48."""
         if f.mission == R.NONE or (f.mission in (R.GUARD_WORLD, R.GUARD_SB) and
                                    (f.x, f.y) == (f.tx, f.ty) and f.tick >= 1.0):
-            return False
+            # [OBS oP1] a guard order given in orbit of its world (speed set)
+            # "arrives" on stardate 1; one already on station (speed 0) idles
+            return f.speed > 0
         if f.mission == R.SEEK_HOME:
             tp = self.g.planet_at(f.tx, f.ty)
             if tp is None or tp.owner != f.owner:
@@ -279,6 +283,11 @@ class Turn:
             self.assault(f, p, who, where)
         elif m in (R.GUARD_WORLD, R.GUARD_SB):
             f.speed = 0
+            if m == R.GUARD_WORLD and p is not None:
+                # [OBS oP1]
+                self.fleet_report(f, f'We have arrived at planet "{p.name}" in '
+                                     f'Sector({p.x},{p.y}) and are beginning our '
+                                     f'guarding/blockading assignment.')
 
     def view(self, f, p, who, where):
         if p is None:
@@ -627,8 +636,9 @@ class Turn:
                         self.arrive(f)
                 continue
             self.fleet_report(f, body)
-        for f in (a, b):
+        for f, other in ((a, b), (b, a)):
             if not f.total_ships():
+                self.kills.add((other.owner, f.owner, f.x, f.y))
                 g.delete_fleet(f)
 
     def fight(self, a: Fleet, b: Fleet, sa: dict, sb: dict):
@@ -837,8 +847,11 @@ class Turn:
             p.set_stardock(u, 0)
         for u in (DD, CA, BB, SC, TT, ET, SB, ARMY, GB):
             p.set_queued(u, 0)
-        self.assault_intel(f.owner, p, view=True, mark=2)
-        self.assault_intel(old, p, view=True, mark=2)
+        # [OBS oE1-oP1] byte 32: the old owner's number in the old owner's
+        # record; the conqueror's is settled at the end of the year
+        self.assault_intel(f.owner, p, view=True, mark=old)
+        self.assault_intel(old, p, view=True, mark=old)
+        self.conquests.append((f.owner, old, p))
         f.tt_loaded = 0
         self.apply_losses(f, ships)
         f.tt, f.tt_loaded = ships.get(TT, 0), 0
@@ -1076,6 +1089,12 @@ class Turn:
             if f.mission == R.NONE and f.fx == 0.5 and f.fy == 0.5:
                 f.flag34 = 1
         self.move_bases()
+        # [OBS oE1, oG1, oM1 vs oF1-t2, oG1-t2, oJ1, oN1] the conqueror's
+        # byte 32 keeps the old owner's number only if it also wiped out a
+        # fleet of the old owner in that system this year; otherwise 255
+        for e, old, p in self.conquests:
+            it = g.intel_for(e, g.planet_no(p))
+            it.raw[32] = old if (e, old, p.x, p.y) in self.kills else 255
         self.refresh_intel()
         self.players()
         g.conquest.year = g.year + 1

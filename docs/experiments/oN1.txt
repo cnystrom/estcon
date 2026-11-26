@@ -1,0 +1,8 @@
+# oN1: invade empire 3's home (7,6) via original
+base=oN
+keys=L:f L:o L:3 L:7 L:7 L:6 L: L:y
+FLEETS.DAT: len 864->864, 4 bytes changed
+  @  118 rec2+10    00 -> 05
+  @  139 rec2+31    00 -> 07
+  @  140 rec2+32    08 -> 07
+  @  142 rec2+34    00 -> 01

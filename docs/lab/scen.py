@@ -182,6 +182,22 @@ def sC(g):   # 6 BB (ROE 10) against the starbase guarded by empire 2's fleets (
     g.new_base(2, g.planets[g.player(2).home - 1])
     setfleet(g, 1, 3, 5, 15, roe=10, bb=6)
 
+@scen
+def oN(g):   # conquest of empire 3's home (7,6) by empire 1: is byte 32 the old owner's number?
+    g.player(1).set_enemy(3, True); g.player(3).set_enemy(1, True)
+    for n in (1, 2, 3, 4):
+        f = g.fleet_by_number(3, n)
+        ships = {k: getattr(f, k) for k in ("bb", "ca", "dd", "tt", "tt_loaded", "et", "sc")}
+        setfleet(g, 3, n, 1, 18, roe=6, **{k: v for k, v in ships.items() if v})
+    h = g.planets[g.player(3).home - 1]; h.armies, h.batteries = 2, 0
+    setfleet(g, 1, 3, 8, 6, roe=10, ca=2, tt_loaded=5)
+
+@scen
+def oP(g):   # conquest where one defending DD (guard, in orbit) is likely destroyed
+    enemies(g); away(g); home2(g, 2, 0)
+    setfleet(g, 2, 3, 5, 15, mission=R.GUARD_WORLD, tx=5, ty=15, roe=10, dd=1)
+    setfleet(g, 1, 3, 6, 15, roe=10, ca=2, tt_loaded=5)
+
 if __name__ == "__main__":
     for n in sys.argv[1:] or SCEN:
         make(n, SCEN[n])

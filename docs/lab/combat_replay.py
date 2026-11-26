@@ -78,6 +78,13 @@ CASES = {
     "oI1-t2-a": ("oI1", [], {"inv_ships": {BB: 0, CA: 0, DD: 0, SC: 0, ET: 0, TT: 5}}),
     "oK1-t1-a": ("oK1", [], {"tt_lost": 5, "inside": 0, "lost_arm": 5}),
     "oK1-t2-a": ("oK1", [], {"tt_lost": 5, "inside": 0, "lost_arm": 5}),
+    # byte 32 (batch9 predictions) and more conquests
+    "oJ1-t1-a": ("oJ1", [], {"inv_ships": {BB: 0, CA: 2, DD: 0, SC: 0, ET: 0, TT: 5}, "lost_arm": 1}),
+    "oJ1-t2-a": ("oJ1", [], {"inv_ships": {BB: 0, CA: 2, DD: 0, SC: 0, ET: 0, TT: 5}, "lost_arm": 0}),
+    "oN1-t1-a": ("oN1", [], {"inv_ships": {BB: 0, CA: 2, DD: 0, SC: 0, ET: 0, TT: 5}, "lost_arm": 0}),
+    "oN1-t2-a": ("oN1", [], {"inv_ships": {BB: 0, CA: 2, DD: 0, SC: 0, ET: 0, TT: 5}, "lost_arm": 1}),
+    "oP1-t1-a": ("oP1", [(17, (2, 3), (1, 3), {DD: 0}, None, "fight")],
+                 {"inv_ships": {BB: 0, CA: 2, DD: 0, SC: 0, ET: 0, TT: 5}, "lost_arm": 1}),
 }
 
 def replay_turn(events, pins):
@@ -105,11 +112,13 @@ def run(name):
     base, events, pins = CASES[name]
     t = "/tmp/crep-" + name; shutil.rmtree(t, ignore_errors=True)
     shutil.copytree(os.path.join(SNAPS, base), t)
-    if base.startswith(("oD", "oE", "oF", "oG", "oH")):
+    if base.startswith(("oD", "oE", "oF", "oG", "oH", "oJ", "oN", "oP")):
         # the conquest's random results: production left and goods taken
         # (real numbers) as the original stored them in planet 16
         from estcon.state import Game
-        p = Game.load(os.path.join(SNAPS, name)).planets[15]
+        gb = Game.load(os.path.join(SNAPS, base))
+        f3 = gb.fleet_by_number(1, 3)
+        p = Game.load(os.path.join(SNAPS, name)).planets[gb.planet_no(gb.planet_at(f3.tx, f3.ty)) - 1]
         pins = dict(pins, production=p.production, got=p.stored)
     maint.run(t, seed=1, turn_cls=replay_turn(events, pins))
     d = diff_dirs(os.path.join(SNAPS, name), t)
