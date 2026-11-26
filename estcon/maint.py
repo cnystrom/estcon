@@ -392,9 +392,10 @@ class Turn:
             return
         fill_intel(g, it, p, full=True)
         dock = {u: p.stardock(u) for u in self.DOCK_UNITS if p.stardock(u)}
+        # [OBS uU1] an empty stardock is one more data line
         scan = (f"Scanning the planet's stardock, we detected "
                 f"{self.ship_list(dock, order=self.DOCK_UNITS)}. " if dock
-                else "Scanning the planet's stardock, we detected no ships. ")   # [OURS] empty
+                else ("  The planet's stardock appears to be empty.",))
         self.report(f.owner, K_SCOUT, where, [
             f'Scouting mission report: We are in extended orbit around planet "{p.name}" '
             f'and have compiled the following data:',
@@ -847,7 +848,7 @@ class Turn:
     P_BASE_FIND = 1 / 40   # [OURS fit] sA/sB/sC: 5 attacks in 9 runs
     BASE_HULL = 30         # [OURS fit] 10 DD die without a scratch, 6 BB win losing 0-1
 
-    def base_encounters(self):
+    def base_encounters(self, spot_phase: bool = False):
         """[OBS sA, sB, sC] a starbase reports each enemy fleet inside its
         system once a year; an enemy fleet in the system may attack it."""
         g = self.g
@@ -861,12 +862,14 @@ class Turn:
                         or f.owner == b.owner:
                     continue
                 key = ("base", b.owner, b.number, f.owner, f.number)
-                if self.hostile(b.owner, f.owner) and key not in self.identified \
-                        and self.rng.random() < self.P_BASE_SPOT:
-                    self.base_spot(b, f)
-                if self.hostile(f.owner, b.owner):
-                    if R.fleet_strength(f.ships()) > 0 and f.roe > 0 \
-                            and self.rng.random() < self.P_BASE_FIND:
+                if spot_phase:
+                    if self.hostile(b.owner, f.owner) and key not in self.identified \
+                            and self.rng.random() < self.P_BASE_SPOT:
+                        self.base_spot(b, f)
+                    continue
+                if self.hostile(f.owner, b.owner) and R.fleet_strength(f.ships()) > 0 \
+                        and f.roe > 0:
+                    if self.rng.random() < self.P_BASE_FIND:
                         self.base_battle(f, b)
                 elif ("noted", f.owner, f.number, b.owner, b.number) not in self.identified \
                         and self.rng.random() < self.P_BASE_FIND:
@@ -874,12 +877,14 @@ class Turn:
 
     def base_note(self, f: Fleet, b):
         """[OBS uT1] a fleet of an empire at peace with the base's owner
-        identifies the base (no sensor-contact report) and leaves it be;
-        once a year (stardates 38 and 16 in two years)."""
+        identifies the base (no sensor-contact report) and leaves it be,
+        once a year (stardates 38 and 16 in two years); [OBS uU1] at war a
+        fleet that will not attack (a scout at ROE 0) avoids it."""
         self.identified.add(("noted", f.owner, f.number, b.owner, b.number))
+        tail = "Avoiding enemy base." if self.hostile(f.owner, b.owner) else "Ignoring alien base."
         self.fleet_report(f, f"We have located and identified the alien starbase in "
                              f"{self.place(f)}. It is Starbase {b.number} of "
-                             f"{self.empire_label(b.owner)}. Ignoring alien base.")
+                             f"{self.empire_label(b.owner)}. {tail}")
 
     def base_spot(self, b, f: Fleet):
         self.identified.add(("base", b.owner, b.number, f.owner, f.number))
@@ -1382,11 +1387,13 @@ class Turn:
         if not has_base and budget >= UNIT_COST[SB]:
             want[SB] = 1
             budget -= UNIT_COST[SB]
-        if self.rng.random() < 0.25:
-            while budget >= UNIT_COST[DD]:
-                u = CA if budget >= UNIT_COST[CA] and self.rng.random() < 0.5 else DD
-                want[u] = want.get(u, 0) + 1
-                budget -= UNIT_COST[u]
+        if self.rng.random() < 0.5:
+            # [OBS tE-t1r2, tF-t2r2] 35 points: 2 cruisers and a destroyer
+            for u in (CA, DD):
+                n = int(budget // UNIT_COST[u])
+                if n:
+                    want[u] = n
+                    budget -= n * UNIT_COST[u]
             return want
         if budget >= UNIT_COST[GB] and self.rng.random() < 0.5:
             want[GB] = 1
@@ -1463,6 +1470,9 @@ class Turn:
                     # [OBS tC-t1] checked after the stardate's move: one step
                     # toward the old target, then 51 toward the new one
                     self.salvage_abort(f)
+            # [OBS uU1-t2] a base's sighting comes before the fleets' fights
+            # of the same stardate, its attacks after them (sC-t1)
+            self.base_encounters(spot_phase=True)
             self.encounters()
             self.base_encounters()
         self.stardate = R.STARDATES
