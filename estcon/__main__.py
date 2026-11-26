@@ -25,6 +25,8 @@ def main(argv=None):
     a.add_argument("--years", type=int, default=1)
     a.add_argument("--seed", type=int)
     a.add_argument("--no-backup", action="store_true")
+    a.add_argument("--close", action="store_true",
+                   help="close the game: unclaimed empires become computer-run rogues (ECMAINT /C)")
     a = sub.add_parser("door", help="run as a BBS door on stdin/stdout")
     a.add_argument("dir")
     a.add_argument("dropfile", help="DOOR.SYS or DORINFOx.DEF (or a directory holding one)")
@@ -45,6 +47,10 @@ def main(argv=None):
         play(args.dir, t, args.user)
     elif args.cmd == "maint":
         from . import maint
+        if args.close:
+            maint.close(args.dir, backup=not args.no_backup)
+            print("Game closed. Unclaimed empires are now run by the computer.")
+            return 0
         g = maint.run(args.dir, years=args.years, seed=args.seed, backup=not args.no_backup)
         print(f"Turn complete. The year is now {g.year} A.D.")
     elif args.cmd == "door":
