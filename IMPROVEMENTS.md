@@ -17,4 +17,4 @@ decisions only.
 12. **Report wording.** Some original report lines are terse. Wording could be clearer, but that would change the saved RESULTS text.
 13. **Bombardment report.** The original reports a bombarding fleet "lost with all hands" while the fleet survives unchanged (oD1). EC 2.0 copies this; a fix would report the fleet's real state.
 14. **Spelling in reports.** "conquored" and "1 ground battery ." are kept from the original for byte-identical RESULTS.DAT.
-- A failed blitz (and a bombard) is reported "lost with all hands" while the fleet survives intact in the files (oK1, oD1). A later version could report the fleet's real fate. Not changed in EC 2.0, which matches v1.5.
+15. **Failed blitz.** A failed blitz is reported "lost with all hands" while the fleet survives intact in the files (oK1), like the bombard in item 13. A later version could report the fleet's real fate. Not changed in EC 2.0, which matches v1.5.
