@@ -80,12 +80,17 @@ class CombatTest(unittest.TestCase):
         self.assertEqual((f.ca, f.flag34), (1, 1))   # [OBS cC-t1] idle at depth 1.0
 
     def test_no_combat_without_a_declared_enemy(self):
-        # [OBS cI] 10 DD each, not enemies: nothing happens all year
+        # [OBS cI] not enemies: no fight; [OBS tA] when they meet, each side
+        # reports the other once a year and ignores it
         class Always(maint.Turn):
             P_CONTACT = 1.0
         g = maint.run(two_fleets(enemies=False), seed=1, turn_cls=Always)
         self.assertEqual((g.fleet_by_number(1, 3).ca, g.fleet_by_number(2, 3).dd), (3, 9))
-        self.assertEqual(lines(g, 1) + lines(g, 2), [])
+        for e in (1, 2):
+            text = " ".join(lines(g, e))
+            self.assertEqual(text.count("Closing to check it out..."), 1)
+            self.assertIn("Ignoring alien fleet...", text)
+            self.assertNotIn("Accelerating", text)
 
     def test_enemies_fight_to_the_end_at_roe_10(self):
         # [OBS cA, cC] at ROE 10 one side is always wiped out

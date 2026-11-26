@@ -33,8 +33,13 @@ def wrap(text: str) -> list[str]:
     """[OBS e11/e25b/e31] report lines keep their trailing space; a word is
     added while the line plus the word stays within 71 characters."""
     out, cur = [], ""
-    for w in text.split():
-        if cur and len(cur) + len(w) > 71:
+    # [OBS tC] a double space inside a text stays ("fleet.  We estimate")
+    for w in text.strip().split(" "):
+        if not w:
+            if cur:
+                cur += " "
+            continue
+        if cur.strip() and len(cur) + len(w) > 71:
             out.append(cur)
             cur = ""
         cur += w + " "
@@ -69,12 +74,17 @@ class Turn:
     # ------------------------------------------------------------ reports
     def report(self, emp: int, kind: int, where: str, body: str, who: str = ""):
         g = self.g
-        if not emp or emp > len(g.players) or not g.player(emp).active:
-            return                # [OBS oN1] none for an empire nobody plays
+        if not emp or emp > len(g.players) or g.player(emp).active != 1:
+            return                # [OBS oN1] none for an empire nobody plays [OURS] or rogues
         head = f"{who or 'Report'}, {where}" if where else who
         sd = f"Stardate: {self.stardate}/{g.year}"
         head = head[: 71 - len(sd)].ljust(72 - len(sd)) + sd
-        g.add_result(emp, kind, [head] + wrap(body) + ["<end of transmission>"])
+        lines = []
+        # a body is a text to wrap, or a list of texts to wrap and literal
+        # lines given as 1-tuples [OBS tA: the scouting data lines]
+        for part in ([body] if isinstance(body, str) else body):
+            lines += [part[0]] if isinstance(part, tuple) else wrap(part)
+        g.add_result(emp, kind, [head] + lines + ["<end of transmission>"])
 
     def fleet_who(self, f: Fleet) -> str:
         return f"From your {ordinal(f.number)} Fleet"
@@ -127,8 +137,9 @@ class Turn:
     # Missions whose destination is inside the target's solar system.
     # [OBS m4] colonize, view and "move into the system" enter the system;
     # the rest of this set is [OURS] by analogy.
+    # [OBS tA] scout-system fleets stop on entering the sector
     ENTERING = {R.VIEW, R.COLONIZE, R.GUARD_WORLD, R.BOMBARD, R.INVADE, R.BLITZ,
-                R.SCOUT_SYSTEM, R.SALVAGE, R.SEEK_HOME}
+                R.SALVAGE, R.SEEK_HOME}
 
     def enters(self, f: Fleet) -> bool:
         # [OBS m4, m5, cD-cG] byte 34 decides: a fleet whose byte 34 is 0
@@ -136,7 +147,10 @@ class Turn:
         # (a bombard order with byte 34 = 0 waited there all year)
         if f.mission == R.SEEK_HOME:
             return self.g.planet_at(f.tx, f.ty) is not None
-        return bool(f.flag34) and self.g.planet_at(f.tx, f.ty) is not None
+        # [OBS tE-t1] also into an empty sector: a move with byte 34 = 1 to
+        # (16,13), where there is no world, went to the centre and filled its
+        # depth ("System(16,13)", stardate 44 rather than 31)
+        return bool(f.flag34)
 
     def move_tick(self, f: Fleet) -> bool:
         """Advance one stardate (1/52 year). Returns True on arrival.
@@ -253,11 +267,14 @@ class Turn:
                 self.rendezvous(f)
                 if not f.total_ships():
                     return
-            self.report(f.owner, K_MOVE, where,
-                        MOVE_TEXT, who)
-            if p is not None and f.tick >= 1.0:
+            # [OBS tE-t2] "Seek-Home mission report: We have arrived ..."
+            text = MOVE_TEXT if m != R.SEEK_HOME else \
+                MOVE_TEXT.replace("Move mission", "Seek-Home mission")
+            self.report(f.owner, K_MOVE, where, text, who)
+            if p is not None and f.tick >= 1.0 and p.owner != f.owner:
                 # [OBS m4, m5] arriving inside a solar system records what a
                 # long range view would: name, owner, potential, year
+                # [OBS tE-t2] not at one of our own worlds
                 view_intel(g, g.intel_for(f.owner, g.planet_no(p)), p)
             if m != R.PATROL:
                 f.mission = R.NONE
@@ -269,7 +286,11 @@ class Turn:
         elif m == R.SCOUT_SYSTEM:
             self.scout(f, p, who, where)
         elif m == R.SCOUT_SECTOR:
-            self.report(f.owner, K_SCOUT, where, self.sector_scan(f), who)
+            # [OBS tA] the fleet stays on its mission (contacts are reported
+            # by the encounter code)
+            self.report(f.owner, K_SCOUT, where,
+                        "Scouting mission report: We have arrived at our destination "
+                        "and are beginning to scout this sector.", who)
             f.speed = 0
         elif m == R.SALVAGE:
             self.salvage(f, p, who, where)
@@ -347,40 +368,85 @@ class Turn:
                         "started a new colony. We await new orders...", who)
         f.mission, f.speed = R.NONE, 0
 
-    def scout(self, f, p, who, where):
-        g = self.g
-        if p is None:
-            body = "Scouting report: no world in this system. " + self.sector_scan(f)
-        else:
-            it = g.intel_for(f.owner, g.planet_no(p))
-            fill_intel(g, it, p, full=True)
-            dock = ", ".join(f"{p.stardock(u)} {n}" for u, n in
-                             ((DD, "DD"), (CA, "CA"), (BB, "BB"), (SC, "SC"),
-                              (TT, "TT"), (ET, "ET"), (SB, "SB")) if p.stardock(u))
-            body = (f"Scouting report: owner {('empire #' + str(p.owner)) if p.owner else 'none'}, "
-                    f"potential {p.potential}, current production about "
-                    f"{round(p.production)}, {p.armies} armies, {p.batteries} "
-                    f"ground batteries. Stardock: {dock or 'empty'}. " + self.sector_scan(f))
-        self.report(f.owner, K_SCOUT, where, body, who)
-        f.mission, f.speed = R.NONE, 0
+    DOCK_UNITS = (DD, CA, BB, SC, TT, ET)
 
-    def sector_scan(self, f) -> str:
-        seen = [o for o in self.fleets() if o.owner != f.owner and (o.x, o.y) == (f.x, f.y)]
-        if not seen:
-            return "No alien fleets were seen."
-        parts = [f"empire #{o.owner} fleet of {o.total_ships()} ships" for o in seen]
-        return "Alien fleets seen: " + "; ".join(parts) + "."
+    def scout(self, f, p, who, where):
+        """[OBS tA, tB] the scout waits in deep space at the edge of the
+        sector, stays on its mission and reports again on stardate 1 of
+        every later year."""
+        g = self.g
+        f.speed = 0
+        if p is None:
+            # [OURS] wording
+            self.report(f.owner, K_SCOUT, where,
+                        "Scouting mission report: There is no world in this sector.", who)
+            return
+        it = g.intel_for(f.owner, g.planet_no(p))
+        if not p.owner:
+            fill_intel(g, it, p, full=True)
+            it.raw[33:35] = g.year.to_bytes(2, "little")
+            self.report(f.owner, K_SCOUT, where,
+                        f"Scouting mission report: We are in extended orbit around the "
+                        f"world in System({p.x},{p.y}). The world is unowned but has a "
+                        f"potential value of {p.potential} points.", who)
+            return
+        fill_intel(g, it, p, full=True)
+        dock = {u: p.stardock(u) for u in self.DOCK_UNITS if p.stardock(u)}
+        scan = (f"Scanning the planet's stardock, we detected "
+                f"{self.ship_list(dock, order=self.DOCK_UNITS)}. " if dock
+                else "Scanning the planet's stardock, we detected no ships. ")   # [OURS] empty
+        self.report(f.owner, K_SCOUT, where, [
+            f'Scouting mission report: We are in extended orbit around planet "{p.name}" '
+            f'and have compiled the following data:',
+            (f"  Owned by: {self.empire_label(p.owner)}",),
+            (f"  Potential production: {p.potential} points",),
+            (f"  Estimated present production: {pround(p.production)} points",),
+            (f"  Estimated amount of stored goods: {pround(p.stored)} points",),
+            (f"  Number of armies: {p.armies}",),
+            (f"  Number of ground batteries: {p.batteries}",),
+            scan], who)
+
+    def salvage_here(self, f) -> bool:
+        p = self.g.planet_at(f.x, f.y)
+        return (f.mission == R.SALVAGE and (f.x, f.y) == (f.tx, f.ty) and f.tick >= 1.0
+                and p is not None and p.owner == f.owner)
+
+    def salvage_abort(self, f) -> bool:
+        """[OBS tC] checked before each move: the target is no longer ours
+        (or never was) -> head for the nearest world we own, still on the
+        salvage mission."""
+        p = self.g.planet_at(f.tx, f.ty)
+        if p is not None and p.owner == f.owner:
+            return False
+        home = self.nearest_owned(f)
+        tail = (f'Our new destination is planet "{home.name}" in System({home.x},{home.y}).'
+                if home is not None else "")
+        self.fleet_report(f, f"Since we no longer own the world in System({f.tx},{f.ty}), we "
+                             f"are aborting our salvage mission. Until ordered otherwise, we "
+                             f"are going to seek to safety of a friendly controlled world. "
+                             + tail)
+        if home is None:
+            f.mission, f.speed = R.NONE, 0     # [OURS]
+        else:
+            f.tx, f.ty = home.x, home.y
+        return True
 
     def salvage(self, f, p, who, where):
+        """[OBS tC] in orbit of one of our worlds the fleet is scrapped for
+        half its cost, rounded."""
         if p is None or p.owner != f.owner:
-            self.report(f.owner, K_MOVE, where,
-                        "Salvage needs one of our own worlds. Mission cancelled.", who)
-            f.mission, f.speed = R.NONE, 0
+            self.salvage_abort(f)
             return
         val = R.salvage_value(f.ships())
-        p.stored = p.stored + val
-        self.report(f.owner, K_MOVE, where,
-                    f"Salvage report: the fleet was scrapped for {val} points.", who)
+        arm = f.tt_loaded
+        # [OBS uS1] the armies aboard go down to the planet
+        extra = (f" In addition, we have transfered the {self.armies_word(arm)} we were "
+                 f"transporting to the planet's surface." if arm else "")
+        self.fleet_report(f, f'We have arrived at planet "{p.name}" in System({p.x},{p.y}) '
+                             f'and have begun salvaging our fleet.  We estimate that our '
+                             f'fleet will yield {val} production point(s).' + extra)
+        p.stored += val
+        p.armies += arm
         self.g.delete_fleet(f)
 
     def merge(self, host: Fleet, f: Fleet):
@@ -442,17 +508,23 @@ class Turn:
     COMBAT_HULL = {DD: 1, CA: 2, BB: 6, SC: 1, TT: 1, ET: 1}   # [OURS fit; BB guessed]
     # [OBS oD-oF] reports from a fleet on these missions start with a prefix
     PREFIX = {R.GUARD_WORLD: "Guard/Blockade World", R.BOMBARD: "Bombardment",
-              R.INVADE: "Invasion", R.BLITZ: "Blitz", R.SEEK_HOME: "Seek-Home"}
+              R.INVADE: "Invasion", R.BLITZ: "Blitz", R.SEEK_HOME: "Seek-Home",
+              R.SCOUT_SECTOR: "Scouting", R.SCOUT_SYSTEM: "Scouting",       # [OBS tA]
+              R.SALVAGE: "Salvage"}                                         # [OBS tC]
     VERB = {R.BOMBARD: "bombard", R.INVADE: "invade", R.BLITZ: "blitz"}
 
     @staticmethod
     def _join(parts):
         return parts[0] if len(parts) == 1 else ", ".join(parts[:-1]) + " and " + parts[-1]
 
-    def ship_list(self, ships: dict, armies: int = 0, tt_word: str | None = None) -> str:
-        """"6 battleships and 15 troop transport ships carrying 15 armies"."""
+    def ship_list(self, ships: dict, armies: int = 0, tt_word: str | None = None,
+                  order=None) -> str:
+        """"6 battleships and 15 troop transport ships carrying 15 armies".
+        [OBS tA] a stardock scan lists in unit order (destroyers first)."""
         parts = []
-        for u, name in self.SHIP_NAMES:
+        names = self.SHIP_NAMES if order is None else \
+            sorted(self.SHIP_NAMES, key=lambda un: order.index(un[0]) if un[0] in order else 99)
+        for u, name in names:
             n = ships.get(u, 0)
             if not n:
                 continue
@@ -527,16 +599,36 @@ class Turn:
         # [OBS oG1-t1-a] nor about a fleet the finder's empire has already
         # identified this year (another of its fleets met it before)
         key = (a.owner, b.owner, b.number)
-        quiet = R.fleet_strength(b.ships()) == 0 or key in self.identified
+        seen = key in self.identified
         self.identified.add(key)
+        sa, sb = a.ships(), b.ships()
+        world = self.threat(a, b)
+        peace = not self.hostile(a.owner, b.owner) and world is None \
+            and not self.blocking(a, b) and not self.own_system(a)
+        # [OBS sC-t1] a fleet in one of its own systems engages whatever its ROE
+        avoid = not peace and world is None and not self.own_system(a) and not R.will_engage(
+            a.roe, R.fleet_strength(sa), R.fleet_strength(sb), R.fleet_strength(sb) == 0)
+        if peace or avoid:
+            # [OBS tA] at peace both sides just note each other (an unarmed
+            # fleet too); [OBS tB-t2] at war a fleet whose ROE says avoid
+            # reports and stays away
+            if not seen:
+                tail = (" Ignoring alien fleet..." if peace else
+                        " In accordance to our ROE, we are avoiding this enemy fleet...")
+                self.fleet_report(a, f"Sensor contact shows an alien fleet in {loc} traveling "
+                                     f"at {moving}. Closing to check it out...")
+                self.fleet_report(a, f"We have located and identified the alien fleet in {loc}. "
+                                     f"It is the {ordinal(b.number)} Fleet of "
+                                     f"{self.empire_label(b.owner)}. Their fleet contains "
+                                     f"{self.size_list(sb)} vessel(s) of unknown type." + tail)
+            return
+        quiet = R.fleet_strength(b.ships()) == 0 or seen
         if not quiet:
             self.fleet_report(a, f"Sensor contact shows an alien fleet in {loc} traveling at "
                                  f"{moving}. Closing to check it out...")
         ident = (f"We have located and identified the alien fleet in {loc}. It is the "
                  f"{ordinal(b.number)} Fleet of {self.empire_label(b.owner)}. Their "
                  f"fleet contains {self.size_list(b.ships())} vessel(s) of unknown type.")
-        world = self.threat(a, b)
-        sa, sb = a.ships(), b.ships()
         willing = R.will_engage(a.roe, R.fleet_strength(sa), R.fleet_strength(sb),
                                 R.fleet_strength(sb) == 0)
         flee_at_once = False
@@ -740,17 +832,13 @@ class Turn:
                 # oM1] a guard against a fleet about to attack its world, an
                 # assault fleet against a guard in its way, and a fleet in one
                 # of its own systems
-                if not (self.hostile(a.owner, b.owner) or self.threat(a, b) is not None
-                        or self.blocking(a, b) or self.own_system(a)):
-                    continue
                 # [OBS cD-cG, cB] a fleet out in deep space and one inside
                 # the solar system of the same sector never met all year
                 if (a.tick > 0) != (b.tick > 0):
                     continue
+                # [OBS tA] empires at peace meet too (and just report);
+                # [OBS tB-t2] so does a fleet whose ROE says avoid
                 if self.rng.random() >= self.P_CONTACT:
-                    continue
-                stra, strb = R.fleet_strength(a.ships()), R.fleet_strength(b.ships())
-                if not R.will_engage(a.roe, stra, strb, strb == 0) and self.threat(a, b) is None:
                     continue
                 self.battle(a, b)
 
@@ -770,14 +858,28 @@ class Turn:
                 if not b.owner:
                     break
                 if not f.total_ships() or (f.x, f.y) != (b.x, b.y) or f.tick <= 0 \
-                        or not self.hostile(b.owner, f.owner):
+                        or f.owner == b.owner:
                     continue
                 key = ("base", b.owner, b.number, f.owner, f.number)
-                if key not in self.identified and self.rng.random() < self.P_BASE_SPOT:
+                if self.hostile(b.owner, f.owner) and key not in self.identified \
+                        and self.rng.random() < self.P_BASE_SPOT:
                     self.base_spot(b, f)
-                if self.hostile(f.owner, b.owner) and R.fleet_strength(f.ships()) > 0 \
-                        and f.roe > 0 and self.rng.random() < self.P_BASE_FIND:
-                    self.base_battle(f, b)
+                if self.hostile(f.owner, b.owner):
+                    if R.fleet_strength(f.ships()) > 0 and f.roe > 0 \
+                            and self.rng.random() < self.P_BASE_FIND:
+                        self.base_battle(f, b)
+                elif ("noted", f.owner, f.number, b.owner, b.number) not in self.identified \
+                        and self.rng.random() < self.P_BASE_FIND:
+                    self.base_note(f, b)
+
+    def base_note(self, f: Fleet, b):
+        """[OBS uT1] a fleet of an empire at peace with the base's owner
+        identifies the base (no sensor-contact report) and leaves it be;
+        once a year (stardates 38 and 16 in two years)."""
+        self.identified.add(("noted", f.owner, f.number, b.owner, b.number))
+        self.fleet_report(f, f"We have located and identified the alien starbase in "
+                             f"{self.place(f)}. It is Starbase {b.number} of "
+                             f"{self.empire_label(b.owner)}. Ignoring alien base.")
 
     def base_spot(self, b, f: Fleet):
         self.identified.add(("base", b.owner, b.number, f.owner, f.number))
@@ -1200,23 +1302,111 @@ class Turn:
             # [OBS oE1, oF1] no fleet deserted in the year its empire lost
             # its last world; later years are not observed yet
 
+    ROGUE = 255            # [OBS tF-t1] PLAYER byte 0 of an empire run by the computer after /C
+    SHIP_ATTR = {DD: "dd", CA: "ca", BB: "bb", SC: "sc", TT: "tt", ET: "et"}
+
+    def computer_run(self, pl) -> bool:
+        return pl.active == self.ROGUE or (pl.active == 1 and pl.autopilot)
+
     def autopilot(self):
-        """[DOC] autopilot mostly builds planetary defences [OURS details]."""
+        """[DOC] autopilot (and the computer's rogue empires) "mostly builds
+        planetary defences"; those without standing orders take defensive
+        positions. [OBS tE (autopilot), tF (rogues after ECMAINT /C)] at the
+        start of each year, for the empire's home world:
+        - tax 65%;
+        - ships in the stardock join the fleet guarding home, a starbase in
+          the stardock is commissioned (tE-t3, tF-t3, tF-t4);
+        - idle or guarding fleets in orbit merge into the lowest-numbered one,
+          which guards the world (mission 5), or the starbase (mission 4,
+          byte 35 = base number) once there is one; rogue fleets get ROE 10;
+        - an idle fleet elsewhere seeks home (tE-t2); one with orders keeps
+          them (tE-t1);
+        - builds: a starbase first when there is none and 50 points are in
+          store (tE-t2, tF-t3), then armies, sometimes a ground battery or
+          warships. The counts vary (tF: 17 armies vs 1 DD + 2 CA on the same
+          world) [OURS] random split, pinned in lab replays ("auto")."""
         g = self.g
         for e in range(1, len(g.players) + 1):
             pl = g.player(e)
-            if not (pl.active and pl.autopilot):
+            if not self.computer_run(pl):
                 continue
-            for p in g.owned(e):
-                cap = R.spend_cap(p.production, p.stored, self.has_base(p))
-                if cap >= 20 and p.batteries < 100:
-                    p.set_queued(GB, p.queued(GB) + 1)
-                    cap -= 20
-                n = int(cap // 2)
-                if n:
-                    p.set_queued(ARMY, p.queued(ARMY) + n)
+            rogue = pl.active == self.ROGUE
+            home = g.planets[pl.home - 1] if pl.home else None
+            if home is None or home.owner != e:
+                own = g.owned(e)
+                home = own[0] if own else None
+            if home is None:
+                continue
+            pl.tax = 65
+            mine = [f for f in self.fleets() if f.owner == e]
+            at_home = [f for f in mine if (f.x, f.y) == (home.x, home.y) and f.tick >= 1.0
+                       and f.speed == 0 and f.mission in (R.NONE, R.GUARD_WORLD, R.GUARD_SB)]
+            host = min(at_home, key=lambda f: f.number) if at_home else None
+            if host is not None:
+                for u, attr in self.SHIP_ATTR.items():
+                    n = home.stardock(u)
+                    if n:
+                        setattr(host, attr, getattr(host, attr) + n)
+                        home.set_stardock(u, 0)
+                for f in sorted(at_home, key=lambda f: f.number):
+                    if f is not host:
+                        self.merge(host, f)
+                host.max_speed = host.slowest()
+            for _ in range(home.stardock(SB)):
+                # [OBS tE-t3, tF-t4] byte 0 of a base the computer commissions is 1
+                g.new_base(e, home).raw[0] = 1
+            home.set_stardock(SB, 0)
+            base = g.base_at(home.x, home.y, e)
+            if host is not None:
+                host.tx, host.ty, host.speed = home.x, home.y, 0
+                if base is not None:
+                    host.mission, host.raw[35] = R.GUARD_SB, base.number
+                else:
+                    host.mission = R.GUARD_WORLD
+                if rogue:
+                    host.roe = 10
+            for f in mine:
+                if f.total_ships() and f.mission == R.NONE and (f.x, f.y) != (home.x, home.y):
+                    f.mission, f.tx, f.ty, f.speed = R.SEEK_HOME, home.x, home.y, f.max_speed
+            # builds
+            want = self.pins.get("auto", {}).get(e)
+            if want is None:
+                want = self.auto_builds(home, base is not None)
+            for u, n in want.items():
+                home.set_queued(u, home.queued(u) + n)
 
-    # ------------------------------------------------------------ run
+    def auto_builds(self, p, has_base: bool) -> dict:
+        """[OURS] what the computer orders, within the points in store."""
+        budget = int(p.stored)
+        want = {}
+        if not has_base and budget >= UNIT_COST[SB]:
+            want[SB] = 1
+            budget -= UNIT_COST[SB]
+        if self.rng.random() < 0.25:
+            while budget >= UNIT_COST[DD]:
+                u = CA if budget >= UNIT_COST[CA] and self.rng.random() < 0.5 else DD
+                want[u] = want.get(u, 0) + 1
+                budget -= UNIT_COST[u]
+            return want
+        if budget >= UNIT_COST[GB] and self.rng.random() < 0.5:
+            want[GB] = 1
+            budget -= UNIT_COST[GB]
+        n = int(budget // UNIT_COST[ARMY] * self.rng.uniform(0.7, 1.0))
+        if n:
+            want[ARMY] = n
+        return want
+
+    def ordered(self, sd, fleets):
+        """Order in which fleets move on a stardate. [OBS e31] reverse
+        record order; [OBS tA, tB] the same arrivals came out in other
+        orders too, so lab replays may pin it ("order" pin)."""
+        fleets = list(fleets)
+        want = self.pins.get("order", {}).get(sd)
+        if not want:
+            return fleets
+        key = {k: i for i, k in enumerate(want)}
+        return sorted(fleets, key=lambda f: key.get((f.owner, f.number), len(key)))
+
     def run_year(self):
         g = self.g
         self.autopilot()
@@ -1234,12 +1424,33 @@ class Turn:
             p = g.planet_at(f.x, f.y)
             if p is not None and f.tick > 0 and p.owner and p.owner != f.owner:
                 self.system_contact(f, p)
+            # [OBS tA, tB] a fleet without warships is set to ROE 0
+            # (scouts at ROE 6 were at 0 after the turn and "avoided" an
+            # enemy the next year); [OURS] done at the start of the year
+            if not f.combat():
+                f.roe = 0
         for sd in range(1, R.STARDATES + 1):
             self.stardate = sd
             stalled, self.stall = self.stall, set()   # only the next stardate
             # [OBS e31] fleets arriving on the same stardate report in
             # reverse record order (4th fleet before 1st)
-            for f in reversed(self.fleets()):
+            # [OBS tC] a salvage fleet already in orbit of its world is
+            # scrapped before anything moves
+            # [OBS tA-t2 vs tB-t2] standing scouts reported in either order
+            for f in self.ordered(sd, self.fleets()):
+                if f.mission == R.SCOUT_SYSTEM and f.speed == 0 and sd == 1 \
+                        and (f.x, f.y) == (f.tx, f.ty) and f.index not in self.done:
+                    # [OBS tA-t2, tB-t2] a scout on station reports every
+                    # year on stardate 1
+                    self.done.add(f.index)
+                    self.scout(f, g.planet_at(f.x, f.y), self.fleet_who(f),
+                               self.where(f.x, f.y, f.tick))
+                    continue
+                if self.salvage_here(f) and f.index not in self.done:
+                    self.done.add(f.index)
+                    self.salvage(f, g.planet_at(f.x, f.y), self.fleet_who(f),
+                                 self.where(f.x, f.y, f.tick))
+            for f in self.ordered(sd, reversed(self.fleets())):
                 if f.mission == R.NONE:
                     continue
                 if f.index in self.done:
@@ -1248,6 +1459,10 @@ class Turn:
                     continue
                 if self.move_tick(f):
                     self.arrive(f)
+                elif f.mission == R.SALVAGE:
+                    # [OBS tC-t1] checked after the stardate's move: one step
+                    # toward the old target, then 51 toward the new one
+                    self.salvage_abort(f)
             self.encounters()
             self.base_encounters()
         self.stardate = R.STARDATES
@@ -1304,6 +1519,28 @@ def stamp_setup(g: Game, prev: dict | None = None):
     for i in range(n, 25):
         g.setup.raw[13 + 2 * i:15 + 2 * i] = (0xF000).to_bytes(2, "little")
         g.setup.raw[63 + i] = 160
+
+
+def close(path: str, seed: int | None = None, backup: bool = True,
+          write_rankings: bool = True) -> Game:
+    """ECMAINT /C [DOC]: close the game, making every unclaimed empire
+    computer-run. [OBS tF-t1] PLAYER byte 0 becomes 255 and the name
+    "Rogues"; no year is played, but every owned world's record in its
+    owner's intelligence database is refreshed with last year's stamp."""
+    g = Game.load(path)
+    if backup:
+        g.backup()
+    for pl in g.players:
+        if not pl.active:
+            pl.active = Turn.ROGUE
+            pl.name = "Rogues"
+    for pno, p in enumerate(g.planets, 1):
+        if p.owner:
+            fill_intel(g, g.intel_for(p.owner, pno), p, full=True, year=g.year - 1)
+    g.save()
+    if write_rankings:
+        write_text(os.path.join(path, "RANKINGS.TXT"), rankings(g, {}))
+    return g
 
 
 def run(path: str, years: int = 1, seed: int | None = None, backup: bool = True,

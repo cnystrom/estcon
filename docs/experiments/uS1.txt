@@ -1,0 +1,17 @@
+# uS1: salvage orders: F2 and F3 to (13,13), F4 to unowned (13,12)
+base=uS
+keys=L:f L:o L:2 L:15 L:13 L:13 L: L:y L: L:q L:f L:o L:3 L:15 L:13 L:13 L: L:y L: L:q L:f L:o L:4 L:15 L:13 L:12 L: L:y L: L:q
+FLEETS.DAT: len 864->864, 13 bytes changed
+  @   64 rec1+10    00 -> 04
+  @   85 rec1+31    00 -> 0f
+  @   86 rec1+32    0c -> 0d
+  @   88 rec1+34    00 -> 01
+  @  118 rec2+10    00 -> 03
+  @  139 rec2+31    00 -> 0f
+  @  140 rec2+32    0b -> 0d
+  @  142 rec2+34    00 -> 01
+  @  172 rec3+10    00 -> 06
+  @  193 rec3+31    00 -> 0f
+  @  194 rec3+32    0c -> 0d
+  @  195 rec3+33    0c -> 0d
+  @  196 rec3+34    00 -> 01

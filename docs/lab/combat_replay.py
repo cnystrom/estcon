@@ -14,7 +14,7 @@ from estcon.formats import DD, CA, BB
 #   (stardate, (finder empire, fleet), (found empire, fleet), finder left, found left, guard choice)
 # with "left" the ship counts after the fight (None = unchanged).
 TT, ET = 4, 5
-from estcon.formats import TT, ET, SC
+from estcon.formats import TT, ET, SC, SB, ARMY, GB
 CASES = {
     "cA-t1":   ("cA", [(11, (1, 3), (2, 3), {DD: 1}, {DD: 0}, None)], {}),
     "cA-t1r2": ("cA", [(24, (1, 3), (2, 3), {DD: 0}, {DD: 4}, None)], {}),
@@ -115,6 +115,29 @@ CASES = {
                      ("attack", 21, (1, 3), (2, 1), {BB: 6}, True),
                      (31, (1, 3), (2, 4), None, None, None),
                      (34, (1, 3), (2, 1), None, {CA: 0, ET: 0}, None)], {}),
+    # scouting (batch10): peaceful contacts report "Ignoring alien fleet..."
+    "tA-t1": ("tA", [(10, (1, 3), (2, 4), None, None, None), (48, (2, 4), (1, 3), None, None, None)],
+              {"order": {5: [(1, 3), (1, 4), (1, 2), (1, 1)]}}),
+    "tA-t2": ("tA-t1", [], {}),
+    "tB-t1": ("tB", [], {"order": {5: [(1, 1), (1, 3), (1, 4), (1, 2)]}}),
+    "tB-t2": ("tB-t1", [(8, (1, 3), (2, 4), None, None, None)], {"order": {1: [(1, 2), (1, 1)]}}),
+    # salvage
+    "tC-t1": ("tC", [], {}), "tC-t2": ("tC-t1", [], {}),
+    "tD-t1": ("tD", [], {}), "tD-t2": ("tD-t1", [], {}),
+    # autopilot (tE) and rogues after ECMAINT /C (tF): builds pinned
+    "tE-t1": ("tE", [], {"auto": {1: {ARMY: 17}}}),
+    "tE-t2": ("tE-t1", [], {"auto": {1: {SB: 1, ARMY: 8}}}),
+    "tE-t3": ("tE-t2", [], {"auto": {1: {GB: 1, ARMY: 16}}}),
+    "tF-t1": ("b2-two-joined", [], {"close": True}),
+    "tF-t2": ("tF-t1", [], {"auto": {3: {ARMY: 17}, 4: {DD: 1, CA: 2}}}),
+    "tF-t3": ("tF-t2", [], {"auto": {3: {SB: 1, ARMY: 8}, 4: {SB: 1, ARMY: 7}}}),
+    "tF-t4": ("tF-t3", [], {"auto": {3: {GB: 1, ARMY: 16}, 4: {ARMY: 24}}}),
+    # orders given through the original's screen (batch11)
+    "uS1-t1": ("uS1", [], {}), "uS1-t2": ("uS1-t1", [], {}),
+    "uT1-t1": ("uT1", [(25, (1, 1), (2, 1), None, None, None), ("note", 38, (2, 1), (1, 1)),
+                       (48, (1, 1), (2, 3), None, None, None)], {"order": {18: [(1, 1), (1, 2)]}}),
+    "uT1-t2": ("uT1-t1", [(12, (1, 1), (2, 2), None, None, None), ("note", 16, (2, 1), (1, 1)),
+                          (44, (1, 1), (2, 3), None, None, None)], {"order": {1: [(1, 2), (1, 1)]}}),
 }
 
 def replay_turn(events, pins):
@@ -123,9 +146,11 @@ def replay_turn(events, pins):
     class T(maint.Turn):
         def base_encounters(self):
             for ev in [e for e in bevents if e[1] == self.stardate]:
-                base = next(b for b in self.g.bases if (b.owner, b.number) == ev[2 if ev[0] == "spot" else 3])
+                base = next(b for b in self.g.bases if (b.owner, b.number) == ev[2 if ev[0] in ("spot", "note") else 3])
                 if ev[0] == "spot":
                     self.base_spot(base, self.g.fleet_by_number(*ev[3]))
+                elif ev[0] == "note":
+                    self.base_note(self.g.fleet_by_number(*ev[3]), base)
                 else:
                     self._bev = ev
                     self.base_battle(self.g.fleet_by_number(*ev[2]), base)
@@ -163,7 +188,10 @@ def run(name):
         f3 = gb.fleet_by_number(1, 3)
         p = Game.load(os.path.join(SNAPS, name)).planets[gb.planet_no(gb.planet_at(f3.tx, f3.ty)) - 1]
         pins = dict(pins, production=p.production, got=p.stored)
-    maint.run(t, seed=1, turn_cls=replay_turn(events, pins))
+    if pins.get("close"):
+        maint.close(t, seed=1)
+    else:
+        maint.run(t, seed=1, turn_cls=replay_turn(events, pins))
     d = diff_dirs(os.path.join(SNAPS, name), t)
     out = {}
     for f, v in d.items():

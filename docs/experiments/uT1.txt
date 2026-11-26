@@ -1,0 +1,22 @@
+# uT1: scout orders: F1 system (5,15), F2 system (13,12), F3 sector (9,13), F4 sector (10,9)
+base=uT
+keys=L:f L:o L:1 L:11 L:5 L:15 L: L:y L: L:q L:f L:o L:2 L:11 L:13 L:12 L: L:y L: L:q L:f L:o L:3 L:10 L:9 L:13 L: L:y L: L:q L:f L:o L:4 L:10 L:10 L:9 L: L:y L: L:q
+FLEETS.DAT: len 864->864, 18 bytes changed
+  @   10 rec0+10    00 -> 06
+  @   31 rec0+31    00 -> 0b
+  @   32 rec0+32    06 -> 05
+  @   34 rec0+34    00 -> 01
+  @   37 rec0+37    06 -> 00
+  @   64 rec1+10    00 -> 06
+  @   85 rec1+31    00 -> 0b
+  @   86 rec1+32    0c -> 0d
+  @   88 rec1+34    00 -> 01
+  @   91 rec1+37    06 -> 00
+  @  118 rec2+10    00 -> 06
+  @  139 rec2+31    00 -> 0a
+  @  140 rec2+32    0a -> 09
+  @  145 rec2+37    06 -> 00
+  @  172 rec3+10    00 -> 06
+  @  193 rec3+31    00 -> 0a
+  @  195 rec3+33    0a -> 09
+  @  199 rec3+37    06 -> 00

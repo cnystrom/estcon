@@ -173,7 +173,7 @@ class RulesTest(unittest.TestCase):
         self.assertEqual(R.spend_cap(100, 900, True), 500)
 
     def test_salvage(self):
-        self.assertEqual(R.salvage_value({CA: 2, DD: 1}), 17)
+        self.assertEqual(R.salvage_value({CA: 2, DD: 1}), 19)
 
 
 if __name__ == "__main__":

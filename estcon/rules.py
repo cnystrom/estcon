@@ -136,5 +136,7 @@ def will_engage(roe: int, mine: float, theirs: float, they_defenseless: bool) ->
 
 
 def salvage_value(ships: dict) -> int:
-    """[DOC] about half the purchase price."""
-    return sum(UNIT_COST[u] * n for u, n in ships.items()) // 2
+    """[DOC] about half the purchase price; [OBS tC, uS1] half of each
+    ship's cost rounded up to a whole point (CA 8, DD 3, BB 23, TT 3):
+    a DD, CA, scout, ETAC and transport gave 32, a BB and 2 TT 29."""
+    return sum(n * ((UNIT_COST[u] + 1) // 2) for u, n in ships.items())

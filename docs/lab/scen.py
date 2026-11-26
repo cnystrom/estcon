@@ -198,6 +198,67 @@ def oP(g):   # conquest where one defending DD (guard, in orbit) is likely destr
     setfleet(g, 2, 3, 5, 15, mission=R.GUARD_WORLD, tx=5, ty=15, roe=10, dd=1)
     setfleet(g, 1, 3, 6, 15, roe=10, ca=2, tt_loaded=5)
 
+def dock2(g):
+    h = g.planets[g.player(2).home - 1]
+    for u, n in ((1, 3), (2, 2), (4, 1)):     # 3 DD, 2 CA, 1 SC in empire 2's stardock
+        h.set_stardock(u, n)
+    return h
+
+def scouts(g):
+    dock2(g)
+    g.new_base(2, g.planets[g.player(2).home - 1])
+    setfleet(g, 2, 4, 9, 13, roe=6, dd=1)                                       # alien fleet in deep space
+    setfleet(g, 1, 1, 6, 15, mission=R.SCOUT_SYSTEM, tx=5, ty=15, sc=1)         # empire 2's home
+    setfleet(g, 1, 2, 12, 12, mission=R.SCOUT_SYSTEM, tx=13, ty=12, sc=1)       # unowned world
+    setfleet(g, 1, 3, 10, 13, mission=R.SCOUT_SECTOR, tx=9, ty=13, sc=1)        # sector with empire 2's DD
+    setfleet(g, 1, 4, 10, 10, mission=R.SCOUT_SECTOR, tx=10, ty=9, sc=1)        # empty sector
+
+@scen
+def tA(g):   # scouting at peace
+    scouts(g)
+
+@scen
+def tB(g):   # scouting with the empires at war
+    enemies(g); scouts(g)
+
+@scen
+def tC(g):   # salvage: own world from orbit and from next door, enemy world, unowned world
+    setfleet(g, 1, 1, 13, 13, mission=R.SALVAGE, tx=13, ty=13, ca=1, et=1)
+    setfleet(g, 1, 2, 12, 13, mission=R.SALVAGE, tx=13, ty=13, bb=1, dd=2, sc=1, tt=2)
+    setfleet(g, 1, 3, 6, 15, mission=R.SALVAGE, tx=5, ty=15, dd=1)
+    setfleet(g, 1, 4, 12, 12, mission=R.SALVAGE, tx=13, ty=12, dd=1)
+
+@scen
+def tD(g):   # salvage one fleet only: 1 BB + 2 loaded TT (2 armies) into own world from next door
+    setfleet(g, 1, 2, 12, 13, mission=R.SALVAGE, tx=13, ty=13, bb=1, tt_loaded=2)
+
+@scen
+def tE(g):   # autopilot on for empire 1, one fleet with a standing move order
+    g.player(1).autopilot = 1
+    setfleet(g, 1, 3, 13, 13, mission=R.MOVE, tx=16, ty=13, dd=1)
+
+@scen
+def uS(g):   # salvage ordered through the original's screen: idle fleets near home and an unowned world
+    setfleet(g, 1, 2, 12, 13, bb=1, tt_loaded=2)
+    setfleet(g, 1, 3, 11, 13, dd=1, ca=1, sc=1, et=1, tt=1)
+    setfleet(g, 1, 4, 12, 12, dd=1)
+
+@scen
+def uT(g):   # scouts ordered through the original's screen (peace)
+    dock2(g)
+    g.new_base(2, g.planets[g.player(2).home - 1])
+    setfleet(g, 2, 4, 9, 13, roe=6, dd=1)
+    setfleet(g, 1, 1, 6, 15, sc=1)
+    setfleet(g, 1, 2, 12, 12, sc=1)
+    setfleet(g, 1, 3, 10, 13, sc=1)
+    setfleet(g, 1, 4, 10, 10, sc=1)
+
+@scen
+def uU(g):   # scout ordered through the screen against empire 2's home with an empty stardock, at war
+    enemies(g)
+    g.new_base(2, g.planets[g.player(2).home - 1])
+    setfleet(g, 1, 1, 6, 15, sc=1)
+
 if __name__ == "__main__":
     for n in sys.argv[1:] or SCEN:
         make(n, SCEN[n])
