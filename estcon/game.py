@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 import math
+import textwrap
 
 from . import rules as R
-from . import compat, maint, sysop
+from . import compat, helptext, maint, sysop
 from . import SHORT, PRODUCT, __version__
 from .formats import (DD, CA, BB, SC, TT, ET, SB, ARMY, GB, UNIT_NAMES,
                       UNIT_COST, SHIP_SPEED, Fleet, Planet)
@@ -88,12 +89,32 @@ class Session:
                 for kk in letters:
                     if kk in help_text:
                         t.line(f"{kk} - {help_text[kk]}")
+                self.more_help(prompt)
                 continue
             if k == "X":
                 t.expert = not t.expert
                 t.line(f"Expert mode is {'ON' if t.expert else 'OFF'}.")
                 return "X"
             return k
+
+    def more_help(self, prompt: str):
+        """[IMPROVEMENTS 6] details on one command, or the tutorial."""
+        t = self.t
+        while True:
+            t.nl()
+            v = t.token("Details on which command? (letter, ? = tutorial, Enter = done) -> ").upper()[:1]
+            if not v:
+                return
+            text = helptext.details(prompt, v)
+            if v == "?":
+                helptext.tutorial(t)
+            elif text:
+                t.nl()
+                for para in text:
+                    for l in textwrap.wrap(para, 76):
+                        t.line(l)
+            else:
+                t.line("No details for that command.")
 
     COMMON_HELP = {"H": "show this help", "Q": "go back to the previous menu",
                    "X": "turn the option list off or on",
@@ -1502,7 +1523,7 @@ def first_time(g: Game, t: Term, user: str) -> int | None:
     """FIRST TIME MENU for a caller with no empire [OBS e03]."""
     help_ = {"H": "show this help", "Q": "leave the game", "L": "list the empires in this game",
              "J": "join this game and take an empire", "A": "ANSI colour on or off",
-             "V": "read the game introduction"}
+             "V": "read the game introduction", "T": "a short tutorial for new players"}
     show = True
     while True:
         t.nl()
@@ -1512,7 +1533,8 @@ def first_time(g: Game, t: Term, user: str) -> int | None:
                    + "     " + t.hotkey("A>nsi color ON/OFF"))
             t.line("  " + t.hotkey("Q>uit back to BBS") + "       " + t.hotkey("J>oin this game")
                    + "           " + t.hotkey("V>iew Game Introduction"))
-        k = t.token(t.c(BLACK, "FIRST TIME COMMAND", LGRAY) + " " + t.c(YELLOW, "<-H,Q,L,J,A,V->") + " ").upper()[:1]
+            t.line("  " + t.hotkey("T>utorial for new players"))      # [IMPROVEMENTS 6]
+        k = t.token(t.c(BLACK, "FIRST TIME COMMAND", LGRAY) + " " + t.c(YELLOW, "<-H,Q,L,J,A,V,T->") + " ").upper()[:1]
         show = k != ""          # an empty line only repeats the prompt
         if k == "Q":
             return None
@@ -1526,6 +1548,8 @@ def first_time(g: Game, t: Term, user: str) -> int | None:
                 t.line(f"{e:>3}  {pl.name:<22} {'taken' if pl.active else 'open'}")
         elif k == "V":
             t.more(INTRO)
+        elif k == "T":
+            helptext.tutorial(t)
         elif k == "J":
             free = [e for e, pl in enumerate(g.players, 1) if not pl.active]
             if not free:
