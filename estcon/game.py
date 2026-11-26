@@ -5,7 +5,7 @@ from __future__ import annotations
 import math
 
 from . import rules as R
-from . import compat, maint
+from . import compat, maint, sysop
 from . import SHORT, PRODUCT, __version__
 from .formats import (DD, CA, BB, SC, TT, ET, SB, ARMY, GB, UNIT_NAMES,
                       UNIT_COST, SHIP_SPEED, Fleet, Planet)
@@ -317,7 +317,9 @@ class Session:
         t.line(f"Last report    : {it.year} A.D.")
 
     def empire_name(self, e: int) -> str:
-        if not e or e > len(self.g.players):
+        if e == sysop.SYSOP:
+            return "the Sysop"            # [IMPROVEMENTS 5] sysop messages
+        if e > len(self.g.players):
             return "none"
         return f"{self.g.player(e).name} (#{e})"
 
@@ -491,18 +493,26 @@ class Session:
         t.line("-" * 79)
         t.nl()
 
+    TO_SYSOP, TO_ALL = -1, -2
+
     def ask_empire(self) -> int:
-        """[OBS e29] addressee prompt: only joined empires are valid; L lists them."""
+        """[OBS e29] addressee prompt: only joined empires are valid; L lists them.
+        [IMPROVEMENTS 5] "S" writes to the sysop, "*" to every other empire."""
         t, g = self.t, self.g
         t.nl()
         t.line('Enter an Empire\'s ID Number to send it a message, or type "L" to')
         t.line('see a list of empires, or "0" to abort.')
+        t.line('Type "S" to write to the sysop, or "*" to write to every empire.')
         while True:
             t.nl()
-            v = t.token("Empire ID or <L>? [0] -> ").strip()
+            v = t.token("Empire ID, <L>, <S> or <*>? [0] -> ").strip()
             if v.upper() == "L":
                 self.empire_table("I")
                 continue
+            if v.upper() == "S":
+                return self.TO_SYSOP
+            if v == "*":
+                return self.TO_ALL
             if v in ("", "0") or v.upper() in ("A", "Q"):
                 return 0
             if v.isdigit() and 1 <= int(v) <= len(g.players) and g.player(int(v)).active:
@@ -585,6 +595,19 @@ class Session:
         else:
             t.more(lines or ["You have no reports or messages."])
 
+    def recipients(self, to: set) -> list[int]:
+        """Empire numbers for an addressee set ("*" = every other joined empire)."""
+        g = self.g
+        if self.TO_ALL in to:
+            return [e for e, pl in enumerate(g.players, 1) if pl.active and e != self.emp]
+        return sorted(e for e in to if e > 0)
+
+    def addressees(self, to: set) -> str:
+        parts = ["every empire"] if self.TO_ALL in to else [str(e) for e in sorted(to) if e > 0]
+        if self.TO_SYSOP in to:
+            parts.append("the Sysop")
+        return ", ".join(parts)
+
     def compose(self):
         t, g = self.t, self.g
         to = set()
@@ -616,7 +639,7 @@ class Session:
                 e = self.ask_empire()
                 if e:
                     to.add(e)
-                    t.line(f"Addressed to: {', '.join(str(x) for x in sorted(to))}")
+                    t.line(f"Addressed to: {self.addressees(to)}")
                     if not body:
                         k = "C"
             if k == "C":
@@ -654,8 +677,10 @@ class Session:
                     t.line("Nothing to send.")
                     continue
                 if t.yesno("Send the message now?", default=True):
-                    for e in sorted(to):
+                    for e in self.recipients(to):
                         g.add_message(self.emp, e, body)
+                    if self.TO_SYSOP in to:
+                        sysop.write(g.path, self.emp, self.me.name, t.user or "", g.year, body)
                     self.save()
                     t.line("Message sent.")
                     body, to = [], set()

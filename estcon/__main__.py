@@ -30,6 +30,11 @@ def main(argv=None):
     a.add_argument("--replay", type=int, metavar="YEAR",
                    help="rerun the logged turn that started in YEAR and check it matches")
     a.add_argument("--out", help="with --replay: directory for the replayed files")
+    a = sub.add_parser("sysop", help="read players' messages to the sysop, or write to empires")
+    a.add_argument("dir")
+    a.add_argument("--to", metavar="EMPIRE|all", help="write a message to one empire or all")
+    a.add_argument("--message", action="append", metavar="LINE",
+                   help="a line of the message (repeat for more lines)")
     a = sub.add_parser("turns", help="list the logged maintenance runs (seed, time, files)")
     a.add_argument("dir")
     a = sub.add_parser("door", help="run as a BBS door on stdin/stdout")
@@ -66,6 +71,16 @@ def main(argv=None):
             return 0
         g = maint.run(args.dir, years=args.years, seed=args.seed, backup=not args.no_backup)
         print(f"Turn complete. The year is now {g.year} A.D.")
+    elif args.cmd == "sysop":
+        from . import sysop
+        if args.to:
+            if not args.message:
+                print("Give the message with --message LINE (repeat for more lines).")
+                return 2
+            sent = sysop.send(args.dir, args.to, args.message)
+            print(f"Message sent to empire(s) {', '.join(map(str, sent))}.")
+        else:
+            print(sysop.read(args.dir) or "No messages to the sysop.")
     elif args.cmd == "turns":
         from . import turnlog
         for e in turnlog.entries(args.dir):
