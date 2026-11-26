@@ -15,7 +15,7 @@ from .formats import (DD, CA, BB, SC, TT, ET, SB, ARMY, GB, UNIT_COST,
                       SHIP_SPEED, Fleet, Planet)
 from .state import Game, fill_intel, view_intel, ordinal
 from .formats import write_text
-from . import compat, spelling, turnlog
+from . import compat, lock, spelling, turnlog
 
 # result kinds [OBS e11, e25b]: 4 fleet movement, 5 colonize, 6 view.
 # Others are [OURS].
@@ -1626,13 +1626,20 @@ def new_seed() -> int:
 
 
 def run(path: str, years: int = 1, seed: int | None = None, backup: bool = True,
-        write_rankings: bool = True, turn_cls=None, log: bool = True) -> Game:
+        write_rankings: bool = True, turn_cls=None, log: bool = True,
+        wait: float = 0.0) -> Game:
     """Run the turn program. turn_cls lets a lab replay pin the random
     choices (contact time, attacker, losses) to what the original drew.
 
     [IMPROVEMENTS 1] Every run is seeded; without a seed a fresh one is
     drawn. With log=True the data files are copied to EC2TURNS/<year>/ and
-    the seed and file hashes go to EC2TURNS/MAINT.LOG (turnlog.replay)."""
+    the seed and file hashes go to EC2TURNS/MAINT.LOG (turnlog.replay).
+    [IMPROVEMENTS 9] It holds the game lock; lock.Busy if a player is in."""
+    with lock.GameLock(path, "the turn program").acquire(wait=wait):
+        return _run(path, years, seed, backup, write_rankings, turn_cls, log)
+
+
+def _run(path, years, seed, backup, write_rankings, turn_cls, log) -> Game:
     g = Game.load(path)
     if log:
         seed = new_seed() if seed is None else seed

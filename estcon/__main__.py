@@ -27,6 +27,8 @@ def main(argv=None):
     a.add_argument("--no-backup", action="store_true")
     a.add_argument("--close", action="store_true",
                    help="close the game: unclaimed empires become computer-run rogues (ECMAINT /C)")
+    a.add_argument("--wait", type=float, default=0.0, metavar="SECONDS",
+                   help="wait this long for players to leave the game (default: do not wait)")
     a.add_argument("--replay", type=int, metavar="YEAR",
                    help="rerun the logged turn that started in YEAR and check it matches")
     a.add_argument("--out", help="with --replay: directory for the replayed files")
@@ -39,7 +41,8 @@ def main(argv=None):
     a.add_argument("dir")
     a = sub.add_parser("door", help="run as a BBS door on stdin/stdout")
     a.add_argument("dir")
-    a.add_argument("dropfile", help="DOOR.SYS or DORINFOx.DEF (or a directory holding one)")
+    a.add_argument("dropfile", help="DOOR32.SYS, DOOR.SYS, CHAIN.TXT or DORINFOx.DEF "
+                                    "(or a directory holding one)")
     a = sub.add_parser("telnet", help="serve the game over telnet")
     a.add_argument("dir")
     a.add_argument("--host", default="127.0.0.1")
@@ -69,7 +72,14 @@ def main(argv=None):
             maint.close(args.dir, backup=not args.no_backup)
             print("Game closed. Unclaimed empires are now run by the computer.")
             return 0
-        g = maint.run(args.dir, years=args.years, seed=args.seed, backup=not args.no_backup)
+        from .lock import Busy
+        try:
+            g = maint.run(args.dir, years=args.years, seed=args.seed,
+                          backup=not args.no_backup, wait=args.wait)
+        except Busy as b:
+            print(f"The game is in use ({b.holder or 'another node'}); turn not run. "
+                  f"Try again later or use --wait.")
+            return 3
         print(f"Turn complete. The year is now {g.year} A.D.")
     elif args.cmd == "sysop":
         from . import sysop
@@ -91,10 +101,17 @@ def main(argv=None):
         from .term import Term
         from .game import play
         info = read_drop(args.dropfile)
-        t = Term(sys.stdin, sys.stdout, ansi=info.ansi)
+        if info.comm_type == 2 and info.handle > 0 and os.name == "posix":
+            # DOOR32.SYS telnet: talk on the socket the BBS handed over
+            import socket
+            from .telnet import SockIO
+            io = SockIO(socket.socket(fileno=info.handle))
+            t = Term(io, io, ansi=info.ansi)
+        else:
+            t = Term(sys.stdin, sys.stdout, ansi=info.ansi)
+            t.crlf = True
         t.minutes = info.minutes
-        t.crlf = True
-        play(args.dir, t, info.user)
+        play(args.dir, t, info.user, node=info.node)
     elif args.cmd == "telnet":
         from .telnet import serve
         serve(args.dir, args.host, args.port)

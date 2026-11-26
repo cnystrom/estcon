@@ -1,14 +1,14 @@
 # EC 2.0 - public domain (Unlicense). See LICENSE.
 """A small telnet server for playing without a BBS.
 
-One player at a time per game (others are told the game is busy), so the
-data files never see two writers.  The client keeps its normal line mode
+The game lock (lock.py) lets one player at a time into a game; others are
+told who is in and may wait, and BBS door nodes share the same lock.  The client keeps its normal line mode
 and local echo; we only strip telnet command sequences from what it sends.
 """
 from __future__ import annotations
 
 import socketserver
-import threading
+import itertools
 
 from .term import Term, Hangup
 from .game import play
@@ -79,25 +79,22 @@ class SockIO:
         pass
 
 
-def make_handler(path: str, lock: threading.Lock):
+def make_handler(path: str, wait: float | None = None):
+    nodes = itertools.count(1)
+
     class Handler(socketserver.BaseRequestHandler):
         def handle(self):
             io = SockIO(self.request)
             t = Term(io, io, ansi=True)
-            if not lock.acquire(blocking=False):
-                io.write("The game is busy with another player. Please try again later.\n")
-                return
             try:
                 user = ""
                 while not user:
                     t.write("Your name: ")
                     user = t.text("", 25).strip()
                 t.ansi = t.yesno("Do you want ANSI colour?", default=True)
-                play(path, t, user)
+                play(path, t, user, node=next(nodes), wait=wait)
             except (Hangup, ConnectionError, OSError):
                 pass
-            finally:
-                lock.release()
     return Handler
 
 
@@ -106,8 +103,9 @@ class Server(socketserver.ThreadingTCPServer):
     daemon_threads = True
 
 
-def make_server(path: str, host: str = "127.0.0.1", port: int = 2323) -> Server:
-    return Server((host, port), make_handler(path, threading.Lock()))
+def make_server(path: str, host: str = "127.0.0.1", port: int = 2323,
+                wait: float | None = None) -> Server:
+    return Server((host, port), make_handler(path, wait))
 
 
 def serve(path: str, host: str = "127.0.0.1", port: int = 2323):

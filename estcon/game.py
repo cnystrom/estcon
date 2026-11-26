@@ -6,7 +6,7 @@ import math
 import textwrap
 
 from . import rules as R
-from . import compat, helptext, maint, sysop
+from . import compat, helptext, lock, maint, sysop
 from . import SHORT, PRODUCT, __version__
 from .formats import (DD, CA, BB, SC, TT, ET, SB, ARMY, GB, UNIT_NAMES,
                       UNIT_COST, SHIP_SPEED, Fleet, Planet)
@@ -1584,7 +1584,31 @@ INTRO = [
 ]
 
 
-def play(path: str, t: Term, user: str):
+def play(path: str, t: Term, user: str, node: int = 1, wait: float | None = None):
+    """One player session. [IMPROVEMENTS 9] It holds the game lock (EC2.LCK)
+    so another node or the turn program never writes the files at the same
+    time; a second caller is told who is in the game and may wait."""
+    lk = lock.GameLock(path, f"{user} on node {node}")
+    try:
+        lk.acquire(wait=0)
+    except lock.Busy as b:
+        t.nl()
+        t.line("The game is in use right now:" + (f" {b.holder}." if b.holder else ""))
+        if wait is None and not t.yesno("Wait until it is free (up to 5 minutes)?", default=True):
+            return
+        t.line("Waiting...")
+        try:
+            lk.acquire(wait=300 if wait is None else wait)
+        except lock.Busy:
+            t.line("The game is still in use. Please try again later.")
+            return
+    try:
+        _play(path, t, user)
+    finally:
+        lk.release()
+
+
+def _play(path: str, t: Term, user: str):
     g = Game.load(path)
     t.user = user
     emp = find_empire(g, user)

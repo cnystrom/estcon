@@ -57,4 +57,4 @@ class TurnLogTest(unittest.TestCase):
         before = sorted(os.listdir(d))
         maint.run(d, seed=1)
         new = sorted(set(os.listdir(d)) - set(before))
-        self.assertTrue(set(new) <= {"EC2TURNS", "RANKINGS.TXT"} | {n for n in new if n.endswith(".SAV")}, new)
+        self.assertTrue(set(new) <= {"EC2TURNS", "EC2.LCK", "RANKINGS.TXT"} | {n for n in new if n.endswith(".SAV")}, new)
