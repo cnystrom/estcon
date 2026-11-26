@@ -87,3 +87,5 @@ class DifficultyTest(unittest.TestCase):
             main(["config", d, "--difficulty", "hard"])
         self.assertIn("difficulty: normal", out.getvalue())
         self.assertEqual(config.difficulty(d), "hard")
+        config.save(d, difficulty="impossible")          # hand-edited nonsense
+        self.assertEqual(config.difficulty(d), "classic")

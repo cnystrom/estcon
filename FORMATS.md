@@ -249,6 +249,22 @@ Our fits (marked [OURS] in the code): base sighting chance 0.2 per stardate, bas
 - Autopilot and rogues, at the start of the year: tax 65; docked ships join the lowest-numbered idle or guarding fleet at home, a docked starbase is commissioned (BASES byte 0 = 1); that fleet guards the world (mission 5) or the starbase (mission 4, byte 35 = base number); rogues use ROE 10; idle fleets away from home seek home; fleets with orders keep them. Builds are random: a starbase when none exists and 50 points are stored, otherwise 2 CA + 1 DD style ship builds or ground batteries and armies (year 1 with 35 points: 17 armies or 2 CA + 1 DD). Rogues and empires not joined get no reports.
 - ECMAINT /C: unclaimed empires become rogues (PLAYER byte 0 = 255, name "Rogues"), no year is played, every owned world's intel record for its owner is refreshed with year - 1.
 
+## 8c. EC 2.0's own files
+
+New features keep their data out of the original's files. The original ignores all of
+these, and the lab harness (`dos.diff_dirs`, `EC2_ONLY`) leaves them out of directory diffs.
+
+- `EC2TURNS/<year>/`: copies of every `*.DAT` file and GALAXY.MAP as they were before the turn that started in that year (a `--close` run is logged too).
+- `EC2TURNS/MAINT.LOG`: one JSON object per line: `year`, `years`, `seed`, `kind` ("turn" or "close"), `time` (local ISO time), `version`, `before` (file name -> SHA-256 of the copy) and `after` (the same for the files the turn wrote). `--replay` reruns from the copies with `seed` and compares hashes.
+- `EC2SYSOP.MSG`: UTF-8 text, players' messages to the sysop. Each message is a header line ("--- To the sysop from Empire #N \"NAME\" (USER), year Y A.D., local date and time") then its lines, then a blank line.
+- `EC2.LCK`: an OS file lock (`fcntl.flock` / `msvcrt.locking`) held while a player session or a turn runs. The file holds " NAME since TIME (pid N)" for the busy message. It may be left behind; only the OS lock counts.
+- `EC2.CFG`: JSON sysop options, now only `{"difficulty": "classic|easy|normal|hard"}`. Missing or invalid means classic.
+
+Changes inside the original's files, all within what v1.5 itself writes:
+
+- Messages from the sysop are ordinary MESSAGES.DAT messages with sender byte 84 = 0 (no empire). A message to all empires is one message per recipient. Not yet checked how the original's player program names sender 0.
+- At hard difficulty, rogue empires set PLAYER enemy flags on every active empire, as a player can. Computer-run empires at easy and above write fleet orders (colonize, view, invade) and builds the original's computer never chose; the record layouts are unchanged.
+
 ## 9. Not yet matched
 
 - Exact random distributions: contact rate, combat attrition, assault losses, goods captured, production left, base sighting/attack chances and base strength (fits in section 8). Replays match only with these draws pinned.

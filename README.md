@@ -5,7 +5,9 @@ Author: Chris Nystrom. License: public domain (Unlicense). See `LICENSE`.
 
 The aim is the v1.5 game exactly: the same rules, the same screens and the same
 data files. Game files from the original can be played with EC 2.0, and the reverse.
-Ideas for changes are kept in `IMPROVEMENTS.md` and are not built in.
+Changes beyond v1.5 are listed in `IMPROVEMENTS.md`; those marked Done are built in.
+New features keep any extra data in new files the original ignores (`EC2TURNS/`,
+`EC2SYSOP.MSG`, `EC2.LCK`, `EC2.CFG`), so the game files stay compatible.
 
 ## How it was made
 
@@ -35,18 +37,79 @@ Python 3.11 or newer. Standard library only.
 ## Use
 
 ```
-python -m estcon new GAMEDIR [--players 4|9|16|25] [--seed N]
-python -m estcon play GAMEDIR [--user "CHRIS NYSTROM"] [--plain]
-python -m estcon maint GAMEDIR [--years N] [--seed N] [--no-backup]
-python -m estcon door GAMEDIR DROPFILE        # BBS door over stdio (DOOR.SYS or DORINFOx.DEF)
-python -m estcon telnet GAMEDIR [--host H] [--port P]
+python -m estcon new GAMEDIR [--players 4|9|16|25] [--seed N] [--difficulty LEVEL]
+python -m estcon config GAMEDIR [--difficulty classic|easy|normal|hard]
+python -m estcon play GAMEDIR [--user "CHRIS NYSTROM"] [--plain] [--modern-term]
+python -m estcon maint GAMEDIR [--years N] [--seed N] [--no-backup] [--close] [--wait SECONDS]
+python -m estcon maint GAMEDIR --replay YEAR [--out DIR]
+python -m estcon turns GAMEDIR
+python -m estcon sysop GAMEDIR [--to EMPIRE|all --message LINE [--message LINE ...]]
+python -m estcon door GAMEDIR DROPFILE [--modern-term]
+python -m estcon telnet GAMEDIR [--host H] [--port P] [--modern-term]
 ```
 
 - `new` writes the game files: PLANETS, PLAYER, FLEETS, BASES, DATABASE, CONQUEST, SETUP, MESSAGES, RESULTS, IPBM and GALAXY.MAP.
 - `play` is local console play. `--plain` turns ANSI colour off.
-- `maint` runs the yearly turn (the original's ECMAINT). It copies `*.DAT` to `*.SAV` first and writes `RANKINGS.TXT`.
-- `door` reads the drop file the BBS writes, for the user's name, ANSI choice and time left, then plays over stdin/stdout.
-- `telnet` serves the game on a TCP port, one player per game at a time.
+- `maint` runs the yearly turn (the original's ECMAINT). It copies `*.DAT` to `*.SAV` first and writes `RANKINGS.TXT`. `--close` is ECMAINT /C.
+- `door` reads the drop file the BBS writes (DOOR32.SYS, DOOR.SYS, CHAIN.TXT or DORINFOx.DEF; give the file or the node directory) for the user's name, ANSI choice, time left and node, then plays over stdin/stdout.
+- `telnet` serves the game on a TCP port.
+
+### Logged, replayable turns
+
+Every `maint` run draws a seed (or uses `--seed`), copies the data files as they were
+before the turn to `EC2TURNS/<year>/` and appends a line to `EC2TURNS/MAINT.LOG`
+(seed, time, version and a SHA-256 of each file). `estcon turns GAMEDIR` lists the
+runs. `estcon maint GAMEDIR --replay 3005` reruns the turn that started in 3005 from
+the saved copies with the same seed, in a scratch directory (or `--out DIR`), and checks
+that the result matches what the game directory holds now. A sysop can use it to settle
+a disputed result.
+
+### Help and tutorial
+
+On any menu, `H` shows the menu as before and then asks "Details on which command?".
+Type a command letter for a paragraph on what it does, `?` for the tutorial, or Enter
+to go back. New players also get `T>utorial for new players` on the first menu, a
+seven-page walk through the first years: the map, taxes, building, fleets and
+colonizing, scouting, and fighting.
+
+### Messages to the sysop and to every empire
+
+When the message menu asks for an empire ID, `S` writes to the sysop and `*` writes to
+every joined empire at once. Messages to the sysop go to `EC2SYSOP.MSG`, a plain text
+file; the sysop reads it with `estcon sysop GAMEDIR`. The sysop answers one empire or
+all of them with `estcon sysop GAMEDIR --to 3 --message "..."` (or `--to all`); these
+arrive like any other message, from "the Sysop".
+
+### Multi-node play and locking
+
+The game directory is guarded by a lock file, `EC2.LCK` (an OS file lock, so it is
+released if a node crashes). One player is in a game at a time: a second node is told
+who is playing and since when, and can wait up to five minutes for them to leave.
+`maint` will not run while a player is in; `--wait SECONDS` makes it wait. Several
+nodes can therefore share one game safely, but turns are taken one session at a time,
+not simultaneously. DOOR32.SYS is read for the node number; when it passes a socket
+(comm type 2) EC 2.0 talks on that socket directly (POSIX only; on Windows use the
+BBS's stdio redirection).
+
+### Modern terminals (`--modern-term`, default off)
+
+Off, EC 2.0 sends CP437 exactly as the original. With `--modern-term` on `play`,
+`door` or `telnet`, the output is UTF-8 and the starmap and rules use box-drawing
+characters. Over telnet it also turns on line editing: Backspace/Delete, left/right
+arrows, Home/End, Ctrl-A/Ctrl-E, Ctrl-U and up/down history. It does not depend on
+any other option.
+
+### Computer-run empires (`--difficulty`, default classic)
+
+The sysop sets how autopilot and rogue empires play, with `estcon new ... --difficulty`
+or later with `estcon config GAMEDIR --difficulty LEVEL`:
+
+- `classic` (default): exactly the original's random builds; they only defend home. The weakest.
+- `easy`: also settles one nearby free world at a time.
+- `normal`: settles further and in parallel, scouts unknown worlds, buys colony and scout ships, taxes for growth.
+- `hard`: settles anywhere, declares war on every empire (rogues only; an autopilot keeps its owner's enemies), builds troop ships and invades enemy worlds it can beat.
+
+The setting is kept in `EC2.CFG`. Without that file the game is classic.
 
 ## Tests
 
@@ -64,6 +127,10 @@ python -m unittest discover -s tests
 - `estcon/term.py`: terminal I/O with type-ahead (console, door and telnet).
 - `estcon/game.py`: the player program's menus.
 - `estcon/doors.py`, `estcon/telnet.py`: door and telnet modes.
+- `estcon/lock.py`: the game lock. `estcon/turnlog.py`: turn log and replay.
+- `estcon/sysop.py`: sysop messages. `estcon/helptext.py`: menu help and tutorial.
+- `estcon/config.py`, `estcon/ai.py`: sysop options and the computer players above classic.
+- `estcon/spelling.py`, `estcon/compat.py`: typo table and the lab-only v1.5 switch.
 
 Rules sit in `rules.py`/`maint.py`, and screens sit in `game.py`/`term.py`.
 
@@ -75,5 +142,4 @@ are still our own model, not yet fitted to the original.
 
 ## Planned later work
 
-- More drop-file types (DOOR32.SYS, CHAIN.TXT) and multi-node play.
 - Single-file builds (PyInstaller) for DOS-less sysops.
