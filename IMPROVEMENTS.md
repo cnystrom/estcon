@@ -1,8 +1,9 @@
 # Suggested improvements
 
-EC 2.0 plays like v1.5 and keeps its files compatible. Items marked **Done** are
-fixes of the original's typos and bugs that EC 2.0 has made (in every mode); the rest
-is a list for later decisions.
+EC 2.0 plays like v1.5 and keeps its files compatible. Items marked **Done** are built
+into version 2.0.0: fixes of the original's typos and bugs, and new features (some
+behind an option). The rest are ideas for later. The manual's Part 3
+(`docs/manual.md`) sums up the differences for players and sysops.
 
 1. **Seeded, logged maintenance. Done.** Every turn is seeded (from `secrets` unless `--seed` is given), the data files before the turn are copied to `EC2TURNS/<year>/`, and `EC2TURNS/MAINT.LOG` records seed, time, version and file hashes. `estcon turns` lists runs; `estcon maint --replay YEAR` reruns one and checks it. The original ignores the new files.
 2. **Clear the string tails in records.** The original leaves leftover bytes after short strings in MESSAGES and RESULTS records. EC 2.0 copies this for byte compatibility; a cleaner writer could zero them.

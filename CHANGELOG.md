@@ -1,0 +1,49 @@
+# Changelog
+
+All notable changes to Esterian Conquest 2.0. Dates are in America/Denver time.
+
+## Unreleased
+
+### Documentation
+- New manual, `docs/manual.md` and `docs/manual.html`: the player's and sysop's guide,
+  following the layout of the v1.5 guides and updated for 2.0. Covers install
+  (Windows `run.bat`; `pip install .` on Linux, BSD and macOS), local, door and telnet play, the
+  lock file, `--modern-term`, difficulty levels, help and tutorial, sysop messages,
+  the turn log and replays, every `estcon` command, and the differences from v1.5.
+- New walkthrough, `docs/walkthrough.md` and `docs/walkthrough.html`: a seeded
+  two-player sample game. Every screen is captured from the game by
+  `tools/walkthrough.py`, which can replay it.
+- New tools: `tools/capture.py` (scripted sessions), `tools/walkthrough.py`,
+  `tools/mkhtml.py` (Markdown to standalone HTML).
+- README, IMPROVEMENTS and the Windows `WINDOWS.txt` brought up to date and linked to the manual.
+
+## 2.0.0 - 2026-11-26
+
+First public release. Plays and saves like *Esterian Conquest* v1.5: same rules,
+screens and data files, so games move between v1.5 and EC 2.0 in both directions.
+
+### Fixed (compared with v1.5)
+- Typos on screens and in reports (conquored, transfered, "seek to safety of",
+  "In accordance to", "alien crafts", "1 ground battery .", "reports(s)?",
+  "5=show max produx").
+- Bombardment reports no longer say the fleet was "lost with all hands" when it
+  survived.
+- Failed blitz reports no longer say the fleet was "lost with all hands"; they report
+  that it pulled back.
+- The order screen's arrival estimate (ETA) uses the real movement rules, so it shows
+  the year the fleet really arrives.
+
+### Added
+- Seeded, logged, replayable maintenance: `EC2TURNS/`, `estcon turns`,
+  `estcon maint --replay YEAR`, `--seed`.
+- Help details on every menu command, and a seven-page tutorial for new players.
+- Messages to the sysop (`S`) and to every empire (`*`); `estcon sysop` to read and
+  reply.
+- DOOR32.SYS (with socket hand-over on Unix-like systems) and CHAIN.TXT drop files;
+  the `EC2.LCK` game lock for multi-node BBSes (one player session at a time);
+  `maint --wait`.
+- `--modern-term`: UTF-8 box drawing and telnet line editing (off by default).
+- Difficulty levels for computer-run empires: classic (v1.5, default), easy, normal,
+  hard (`new --difficulty`, `estcon config`, stored in `EC2.CFG`).
+- Built-in telnet server and local console play.
+- `pip install .` gives an `estcon` command; Windows zip with `run.bat`.

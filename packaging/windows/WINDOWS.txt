@@ -23,5 +23,8 @@ For a BBS door, point the BBS at a batch file that runs, for example:
 (DOOR32.SYS socket handover works only on Linux/BSD/macOS; on Windows let
 the BBS redirect the door's standard input/output.)
 
-README.md has the full instructions, IMPROVEMENTS.md what is new in 2.0,
-LICENSE the licence (public domain, Unlicense).
+The manual is docs\manual.html (open it in a browser): rules, sysop guide and
+every command. docs\walkthrough.html is a sample game with real screens.
+CHANGELOG.md lists what is new in 2.0, LICENSE is the licence (public domain,
+Unlicense).
+Downloads and updates: https://github.com/cnystrom/estcon/releases

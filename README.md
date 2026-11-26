@@ -3,6 +3,20 @@
 A clean-room re-creation, in Python, of the BBS door game *Esterian Conquest* v1.5.
 Author: Chris Nystrom. License: public domain (Unlicense). See `LICENSE`.
 
+Current version: **2.0.0**. Downloads (source `.tar.gz` and Windows `.zip`):
+<https://github.com/cnystrom/estcon/releases>
+
+## Documentation
+
+- [Manual](docs/manual.md) ([HTML](docs/manual.html)): the player's guide, the sysop's
+  guide (install, running a game, door and telnet play, every command), and what is
+  different from v1.5.
+- [How to play: a sample game](docs/walkthrough.md) ([HTML](docs/walkthrough.html)):
+  a seeded two-player game from the first login to a first battle, with real screens.
+- [CHANGELOG.md](CHANGELOG.md): what changed in each release.
+- [IMPROVEMENTS.md](IMPROVEMENTS.md): changes from v1.5, done and proposed.
+- [FORMATS.md](FORMATS.md): the data file formats and how they were learned.
+
 ## Credits
 
 EC 2.0 is inspired by *Esterian Conquest*, the DOS BBS door game by Bentley C. Griffith
@@ -36,8 +50,9 @@ intended differences. The same holds for the original's bugs that EC 2.0 fixes
 (bombardment and failed-blitz reports, the order screen's ETA): see IMPROVEMENTS.md,
 items marked Done. The data files stay compatible with v1.5.
 
-The rankings file's title line reads "EC 2.0: Player Rankings" on purpose. It is the one
-deliberate difference from the original's output, and the compatibility checks allow for it.
+The rankings file's title line reads "EC 2.0: Player Rankings" on purpose; the
+compatibility checks allow for it. The full list of differences from v1.5 (fixes, new
+features, and v1.5 features not carried over) is in Part 3 of the [manual](docs/manual.md).
 
 ## Requirements
 
@@ -58,7 +73,8 @@ Or install it as a command with `pip install .` (then use `estcon ...` in place 
 `python -m estcon ...`).
 
 On Windows, unzip `estcon-2.0.0-windows.zip`, install Python 3.11 or newer from
-python.org (tick "Add python.exe to PATH"), and run `run.bat` (see `WINDOWS.txt`; both are in `packaging/windows/`).
+python.org (tick "Add python.exe to PATH"), and run `run.bat` (see `WINDOWS.txt`; in the
+source tree both are in `packaging/windows/`).
 
 ## Use
 
@@ -94,9 +110,9 @@ a disputed result.
 
 On any menu, `H` shows the menu as before and then asks "Details on which command?".
 Type a command letter for a paragraph on what it does, `?` for the tutorial, or Enter
-to go back. New players also get `T>utorial for new players` on the first menu, a
-seven-page walk through the first years: the map, taxes, building, fleets and
-colonizing, scouting, and fighting.
+to go back. New players also get `T>utorial for new players` on the first menu: seven short pages
+on the goal, points and taxes, building, fleets and orders, the map, war, and what to
+do each turn.
 
 ### Messages to the sysop and to every empire
 
@@ -143,6 +159,13 @@ The setting is kept in `EC2.CFG`. Without that file the game is classic.
 python -m unittest discover -s tests
 ```
 
+## Rebuilding the docs
+
+```
+python3 tools/walkthrough.py                                  # replays the sample game
+python3 tools/mkhtml.py docs/manual.md docs/walkthrough.md    # needs: pip install markdown
+```
+
 ## Layout
 
 - `estcon/real48.py`: Turbo Pascal 6-byte reals.
@@ -158,6 +181,10 @@ python -m unittest discover -s tests
 - `estcon/config.py`, `estcon/ai.py`: sysop options and the computer players above classic.
 - `estcon/spelling.py`, `estcon/compat.py`: typo table and the lab-only v1.5 switch.
 - `packaging/windows/`: `run.bat` and `WINDOWS.txt` for the Windows zip.
+- `docs/`: the manual, the walkthrough, screenshots (`shots/`), the experiment logs and lab scripts.
+- `tools/`: `walkthrough.py` (plays the sample game and writes `docs/walkthrough.md`),
+  `capture.py` (scripted sessions), `mkhtml.py` (Markdown to HTML; needs `pip install markdown`),
+  `shots.py`/`ansishot.py` (screenshots).
 
 Rules sit in `rules.py`/`maint.py`, and screens sit in `game.py`/`term.py`.
 
