@@ -30,7 +30,7 @@ MISSION_NAMES = {
 ROE_RATIO = {0: None, 1: 0.0, 2: 4.0, 3: 3.0, 4: 2.0, 5: 1.5, 6: 1.0,
              7: 1 / 1.5, 8: 0.5, 9: 1 / 3, 10: -1.0}
 
-STARDATES = 100            # [OURS] in-year ticks; reports show "NN/YEAR"
+STARDATES = 52             # [OBS m1-m4] in-year ticks; reports show "NN/YEAR"
 MAX_FLEET_SHIPS = 3000     # [DOC]
 CONQUEST_DELAY = 2         # [DOC] conquered planets produce nothing for 2 turns
 

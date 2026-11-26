@@ -334,7 +334,9 @@ class Game:
             buf[1:1 + len(b)] = b
             r = Result()
             r.raw[1:74] = buf
-            r.kind, r.year = kind, self.year
+            # [OBS c-series] byte 0 is the report's line count (header and
+            # "<end of transmission>" included), on every line of it
+            r.kind, r.year = len(lines), self.year
             r.flag = pl.res_last     # [OBS e31] back link to the previous report
             self.results.append(r)
         if pl.res_last:
@@ -390,6 +392,24 @@ class Game:
             out.append(self.messages[i - 1:i - 1 + max(1, head.lines)])
             i = head.next
         return out
+
+    def delete_report(self, emp: int, head_index: int):
+        """Unlink one report (by the 1-based record of its first line) from
+        the empire's chain. [OURS] the file effect of the original's
+        "Delete this report" has not been observed yet."""
+        pl = self.player(emp)
+        prev, i = 0, pl.res_first
+        while i and i != head_index:
+            prev, i = i, self.results[i - 1].next
+        if not i:
+            return
+        nxt = self.results[i - 1].next
+        if prev:
+            self.results[prev - 1].next = nxt
+        else:
+            pl.res_first = nxt
+        if pl.res_last == i:
+            pl.res_last = prev
 
     def clear_mail(self, emp: int):
         pl = self.player(emp)

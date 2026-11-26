@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import datetime
+import math
 import os
 import random
 import textwrap
 
+from . import real48
 from . import rules as R
 from .formats import (DD, CA, BB, SC, TT, ET, SB, ARMY, GB, UNIT_COST,
                       SHIP_SPEED, Fleet, Planet)
@@ -22,6 +24,11 @@ K_MOVE, K_COLONY, K_VIEW, K_COMBAT, K_SCOUT, K_PLANET, K_EMPIRE = 4, 5, 6, 8, 9,
 CONQ = 94
 
 
+def pround(x: float) -> int:
+    """Turbo Pascal Round: halves go away from zero [OBS oF1: 94.5 -> 95]."""
+    return int(math.floor(abs(x) + 0.5)) * (1 if x >= 0 else -1)
+
+
 def wrap(text: str) -> list[str]:
     """[OBS e11/e25b/e31] report lines keep their trailing space; a word is
     added while the line plus the word stays within 71 characters."""
@@ -31,7 +38,8 @@ def wrap(text: str) -> list[str]:
             out.append(cur)
             cur = ""
         cur += w + " "
-    out.append(cur.rstrip())
+    # [OBS c-series] a text that ends in a space keeps it on its last line
+    out.append(cur if text.endswith(" ") else cur.rstrip())
     return out
 
 
@@ -40,19 +48,27 @@ MOVE_TEXT = ("Move mission report: We have arrived at our destination and are "
 
 
 class Turn:
+    # lab replays pin random draws by name (see docs/lab/combat_replay.py)
+    pins: dict = {}
+
+    def pick(self, key, draw):
+        return self.pins[key] if key in self.pins else draw()
+
     def __init__(self, g: Game, rng: random.Random):
         self.g = g
         self.rng = rng
         self.stardate = 0
         self.done = set()          # fleets whose mission completed this year
         self.new_colonies = set()
+        self.conquered = set()
+        self.identified = set()    # (empire, fleet owner, fleet number) seen this year
 
     # ------------------------------------------------------------ reports
     def report(self, emp: int, kind: int, where: str, body: str, who: str = ""):
         g = self.g
         if not emp or emp > len(g.players):
             return
-        head = f"{who or 'Report'}, {where}"
+        head = f"{who or 'Report'}, {where}" if where else who
         sd = f"Stardate: {self.stardate}/{g.year}"
         head = head[: 71 - len(sd)].ljust(72 - len(sd)) + sd
         g.add_result(emp, kind, [head] + wrap(body) + ["<end of transmission>"])
@@ -60,9 +76,13 @@ class Turn:
     def fleet_who(self, f: Fleet) -> str:
         return f"From your {ordinal(f.number)} Fleet"
 
-    def where(self, x: int, y: int) -> str:
-        p = self.g.planet_at(x, y)
-        return f"located in {'System' if p else 'Sector'}({x},{y})"
+    def where(self, x: int, y: int, depth: float = 1.0) -> str:
+        # [OBS m4, m5] "System" only while the fleet is inside the solar
+        # system (depth > 0); a fleet out in deep space in that sector is
+        # "located in Sector(x,y)"
+        # [OBS cA, cC] it is the depth alone: fleets placed at depth 1.0 in
+        # a sector without a world were reported "in System(9,13)"
+        return f"located in {'System' if depth > 0 else 'Sector'}({x},{y})"
 
     # ------------------------------------------------------------ helpers
     def has_base(self, p: Planet) -> bool:
@@ -101,43 +121,114 @@ class Turn:
     def target_planet(self, f: Fleet):
         return self.g.planet_at(f.tx, f.ty)
 
+    # Missions whose destination is inside the target's solar system.
+    # [OBS m4] colonize, view and "move into the system" enter the system;
+    # the rest of this set is [OURS] by analogy.
+    ENTERING = {R.VIEW, R.COLONIZE, R.GUARD_WORLD, R.BOMBARD, R.INVADE, R.BLITZ,
+                R.SCOUT_SYSTEM, R.SALVAGE, R.SEEK_HOME}
+
+    def enters(self, f: Fleet) -> bool:
+        # [OBS m4, m5, cD-cG] byte 34 decides: a fleet whose byte 34 is 0
+        # stops in deep space in the target sector whatever its mission
+        # (a bombard order with byte 34 = 0 waited there all year)
+        if f.mission == R.SEEK_HOME:
+            return self.g.planet_at(f.tx, f.ty) is not None
+        return bool(f.flag34) and self.g.planet_at(f.tx, f.ty) is not None
+
     def move_tick(self, f: Fleet) -> bool:
-        """Advance one stardate. Returns True on arrival this tick."""
-        if f.mission in (R.NONE, R.GUARD_WORLD, R.GUARD_SB) and \
-                (f.x, f.y) == (f.tx, f.ty):
+        """Advance one stardate (1/52 year). Returns True on arrival.
+
+        [OBS m1-m4, e11, e25, e31] Each stardate a fleet gets speed/52 of
+        movement. Field 25 is how deep the fleet is inside a solar system
+        (1.0 = in orbit, 0.0 = deep space). Leaving a system uses up that
+        depth first; what is left of the stardate moves the fleet in a
+        straight line toward the centre of the target sector. A plain move
+        ends as soon as the fleet crosses into the target sector. A fleet
+        bound into a system goes to the centre and then fills its depth
+        back up to 1.0. Every intermediate result is rounded to Real48."""
+        if f.mission == R.NONE or (f.mission in (R.GUARD_WORLD, R.GUARD_SB) and
+                                   (f.x, f.y) == (f.tx, f.ty) and f.tick >= 1.0):
             return False
         if f.mission == R.SEEK_HOME:
-            home = self.nearest_owned(f)
-            if home is None:
-                return False
-            f.tx, f.ty = home.x, home.y
+            tp = self.g.planet_at(f.tx, f.ty)
+            if tp is None or tp.owner != f.owner:
+                home = self.nearest_owned(f)
+                if home is None:
+                    return False
+                f.tx, f.ty = home.x, home.y
         if f.mission == R.JOIN:
             host = self.g.fleet_by_number(f.owner, f.raw[35])
             if host is None:
                 f.mission = R.NONE
                 return False
             f.tx, f.ty = host.x, host.y
-        px = f.x - 1 + f.fx
-        py = f.y - 1 + f.fy
-        gx, gy = f.tx - 0.5, f.ty - 0.5
-        d = R.distance(px, py, gx, gy)
-        sp = f.speed or f.max_speed
-        step = sp / R.STARDATES
-        if d <= 1e-9:
-            return (f.x, f.y) == (f.tx, f.ty) and f.index not in self.done
-        if d <= step:
-            px, py = gx, gy
-        else:
-            px += (gx - px) * step / d
-            py += (gy - py) * step / d
-        nx, ny = int(px) + 1, int(py) + 1
-        f.x, f.y = max(1, min(self.g.size, nx)), max(1, min(self.g.size, ny))
-        f.fx, f.fy = px - (f.x - 1), py - (f.y - 1)
-        return d <= step
+        sp = f.speed
+        if sp <= 0:
+            return False
+        rnd = real48.rnd
+        enter = self.enters(f)
+        # [OBS cD-cG] a world mission with byte 34 = 0 still flies to the
+        # centre of the target sector, then waits there in deep space
+        centre_only = not enter and f.mission in self.ENTERING
+        to_centre = enter or centre_only
+        b = rnd(sp / 52.0)
+        at_sector = (f.x, f.y) == (f.tx, f.ty)
+        centre = f.fx == 0.5 and f.fy == 0.5
+        # 1) leave the solar system (unless it is the one we are bound into)
+        if f.tick > 0 and not (enter and at_sector and centre):
+            if centre_only and at_sector and centre:
+                return False
+            d = rnd(f.tick - b)
+            if d > 0:
+                f.tick = d
+                return False
+            b = rnd(-d)
+            f.tick = 0.0
+            if not to_centre and at_sector:
+                return True
+        # 2) deep-space travel
+        if centre_only and at_sector and centre:
+            return False
+        if not (enter and at_sector and centre):
+            cx, cy = f.tx + 0.5, f.ty + 0.5
+            px, py = rnd(f.x + f.fx), rnd(f.y + f.fy)
+            dx, dy = rnd(cx - px), rnd(cy - py)
+            dist = rnd(math.sqrt(rnd(rnd(dx * dx) + rnd(dy * dy))))
+            if to_centre and dist <= b:
+                px, py = cx, cy
+                b = rnd(b - dist)
+            else:
+                if dist > 0:
+                    px = rnd(px + rnd(rnd(b * dx) / dist))
+                    py = rnd(py + rnd(rnd(b * dy) / dist))
+                b = 0.0
+            nx, ny = math.floor(px), math.floor(py)
+            f.x, f.y = max(1, min(self.g.size, nx)), max(1, min(self.g.size, ny))
+            f.fx, f.fy = rnd(px - f.x), rnd(py - f.y)
+            if centre_only:
+                return False
+            if not enter:
+                return (f.x, f.y) == (f.tx, f.ty)
+            if b <= 0 and not (px == cx and py == cy):
+                return False
+        # 3) go into the system
+        if f.mission == R.BOMBARD and rnd(f.tick + b) >= 1.0:
+            return True           # [OBS oD1] the depth keeps its last value
+        f.tick = rnd(f.tick + b)
+        if f.mission == R.COLONIZE:
+            # [OBS e25] colonizing counts as arrived with the depth a hair
+            # under 1.0 (and keeps that value)
+            return f.tick >= 1.0 - 1e-9
+        if f.tick >= 1.0:
+            f.tick = 1.0          # [OBS m4] clamped to exactly 1.0
+            return True
+        return False
 
-    def nearest_owned(self, f: Fleet):
+    def nearest_owned(self, f: Fleet, away: bool = False):
         best = None
         for p in self.g.owned(f.owner):
+            if away and ((p.x, p.y) == (f.x, f.y) or p.status == 0):
+                continue      # [OBS oF1] fleeing, it skips the world it is at
             d = R.distance(f.x, f.y, p.x, p.y)
             if best is None or d < best[0]:
                 best = (d, p)
@@ -147,12 +238,8 @@ class Turn:
     def arrive(self, f: Fleet):
         g, m = self.g, f.mission
         self.done.add(f.index)
-        # [OBS e11/e25b] byte 34 is 1 while a fleet sits inside a solar
-        # system (in orbit) and 0 out in deep space
-        f.flag34 = 1 if (m in (R.COLONIZE, R.GUARD_WORLD, R.SALVAGE) and
-                         g.planet_at(f.x, f.y)) else 0
         p = self.target_planet(f)
-        where = self.where(f.x, f.y)
+        where = self.where(f.x, f.y, f.tick)
         who = self.fleet_who(f)
         if m in (R.MOVE, R.SEEK_HOME, R.PATROL, R.RENDEZVOUS):
             if m == R.RENDEZVOUS:
@@ -161,6 +248,10 @@ class Turn:
                     return
             self.report(f.owner, K_MOVE, where,
                         MOVE_TEXT, who)
+            if p is not None and f.tick >= 1.0:
+                # [OBS m4, m5] arriving inside a solar system records what a
+                # long range view would: name, owner, potential, year
+                view_intel(g, g.intel_for(f.owner, g.planet_no(p)), p)
             if m != R.PATROL:
                 f.mission = R.NONE
             f.speed = 0
@@ -203,15 +294,14 @@ class Turn:
                         f"world found within. The world {own} but has a potential "
                         f"of {p.potential} points. Until ordered otherwise, we will "
                         f"be moving out of the solar system.", who)
-            # [OBS e11] a second, movement report follows when the fleet
-            # reaches deep space in the same sector
-            sd = self.stardate
-            self.stardate = min(R.STARDATES, sd + 9)
-            self.report(f.owner, K_MOVE, f"located in Sector({f.x},{f.y})",
-                        MOVE_TEXT, who)
-            self.stardate = sd
+            # [OBS e11, m4] the fleet then backs out of the system: its order
+            # becomes a move to deep space in the same sector at full speed,
+            # and a move report follows when it gets there
+            f.mission, f.speed, f.flag34 = R.MOVE, f.max_speed, 0
+            f.tx, f.ty = f.x, f.y
+            self.done.discard(f.index)
+            return
         f.mission, f.speed = R.NONE, 0
-        f.tick = 0.0
 
     def colonize(self, f, p, who, where):
         g = self.g
@@ -326,39 +416,257 @@ class Turn:
                 targets.remove(u)
         return losses
 
+    # ------------------------------------------------------------ fleet combat
+    # [OBS c-, o-series] how ships are named in reports
+    SHIP_NAMES = ((BB, "battleship"), (CA, "cruiser"), (DD, "destroyer"),
+                  (SC, "scout"), (TT, "troop transport ship"), (ET, "ETAC ship"))
+    SIZE_WORD = {DD: "small", SC: "small", CA: "medium", TT: "medium", ET: "large",
+                 BB: "large"}     # [OBS] DD small; CA, TT medium; BB, ET large; SC [OURS]
+    # [OBS 16 runs of cA/cC] first contact after 1-47 stardates, none in 5 of
+    # 16 years: about 1/40 per stardate for the pair, i.e. 1/80 for each
+    # fleet's own look [fit]
+    P_CONTACT = 1 / 80
+    HIT = 0.7                                         # [OURS fit]
+    COMBAT_HULL = {DD: 1, CA: 2, BB: 6, SC: 1, TT: 1, ET: 1}   # [OURS fit; BB guessed]
+    # [OBS oD-oF] reports from a fleet on these missions start with a prefix
+    PREFIX = {R.GUARD_WORLD: "Guard/Blockade World", R.BOMBARD: "Bombardment",
+              R.INVADE: "Invasion", R.BLITZ: "Blitz", R.SEEK_HOME: "Seek-Home"}
+    VERB = {R.BOMBARD: "bombard", R.INVADE: "invade", R.BLITZ: "blitz"}
+
+    @staticmethod
+    def _join(parts):
+        return parts[0] if len(parts) == 1 else ", ".join(parts[:-1]) + " and " + parts[-1]
+
+    def ship_list(self, ships: dict, armies: int = 0, tt_word: str | None = None) -> str:
+        """"6 battleships and 15 troop transport ships carrying 15 armies"."""
+        parts = []
+        for u, name in self.SHIP_NAMES:
+            n = ships.get(u, 0)
+            if not n:
+                continue
+            if u == TT and tt_word:
+                name = tt_word
+            if " " in name and name.endswith(" ship") and n != 1:
+                text = f"{n} {name}s"
+            else:
+                text = f"{n} {name}{'s' if n != 1 else ''}"
+            if u == TT and armies:
+                text += f" carrying {armies} arm{'ies' if armies != 1 else 'y'}"
+            parts.append(text)
+        return self._join(parts) if parts else "no ships"
+
+    def size_list(self, ships: dict) -> str:
+        sizes = {}
+        for u, n in ships.items():
+            if n and u in self.SIZE_WORD:
+                sizes[self.SIZE_WORD[u]] = sizes.get(self.SIZE_WORD[u], 0) + n
+        return self._join([f"{sizes[w]} {w}" for w in ("large", "medium", "small") if w in sizes])   # [OBS oE1] largest first
+
+    def empire_label(self, e: int) -> str:
+        return f'"{self.g.player(e).name}", (Empire #{e})'
+
+    @staticmethod
+    def place(f: Fleet) -> str:
+        return f"{'System' if f.tick > 0 else 'Sector'}({f.x},{f.y})"
+
+    def prefix(self, f: Fleet) -> str:
+        p = self.PREFIX.get(f.mission)
+        return f"{p} mission report: " if p else ""
+
+    def fleet_report(self, f: Fleet, body: str):
+        self.report(f.owner, 0, self.where(f.x, f.y, f.tick), self.prefix(f) + body,
+                    self.fleet_who(f))
+
+    def threat(self, a: Fleet, b: Fleet):
+        """The world of a's empire that b is on its way to attack, if any."""
+        if b.mission in self.VERB:
+            p = self.g.planet_at(b.tx, b.ty)
+            if p is not None and p.owner == a.owner and (b.tx, b.ty) == (a.x, a.y):
+                return p
+        return None
+
     def battle(self, a: Fleet, b: Fleet):
-        """Fleet battle in one sector [OURS rounds; DOC ROE]."""
-        where = self.where(a.x, a.y)
+        """a has found b in its sector.
+
+        [OBS cA, cC, oD-oF] The finder gets a sensor-contact report and an
+        identification report, then both sides get the outcome: a survivor
+        a combat report from the fleet, a fleet that was wiped out a "lost
+        all contact" report from the Fleet Command Center. At ROE 10 the
+        fight went on until one side was gone. A fleet without guns
+        scatters, loses a ship or two and runs for home at ROE 0. A fleet
+        whose ROE forbids the fight either does not close in ("unable to
+        intercept") or closes and then flees without loss. [OURS] which of
+        those happens, and the attrition in fight(), are random."""
+        g = self.g
+        loc = self.place(a)
+        moving = f"a translight speed of {b.speed}" if b.speed and b.mission != R.NONE \
+            else "sublight speed"
+        # [OBS oF1] no contact/identification reports about a fleet
+        # without guns (it scatters at once)
+        # [OBS oG1-t1-a] nor about a fleet the finder's empire has already
+        # identified this year (another of its fleets met it before)
+        key = (a.owner, b.owner, b.number)
+        quiet = R.fleet_strength(b.ships()) == 0 or key in self.identified
+        self.identified.add(key)
+        if not quiet:
+            self.fleet_report(a, f"Sensor contact shows an alien fleet in {loc} traveling at "
+                                 f"{moving}. Closing to check it out...")
+        ident = (f"We have located and identified the alien fleet in {loc}. It is the "
+                 f"{ordinal(b.number)} Fleet of {self.empire_label(b.owner)}. Their "
+                 f"fleet contains {self.size_list(b.ships())} vessel(s) of unknown type.")
+        world = self.threat(a, b)
         sa, sb = a.ships(), b.ships()
-        sa_before, sb_before = dict(sa), dict(sb)
-        for rnd in range(6):
-            la = self.volley(sb, sa) if R.fleet_strength(sb) else {}
-            lb = self.volley(sa, sb) if R.fleet_strength(sa) else {}
-            for u, n in la.items():
-                sa[u] = max(0, sa[u] - n)
-            for u, n in lb.items():
-                sb[u] = max(0, sb[u] - n)
-            stra, strb = R.fleet_strength(sa), R.fleet_strength(sb)
-            if not sum(sa.values()) or not sum(sb.values()):
-                break
-            # a side that would no longer engage tries to break off
-            if not R.will_engage(max(a.roe, 1), stra, strb, strb == 0) or \
-                    not R.will_engage(max(b.roe, 1), strb, stra, stra == 0):
-                break
+        willing = R.will_engage(a.roe, R.fleet_strength(sa), R.fleet_strength(sb),
+                                R.fleet_strength(sb) == 0)
+        flee_at_once = False
+        if world is not None:
+            ident += (f' The alien fleet seems to be preparing to {self.VERB[b.mission]} '
+                      f'our planet "{world.name}".')
+            choice = "fight" if willing else self.pick(
+                "guard", lambda: self.rng.choice(("unable", "flee", "fight")))
+            if choice == "unable":
+                self.fleet_report(a, ident + " However, we are unable to intercept alien fleet. ")
+                return
+            flee_at_once = choice == "flee"
+            self.fleet_report(a, ident + " Accelerating to intercept alien fleet...")
+        elif not quiet:
+            self.fleet_report(a, ident + " Accelerating to engage the enemy...")
+        sa0, sb0 = dict(sa), dict(sb)
+        arm_a, arm_b = a.tt_loaded, b.tt_loaded
+        if flee_at_once:
+            fled_a, fled_b = True, False
+        else:
+            fled_a, fled_b = self.fight(a, b, sa, sb) or (False, False)
+        # [OBS oF1, oG1] a fleet left without guns but with ships scatters;
+        # when both lost their last guns only the found fleet scattered
+        # (oG1-t2-a, one sample)
+        scatter_b = R.fleet_strength(sb) == 0 and sum(sb.values()) > 0
+        scatter_a = R.fleet_strength(sa) == 0 and sum(sa.values()) > 0 and not scatter_b
         self.apply_losses(a, sa)
         self.apply_losses(b, sb)
-        for f, mine, theirs, mb, tb in ((a, sa, sb, sa_before, sb_before),
-                                         (b, sb, sa, sb_before, sa_before)):
-            other = b if f is a else a
-            lost = sum(mb.values()) - sum(mine.values())
-            killed = sum(tb.values()) - sum(theirs.values())
-            self.report(f.owner, K_COMBAT, where,
-                        f"Combat report: we fought a fleet of empire #{other.owner}. "
-                        f"We lost {lost} of {sum(mb.values())} ships and destroyed "
-                        f"{killed} of their {sum(tb.values())}.", self.fleet_who(f))
+        for f, other, mine0, theirs0, mine, theirs, att, fled, ofled, scat, oscat, arm in (
+                (a, b, sa0, sb0, sa, sb, True, fled_a, fled_b, scatter_a, scatter_b, arm_a),
+                (b, a, sb0, sa0, sb, sa, False, fled_b, fled_a, scatter_b, scatter_a, arm_b)):
+            lost = {u: mine0[u] - mine.get(u, 0) for u in mine0}
+            killed = {u: theirs0[u] - theirs.get(u, 0) for u in theirs0}
+            nk, nl = sum(killed.values()), sum(lost.values())
+            o = f"the {ordinal(other.number)} Fleet of {self.empire_label(other.owner)}"
+            if not f.total_ships():
+                how = "intercepted" if att else "was attacked by"
+                if not other.total_ships():
+                    # [OBS cA r4, r6] both fleets gone
+                    tail_txt = ("After reviewing the debris, we have concluded that both "
+                                "sides destroyed each other.")
+                else:
+                    tail_txt = "The flight recorder " + (
+                        f"recorded alien ship casualties of {self.ship_list(killed)}. " if nk
+                        else "had no record of alien ships destroyed. ")
+                self.report(f.owner, 0, "",
+                            f"We lost all contact with the {ordinal(f.number)} Fleet shortly "
+                            f"after it {how} {o} in {loc}. Records show the "
+                            f"{ordinal(f.number)} Fleet was composed of {self.ship_list(mine0)}. "
+                            f"According to a burnt flight recorder we recovered, the alien "
+                            f"force initially contained {self.ship_list(theirs0)}. {tail_txt}",
+                            "From your Fleet Command Center:")
+                continue
+            first = (f"We successfully intercepted {o}. We had {self.ship_list(mine0, arm)}."
+                     if att else
+                     f"We were attacked by {o} in {loc}. Our force contained "
+                     f"{self.ship_list(mine0, arm)}.")
+            if not sum(theirs.values()):
+                end = "The aliens were completely destroyed."
+            elif scat:
+                end = ("To avoid the total destruction of our fleet, we were forced to "
+                       "scatter. " + ("No alien ships were destroyed." if not nk else
+                                      f"However, we were able to destroy "
+                                      f"{self.ship_list(killed)}."))   # [OBS oG1-t2-a]
+            elif oscat:
+                end = (f"Though part of the alien fleet scattered, we were still able to "
+                       f"destroy {self.ship_list(killed)}." if nk else
+                       "Though we were unable to inflict losses, we did force the alien "
+                       "fleet to scatter.")
+            elif fled:
+                end = ("After reviewing our ROE and the combat situation, we fled and were "
+                       "unable to inflict any alien losses." if not nk else
+                       f"After reviewing our ROE and the combat situation, we fled after "
+                       f"destroying {self.ship_list(killed)}.")                     # [OURS] 2nd
+            else:
+                end = ("The aliens fled before us. No alien ships were destroyed." if not nk
+                       else f"The aliens fled before us. We destroyed "
+                            f"{self.ship_list(killed)}.")                           # [OURS] 2nd
+            tail = f"We lost {self.ship_list(lost)}." if nl else "Luckily, we suffered no losses."
+            body = f"{first} Alien force contained {self.ship_list(theirs0)}. {end} {tail} "
+            if scat and f.mission != R.SEEK_HOME:
+                home = self.nearest_owned(f, away=True)
+                if home is not None:
+                    body += (f"After reassembling our fleet, we've decided to seek the safety "
+                             f"of a friendly controlled solar system at maximum speed. Until "
+                             f"ordered otherwise, we are going to avoid contact with alien "
+                             f"crafts. Our new destination is planet \"{home.name}\", located "
+                             f"in System({home.x},{home.y}). ")
+                self.fleet_report(f, body)
+                if home is None:
+                    # [OBS oG1-t2-a] no world left to run to: a guard fleet
+                    # gives up its mission and holds at ROE 0
+                    if f.mission == R.GUARD_WORLD:
+                        self.fleet_report(f, f"Since we have lost all of our warships in "
+                                             f"combat, we must abort our mission of "
+                                             f"guarding/blockading the world in "
+                                             f"Sector({f.x},{f.y}). We are holding position "
+                                             f"and awaiting new orders.")
+                        f.mission, f.speed = R.NONE, 0
+                    f.roe = 0
+                if home is not None:
+                    f.mission, f.tx, f.ty = R.SEEK_HOME, home.x, home.y
+                    f.speed, f.roe = f.max_speed, 0
+                    self.done.discard(f.index)
+                    # [OBS oF1] it sets off within the same stardate
+                    if self.move_tick(f):
+                        self.arrive(f)
+                continue
+            self.fleet_report(f, body)
         for f in (a, b):
             if not f.total_ships():
-                self.g.delete_fleet(f)
+                g.delete_fleet(f)
+
+    def fight(self, a: Fleet, b: Fleet, sa: dict, sb: dict):
+        """Attrition until one side is gone or breaks off; edits sa, sb and
+        returns (a fled, b fled). [OURS] calibrated on the c-series."""
+        fa, fb = R.fleet_strength(sa), R.fleet_strength(sb)
+        if fa == 0 or fb == 0:
+            # [OBS oF1] a fleet without guns scatters: 0-2 ships are caught
+            side = sa if fa == 0 else sb
+            for _ in range(self.rng.choice((0, 1, 1, 2))):
+                pool = [u for u, n in side.items() for _ in range(n)]
+                if len(pool) > 1:
+                    side[self.rng.choice(pool)] -= 1
+            return False, False
+        # [OURS fit] simultaneous volleys: each point of firepower hits with
+        # probability HIT on a random enemy ship; a ship dies when its hits
+        # reach COMBAT_HULL. Fitted to 16 runs: equal DD fleets lose about 7
+        # of 10 for the winner and sometimes both die (2 of 7), and 3 CA
+        # beat 9 DD only 1 time in 5.
+        while R.fleet_strength(sa) and R.fleet_strength(sb):   # [OBS oG1] then the rest scatter
+            ha = sum(1 for _ in range(int(R.fleet_strength(sa))) if self.rng.random() < self.HIT)
+            hb = sum(1 for _ in range(int(R.fleet_strength(sb))) if self.rng.random() < self.HIT)
+            for side, hits in ((sb, ha), (sa, hb)):
+                ships = [[u, 0] for u, n in side.items() for _ in range(n)]
+                for _ in range(hits):
+                    self.rng.choice(ships)[1] += 1
+                alive = {}
+                for u, d in ships:
+                    if d < self.COMBAT_HULL.get(u, 1):
+                        alive[u] = alive.get(u, 0) + 1
+                for u in side:
+                    side[u] = alive.get(u, 0)
+            if not sum(sa.values()) or not sum(sb.values()):
+                break
+            fa, fb = R.fleet_strength(sa), R.fleet_strength(sb)
+            if not R.will_engage(a.roe, fa, fb, fb == 0):
+                return True, False
+            if not R.will_engage(max(b.roe, 1), fb, fa, fa == 0):
+                return False, True
+        return False, False
 
     def apply_losses(self, f: Fleet, left: dict):
         loaded_frac = f.tt_loaded / max(1, f.tt + f.tt_loaded)
@@ -372,129 +680,204 @@ class Turn:
             f.speed = min(f.speed, f.max_speed)
 
     def encounters(self):
+        """Every stardate each fleet may pick up an enemy fleet in its sector.
+        [OBS cA, cC, cI] only between declared enemies, at random times;
+        [OBS cA r3, cH] sometimes not at all in a year."""
         fl = self.fleets()
-        bysec = {}
-        for f in fl:
-            bysec.setdefault((f.x, f.y), []).append(f)
-        for (x, y), here in bysec.items():
-            if len({f.owner for f in here}) < 2:
-                continue
-            p = self.g.planet_at(x, y)
-            for a in here:
-                for b in here:
-                    if a.owner >= b.owner or not a.total_ships() or not b.total_ships():
-                        continue
-                    hostile = self.hostile(a.owner, b.owner) or self.hostile(b.owner, a.owner)
-                    # [DOC] fleets attack intruders in their own systems and
-                    # blockade runners
-                    if p is not None and p.owner in (a.owner, b.owner):
-                        hostile = True
-                    if not hostile:
-                        continue
-                    stra, strb = R.fleet_strength(a.ships()), R.fleet_strength(b.ships())
-                    # scouts are hard to notice [DOC]
-                    if a.total_ships() == a.sc and self.rng.random() < 0.8:
-                        continue
-                    if b.total_ships() == b.sc and self.rng.random() < 0.8:
-                        continue
-                    ea = R.will_engage(a.roe, stra, strb, strb == 0)
-                    eb = R.will_engage(b.roe, strb, stra, stra == 0)
-                    if ea or eb:
-                        self.battle(a, b)
+        for a in fl:
+            for b in fl:
+                if not a.total_ships() or not b.total_ships() or a.owner == b.owner \
+                        or (a.x, a.y) != (b.x, b.y) or not self.hostile(a.owner, b.owner):
+                    continue
+                # [OBS cD-cG, cB] a fleet out in deep space and one inside
+                # the solar system of the same sector never met all year
+                if (a.tick > 0) != (b.tick > 0):
+                    continue
+                if self.rng.random() >= self.P_CONTACT:
+                    continue
+                stra, strb = R.fleet_strength(a.ships()), R.fleet_strength(b.ships())
+                if not R.will_engage(a.roe, stra, strb, strb == 0) and self.threat(a, b) is None:
+                    continue
+                self.battle(a, b)
 
     # ------------------------------------------------------------ assault
+    @staticmethod
+    def n_of(n: int, one: str, many: str) -> str:
+        return f"{n} {one if n == 1 else many}"
+
+    def armies_word(self, n: int) -> str:
+        return self.n_of(n, "army", "armies")
+
+    def defence_text(self, bat: int, arm: int) -> str:
+        if not bat:
+            return self.armies_word(arm)          # [OBS oG1] "defended by 2 armies"
+        return (f"{self.n_of(bat, 'ground battery', 'ground batteries')} and "
+                f"{self.armies_word(arm)}")
+
     def assault(self, f: Fleet, p, who, where):
+        """Bombard, invade or blitz on arrival in the target system.
+
+        [OBS oD1, oE1, oF1] report wording and what changes in the files.
+        [OURS] the numbers: losses and damage are random, calibrated on the
+        two samples of each mission run so far."""
         g = self.g
-        if p is None or p.owner == f.owner:
-            self.report(f.owner, K_PLANET, where, "No enemy world here to attack.", who)
-            f.mission, f.speed = R.NONE, 0
+        if p is None or p.owner == f.owner or not p.owner:
+            f.mission, f.speed = R.NONE, 0      # [OURS]
             return
-        defender = p.owner
         m = f.mission
-        ships = f.ships()
-        text = []
-        # ground fire and bombardment
-        if m in (R.BOMBARD, R.INVADE):
-            for _ in range(6 if m == R.INVADE else 4):
-                pdef = self.planet_defense(p)
-                lp = self.volley(ships, pdef)
-                p.batteries = max(0, p.batteries - lp.get(GB, 0))
-                if sum(R.ATTACK.get(u, 0) * n for u, n in pdef.items()):
-                    lf = self.volley(pdef, ships)
-                    for u, n in lf.items():
-                        ships[u] = max(0, ships[u] - n)
-                if p.batteries == 0 and m == R.INVADE:
-                    break
-            fire = R.fleet_strength(ships)
-            dmg = min(p.production, fire * (0.3 if m == R.BOMBARD else 0.1) * (0.5 + self.rng.random()))
-            p.production = max(0.0, p.production - dmg)
-            kill = min(p.armies, int(fire * 0.05 * self.rng.random()))
-            p.armies -= kill
-            if m == R.BOMBARD:
-                for u in (DD, CA, BB, SC, TT, ET):
-                    p.set_stardock(u, int(p.stardock(u) * self.rng.random() * 0.5))
-                p.stored = p.stored * 0.5
-            text.append(f"We bombarded the world, destroying about {round(dmg)} "
-                        f"points of production and {kill} armies. "
-                        f"{p.batteries} ground batteries remain.")
-        if m in (R.INVADE, R.BLITZ):
-            armies = f.tt_loaded
-            if m == R.INVADE and p.batteries > 0:
-                text.append("Ground batteries are still active, so our troops "
-                            "could not land.")
-                armies = 0
-            elif m == R.BLITZ and p.batteries:
-                # transports dodge the batteries; some are shot down [OURS]
-                shot = sum(1 for _ in range(armies) if self.rng.random() <
-                           min(0.5, p.batteries * 0.02))
-                armies -= shot
-                text.append(f"{shot} transports were lost to ground fire.")
-            if armies > 0:
-                f.tt_loaded -= f.tt_loaded  # all transports unload
-                f.tt += armies
-                att, dfn = armies, p.armies
-                # defenders have a terrain edge [DOC]; blitz needs ~2:1
-                edge = 1.5 if m == R.BLITZ else 1.1
-                while att > 0 and dfn > 0:
-                    if self.rng.random() < 1.0 / (1.0 + edge):
-                        dfn -= 1
-                    else:
-                        att -= 1
-                if dfn <= 0:
-                    old = p.owner
-                    p.owner = f.owner
-                    p.armies = att
-                    p.raw[CONQ] = R.CONQUEST_DELAY
-                    if m == R.INVADE:
-                        p.production = p.production * 0.75
-                    for u in (DD, CA, BB, SC, TT, ET, SB):
-                        p.set_stardock(u, 0)
-                    for u in (DD, CA, BB, SC, TT, ET, SB, ARMY, GB):
-                        p.set_queued(u, 0)
-                    fill_intel(g, g.intel_for(f.owner, g.planet_no(p)), p, full=True)
-                    text.append(f"Our armies won! The world is ours with {att} "
-                                f"armies left.")
-                    self.report(old, K_PLANET, self.where(p.x, p.y),
-                                f"Planet {p.name} has fallen to empire #{f.owner}.",
-                                "Planetary report")
-                else:
-                    p.armies = dfn
-                    text.append(f"Our armies were defeated. The defenders have "
-                                f"{dfn} armies left.")
-        self.apply_losses(f, ships) if m == R.BOMBARD or True else None
-        self.report(f.owner, K_PLANET, where, " ".join(text) or "Attack complete.", who)
-        if defender and defender != p.owner:
-            pass
-        elif defender:
-            self.report(defender, K_PLANET, self.where(p.x, p.y),
-                        f"Our world {p.name} was attacked by empire #{f.owner}. "
-                        f"{p.armies} armies and {p.batteries} batteries remain.",
-                        "Planetary report")
-        if not f.total_ships():
-            g.delete_fleet(f)
+        old = p.owner
+        bat0, arm0 = p.batteries, p.armies
+        ships0, loaded0 = f.ships(), f.tt_loaded
+        planet_who = f'From planet "{p.name}" in System({p.x},{p.y}):'
+        fleet_txt = self.ship_list(ships0, loaded0, tt_word="troop transport")
+        if m == R.BOMBARD:
+            # [OBS oD1 x2] 1 army, 0-1% of the factories and 15% of the stored
+            # goods were destroyed; both times the fleet was reported lost with
+            # all hands, yet its record (5 CA, mission 6) stayed as it was
+            karm = min(p.armies, 1)
+            pct = self.pick("bomb_pct", lambda: self.rng.choice((0, 1)))
+            p.armies -= karm
+            p.production = p.production * (1 - pct / 100)
+            p.stored = p.stored * 0.85
+            self.assault_intel(f.owner, p, view=False)
+            fac = f"{pct}% of the factories" if pct else "none of the factories"
+            dmg = f"{self.armies_word(karm)}, {fac} and 15% of the stored goods (production points)"
+            self.report(f.owner, 0, "",
+                        f"We have lost all contact with the {ordinal(f.number)} Fleet shortly "
+                        f"after it began its bombing run against planet \"{p.name}\" in "
+                        f"System({p.x},{p.y}), currently owned by {self.empire_label(old)}. "
+                        f"According to the fleet's last report, the target world was defended "
+                        f"by {self.defence_text(bat0, arm0)}. We have confirmed that they "
+                        f"managed to destroy {dmg}. Records show that the {ordinal(f.number)} "
+                        f"Fleet was composed of {self.ship_list(ships0)}, with all hands "
+                        f"presumed lost.", "From your Fleet Command Center:")
+            self.report(old, 0, "",
+                        f"We have been bombarded by the {ordinal(f.number)} Fleet of empire "
+                        f"{self.empire_label(f.owner)}. The bombarding fleet initially contained "
+                        f"{self.ship_list(ships0)}. The attackers were totally destroyed. Our "
+                        f"defensive force consisted of {self.defence_text(bat0, arm0)}. In the "
+                        f"attack, we lost {dmg}. ", planet_who)
             return
-        if m != R.BOMBARD:
-            f.mission, f.speed = R.NONE, 0
+        # invade / blitz
+        ships = dict(ships0)
+        armies = loaded0
+        inside = 0
+        if m == R.INVADE:
+            # stage 1: the warships silence the batteries [OBS oE1: 3-4 of
+            # 6 BB lost to 4 batteries]
+            def stage1():
+                sh = dict(ships)
+                for _ in range(bat0):
+                    warships = [u for u in (DD, CA, BB) if sh.get(u)]
+                    if not warships:
+                        break
+                    if self.rng.random() < 0.85:
+                        sh[warships[0]] -= 1
+                return sh
+            ships = self.pick("inv_ships", stage1)
+            p.batteries = 0
+            # stages 2-3: softened armies meet the landing [OBS oE1: 3-5 lost]
+            lost_arm = self.pick("lost_arm", lambda: min(armies, int(arm0 * (0.3 + 0.2 * self.rng.random()))))
+        else:
+            # blitz: transports run past the batteries [OBS oF1: escorts all
+            # lost, 17-21 of 30 TT, 8-12 armies killed inside]
+            for u in (DD, CA, BB):
+                ships[u] = 0
+            tt_lost = self.pick("tt_lost", lambda: min(ships[TT], int(loaded0 * (0.55 + 0.15 * self.rng.random()))))
+            inside = self.pick("inside", lambda: min(tt_lost, int(tt_lost * (0.45 + 0.15 * self.rng.random()))))
+            ships[TT] -= tt_lost
+            armies -= inside
+            lost_arm = self.pick("lost_arm", lambda: inside + min(armies, int(arm0 * (0.3 + 0.4 * self.rng.random()))))
+        left = loaded0 - lost_arm
+        if m == R.INVADE and (not any(ships.get(u) for u in (DD, CA, BB)) and bat0) or left <= 0:
+            # [OURS] failed assault: not seen yet
+            f.tt_loaded = 0 if left <= 0 else f.tt_loaded
+            self.apply_losses(f, ships)
+            self.fleet_report(f, "We were unable to take the world.")
+            if not f.total_ships():
+                g.delete_fleet(f)
+            return
+        verb, noun = ("invaded", "invading") if m == R.INVADE else ("blitzed", "blitzing")
+        stored0 = p.stored
+        if m == R.INVADE:
+            got = self.pick("got", lambda: stored0 * 0.834)      # [OBS oE1: 29.2 from 35, twice]
+            p.production = self.pick("production", lambda: p.production * (0.2 + 0.05 * self.rng.random()))   # 23-25 of 100
+            bat_got = 0
+        else:
+            got = self.pick("got", lambda: stored0 * (1.27 + 0.09 * self.rng.random()))   # [OBS oF1: 44.6, 47 from 35]
+            p.production = self.pick("production", lambda: p.production * (0.85 + 0.1 * self.rng.random()))  # 88, 95
+            bat_got = self.pick("bat_got", lambda: self.rng.randint(1, bat0) if bat0 else 0)
+            p.batteries = bat_got
+        goods = f"{pround(got)} production point(s) worth of goods"
+        if m == R.BLITZ:
+            # [OBS oF1] sic: a space before the full stop
+            goods += f" and {self.n_of(bat_got, 'ground battery', 'ground batteries')} "
+        lost = {u: ships0[u] - ships.get(u, 0) for u in ships0}
+        lost_parts = [self.n_of(lost[u], one, one + "s") for u, one in
+                      ((BB, "battleship"), (CA, "cruiser"), (DD, "destroyer"), (SC, "scout"),
+                       (TT, "troop transport"), (ET, "ETAC ship")) if lost.get(u)]
+        if lost_arm:
+            lost_parts.append(self.armies_word(lost_arm))
+        lost_txt = self._join(lost_parts) if lost_parts else ""
+        if inside:
+            lost_txt += f", {inside} of which were killed inside their transports"
+        p.owner = f.owner
+        p.armies = left
+        p.stored = got
+        p.status = 0              # [OBS oE1, oF1] 0 after a conquest (2 otherwise)
+        self.conquered.add(g.planet_no(p))
+        for u in (DD, CA, BB, SC, TT, ET, SB):
+            p.set_stardock(u, 0)
+        for u in (DD, CA, BB, SC, TT, ET, SB, ARMY, GB):
+            p.set_queued(u, 0)
+        self.assault_intel(f.owner, p, view=True, mark=2)
+        self.assault_intel(old, p, view=True, mark=2)
+        f.tt_loaded = 0
+        self.apply_losses(f, ships)
+        f.tt, f.tt_loaded = ships.get(TT, 0), 0
+        f.mission, f.speed = R.NONE, 0
+        self.report(f.owner, 0, where,
+                    f"{self.prefix_for(m)}We have successfully {verb} and taken planet "
+                    f"\"{p.name}\" from {self.empire_label(old)}. The target world was defended "
+                    f"by {self.defence_text(bat0, arm0)}. In the attack, we managed to capture "
+                    f"{goods}. Our force initially contained {fleet_txt}. "
+                    + (f"In the raid, we lost {lost_txt}." if lost_txt else
+                       "We suffered no losses.")      # [OBS oG1-t1-a]
+                    + f" After the smoke cleared, we had {self.armies_word(left)} "
+                    f"enforcing control on the planet. We are holding our position and are "
+                    f"awaiting new orders.", who)
+        self.report(old, 0, "",
+                    f"We have been {verb} and conquored by the {ordinal(f.number)} Fleet of "
+                    f"empire {self.empire_label(f.owner)}. The {noun} fleet initially contained "
+                    f"{fleet_txt}. "
+                    + (f"Before surrendering, we managed to destroy {lost_txt}." if lost_txt
+                       else "We failed to inflict any alien casualties.")   # [OBS oG1-t1-a]
+                    + f" Our "
+                    f"defensive force consisted of {self.defence_text(bat0, arm0)}. When we "
+                    f"realized that the battle was lost, we tried to destroy anything we "
+                    f"thought the aliens could use. We estimate that the production of the "
+                    f"world is down to {pround(p.production)} point(s) out of a possible "
+                    f"{p.potential}. Unfortunately, the aliens managed to capture {goods}. ",
+                    planet_who)
+
+    def assault_intel(self, e: int, p, view: bool, mark: int | None = None):
+        """[OBS oD1, oE1, oF1] what a bombardment or conquest records about
+        the world: name, owner, potential, armies, batteries and the year
+        stamps at 22, 24 and 39; a conquest also marks byte 32 with 2 for
+        both empires, and the conqueror gets the view stamp at 33."""
+        g = self.g
+        it = g.intel_for(e, g.planet_no(p))
+        it.name, it.owner, it.potential = p.name, p.owner, p.potential
+        it.year = it.year2 = it.year3 = g.year
+        it.armies, it.batteries = p.armies, p.batteries
+        if mark is not None:
+            it.raw[32] = mark
+        if view:
+            it.raw[33:35] = g.year.to_bytes(2, "little")
+
+    def prefix_for(self, m: int) -> str:
+        p = self.PREFIX.get(m)
+        return f"{p} mission report: " if p else ""
 
     # ------------------------------------------------------------ year end
     def economy(self):
@@ -503,8 +886,11 @@ class Turn:
             if not p.owner:
                 continue
             tax = g.player(p.owner).tax
-            if p.raw[CONQ]:
-                p.raw[CONQ] -= 1
+            if p.status == 0:
+                # [OBS oE1, oF1] a world conquered this year neither grows nor
+                # earns; [OURS] it is back to normal (status 2) a year later
+                if g.planet_no(p) not in self.conquered:
+                    p.status = 2
                 continue
             if g.planet_no(p) in self.new_colonies:
                 continue
@@ -529,8 +915,15 @@ class Turn:
 
     def refresh_intel(self):
         g = self.g
+        # [OBS m4, m5] a fleet inside a foreign solar system at the end of
+        # the year keeps that world's view intel current
+        for f in self.fleets():
+            p = g.planet_at(f.x, f.y)
+            if p is not None and f.tick > 0 and not p.owner:
+                # [OBS oD1] not for a world owned by another empire
+                view_intel(g, g.intel_for(f.owner, g.planet_no(p)), p)
         for pno, p in enumerate(g.planets, 1):
-            if p.owner:
+            if p.owner and pno not in self.conquered:
                 it = g.intel_for(p.owner, pno)
                 fill_intel(g, it, p, full=True)
 
@@ -540,16 +933,10 @@ class Turn:
             pl = g.player(e)
             own = g.owned(e)
             pl.planets = len(own)
-            pl.total_prod = int(round(sum(p.production for p in own)))
-            if not own:
-                # [DOC] fleets of an empire without planets start to defect
-                for f in g.fleets_of(e):
-                    if self.rng.random() < 0.25:
-                        self.report(e, K_EMPIRE, self.where(f.x, f.y),
-                                    "With no home worlds left, the crew has "
-                                    "deserted and the fleet is lost.",
-                                    self.fleet_who(f))
-                        g.delete_fleet(f)
+            # [OBS oD1, oE1, oF1] truncated: 98.7 -> 98, 124.7 -> 124
+            pl.total_prod = int(sum(p.production for p in own))
+            # [OBS oE1, oF1] no fleet deserted in the year its empire lost
+            # its last world; later years are not observed yet
 
     def autopilot(self):
         """[DOC] autopilot mostly builds planetary defences [OURS details]."""
@@ -575,19 +962,19 @@ class Turn:
         # [OBS f3] an idle fleet at the centre of a solar system (e.g. newly
         # commissioned, byte 34 = 0) is in orbit after the turn
         idle = [f for f in self.fleets() if f.mission == R.NONE and f.speed == 0
-                and f.fx == 0.5 and f.fy == 0.5 and f.tick == 1.0 and g.planet_at(f.x, f.y)]
+                and f.fx == 0.5 and f.fy == 0.5 and f.tick == 1.0]   # [OBS cI] world or not
         for sd in range(1, R.STARDATES + 1):
             self.stardate = sd
-            for f in self.fleets():
-                if f.mission in (R.NONE, R.GUARD_WORLD, R.GUARD_SB) and \
-                        (f.x, f.y) == (f.tx, f.ty):
+            # [OBS e31] fleets arriving on the same stardate report in
+            # reverse record order (4th fleet before 1st)
+            for f in reversed(self.fleets()):
+                if f.mission == R.NONE:
                     continue
                 if f.index in self.done:
                     continue
                 if self.move_tick(f):
                     self.arrive(f)
-            if sd % 10 == 0:
-                self.encounters()
+            self.encounters()
         self.stardate = R.STARDATES
         for f in idle:
             if f.mission == R.NONE and f.fx == 0.5 and f.fy == 0.5:
@@ -640,7 +1027,9 @@ def stamp_setup(g: Game, prev: dict | None = None):
 
 
 def run(path: str, years: int = 1, seed: int | None = None, backup: bool = True,
-        write_rankings: bool = True) -> Game:
+        write_rankings: bool = True, turn_cls=None) -> Game:
+    """Run the turn program. turn_cls lets a lab replay pin the random
+    choices (contact time, attacker, losses) to what the original drew."""
     g = Game.load(path)
     if backup:
         g.backup()
@@ -649,7 +1038,7 @@ def run(path: str, years: int = 1, seed: int | None = None, backup: bool = True,
         prev = {e: (pl.planets, pl.total_prod) for e, pl in enumerate(g.players, 1)}
         rng = random.Random(seed if seed is None else seed * 7919 + g.year)
         g.relink_results()
-        Turn(g, rng).run_year()
+        (turn_cls or Turn)(g, rng).run_year()
         g.compact_fleets()
     stamp_setup(g, prev)
     g.save()

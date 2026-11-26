@@ -1,0 +1,20 @@
+# m5: f2 move (13,12) stay outside s3; f3 move into system (16,11) s6; f4 move into system (14,7) s6; f1 move (13,7) outside s3
+base=e03c-joined-exited
+keys=L:f L:o L:2 L:1 L:13 L:12 L:n L:3 L:y L:o L:3 L:1 L:16 L:11 L:y L:6 L:y L:o L:4 L:1 L:14 L:7 L:y L:6 L:y L:o L:1 L:1 L:13 L:7 L:n L:3 L:y L:q
+FLEETS.DAT: len 864->864, 16 bytes changed
+  @   10 rec0+10    00 -> 03
+  @   31 rec0+31    05 -> 01
+  @   33 rec0+33    0d -> 07
+  @   34 rec0+34    01 -> 00
+  @   64 rec1+10    00 -> 03
+  @   85 rec1+31    05 -> 01
+  @   87 rec1+33    0d -> 0c
+  @   88 rec1+34    01 -> 00
+  @  118 rec2+10    00 -> 06
+  @  139 rec2+31    05 -> 01
+  @  140 rec2+32    0d -> 10
+  @  141 rec2+33    0d -> 0b
+  @  172 rec3+10    00 -> 06
+  @  193 rec3+31    05 -> 01
+  @  194 rec3+32    0d -> 0e
+  @  195 rec3+33    0d -> 07

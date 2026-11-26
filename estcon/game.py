@@ -37,22 +37,28 @@ class Session:
         self.g.save()
 
     def menu(self, title: str, options: list[str], prompt: str, letters: str,
-             help_text: dict[str, str], rows: list[list[str]] | None = None) -> str:
+             help_text: dict[str, str], rows: list[list[str]] | None = None,
+             cols: list[int] | None = None) -> str:
         t = self.t
         if not t.expert and rows:
-            # [OBS] explicit screen layout copied from the original's menu
+            # [OBS ui1] explicit screen layout copied from the original's
+            # menu: each cell starts at a fixed screen column
+            starts = cols or [0, 24, 51]
             t.nl()
             for r in rows:
-                line = ""
+                line, width = "", 0
                 for i, cell in enumerate(r):
+                    if not cell:
+                        continue
+                    pad = max(0 if width == 0 else 1, starts[i] - width)
+                    line += " " * pad
+                    width += pad + len(cell)
                     if i == 0 and cell == title:
                         line += t.bar_text(cell) if hasattr(t, "bar_text") else cell
-                        line += " " * max(1, 26 - len(cell))
-                        continue
-                    if cell:
+                    elif cell.startswith("  "):
+                        line += "  " + t.hotkey(cell[2:])
+                    else:
                         line += t.hotkey(cell)
-                    if i < len(r) - 1:
-                        line += " " * max(1, (26 if i == 0 else 28) - len(cell))
                 t.line(line.rstrip())
         elif not t.expert:
             t.nl()
@@ -131,7 +137,7 @@ class Session:
                     break
                 t.line("Invalid Response")
             if v != "n":
-                self.review(nonstop=(v == "ns"))
+                self.login_reports(nonstop=(v == "ns"))
                 t.nl()
                 t.line("All reports seen.")
             t.nl()
@@ -431,7 +437,8 @@ class Session:
                               ["  H>elp with commands", "A>utopilot ON/OFF", "R>eview messages/results"],
                               ["  Q>uit to main menu", "S>tatus, your", "D>elete ALL messages/results"],
                               ["  X>pert mode ON/OFF", "P>rofile of your empire", "O>ther empires (rankings)"],
-                              ["  V>iew Partial Starmap", "M>ap of the galaxy", "E>nemies, declare or list"]])
+                              ["  V>iew Partial Starmap", "M>ap of the galaxy", "E>nemies, declare or list"]],
+                          cols=[0, 26, 51])
             if self.common(k):
                 continue
             t, g = self.t, self.g
@@ -517,6 +524,45 @@ class Session:
             self.me.set_enemy(e, not self.me.enemy(e))
             t.line(f"Empire #{e} is now {'an ENEMY' if self.me.enemy(e) else 'neutral'}.")
         self.save()
+
+    def login_reports(self, nonstop: bool = False):
+        """[OBS combat screenshots] the login report reader: a year line,
+        each report with " -> " in front of its lines, a delete question
+        after each and a continue question between them."""
+        t, g = self.t, self.g
+        t.nl()
+        t.nl()
+        t.line(f"Reports: Current game year is {g.year} A.D.")
+        t.nl()
+        t.nl()
+        heads = []
+        i = g.player(self.emp).res_first
+        groups = g.reports(self.emp)
+        for grp in groups:
+            heads.append(i)
+            i = grp[0].next
+        for k, (head, grp) in enumerate(zip(heads, groups)):
+            if k and not nonstop:
+                t.nl()
+                while True:
+                    v = t.token("There are more reports. Continue? [Y]es, <N>o, <NS> (non-stop) -> ").lower()
+                    if v in ("", "y", "n", "ns"):
+                        break
+                if v == "n":
+                    break
+                nonstop = v == "ns"
+            for r in grp:
+                t.line(" -> " + r.text)
+            t.nl()
+            if not nonstop and t.yesno("Delete this report", default=False):
+                g.delete_report(self.emp, head)
+                self.save()
+        msgs = [m for m in g.messages_for(self.emp) if m]
+        for msg in msgs:
+            t.nl()
+            t.line(f" -> Message from {self.empire_name(msg[0].sender)}, year {msg[0].year}:")
+            for m in msg:
+                t.line(" -> " + m.text)
 
     def review(self, nonstop: bool = False):
         t, g = self.t, self.g
@@ -645,11 +691,16 @@ class Session:
                      L="load armies onto troop transports", D="detailed planet list",
                      U="unload armies from transports", P="brief planet list")
         while True:
-            k = self.menu("PLANET COMMAND CENTER:", ["C>OMMISSION MENU", "A>UTO-COMMISSION",
+            k = self.menu("PLANET COMMANDS:", ["C>OMMISSION MENU", "A>UTO-COMMISSION",
                           "B>UILD MENU...", "D>etail Planet List", "P>lanet: Brief List",
                           "T>ax rate: Empire", "S>corch planets", "L>oad TTs w/Armies",
                           "U>nload TT Armies"],
-                          "PLANET COMMAND", "HQXVCABIDPTSLU", help_)
+                          "PLANET COMMAND", "HQXVCABIDPTSLU", help_, rows=[
+                              ["PLANET COMMANDS:", "V>iew Partial Map", "", "T>ax rate: Empire"],
+                              ["  H>elp on Options", "C>OMMISSION MENU", "D>etail Planet List", "S>corch planets"],
+                              ["  Q>uit: Main Menu", "A>UTO-COMMISSION", "P>lanet: Brief List", "L>oad TTs w/Armies"],
+                              ["  X>pert mode", "B>UILD MENU...", "I>nfo about Planet", "U>nload TT Armies"]],
+                          cols=[0, 20, 39, 60])
             if self.common(k):
                 continue
             t, g = self.t, self.g
@@ -969,7 +1020,13 @@ class Session:
                           "G>ROUP FLEET ORDER", "E>TA Calculation", "C>hange ROE,ID,Speed",
                           "M>erge a Fleet", "D>etach Ships", "T>ransfer Ships",
                           "L>oad TTs w/Armies", "U>nload TT Armies"],
-                          "FLEET COMMAND", "HQXVSBFRECIDTOGMLU", help_)
+                          "FLEET COMMAND", "HQXVSBFRECIDTOGMLU", help_, rows=[
+                              ["FLEET COMMAND CENTER:", "", "E>TA Calculation", "O>rder a Fleet"],
+                              ["  H>elp on Options", "S>TARBASE MENU...", "C>hg ROE,ID,Speed", "G>ROUP FLEET ORDER"],
+                              ["  Q>uit: Main Menu", "B>rief Fleet List", "I>nfo about Planet", "M>erge a Fleet"],
+                              ["  X>pert Mode", "F>ull Fleet List", "D>etach Ships", "L>oad TTs w/Armies"],
+                              ["  V>iew Partial Map", "R>eview a Fleet", "T>ransfer Ships", "U>nload TT Armies"]],
+                          cols=[0, 21, 41, 61])
             if self.common(k):
                 continue
             t, g = self.t, self.g
@@ -1022,12 +1079,12 @@ class Session:
         if f.tt_loaded:
             t.line(f"Armies aboard: {f.tt_loaded}")
 
-    def show_eta(self, f: Fleet, x: int, y: int):
+    def show_eta(self, f: Fleet, x: int, y: int, into: int | None = None):
         d = R.distance(f.x, f.y, x, y)
         sp = max(1, f.max_speed)
         yrs = max(1, math.ceil(d / sp - 1e-9)) if d > 0 else 0
         p = self.g.planet_at(x, y)
-        kind = "System" if p else "Sector"
+        kind = "System" if p and into != 0 else "Sector"   # [OBS ui1]
         self.t.nl()
         self.t.line(f"Destination is {kind} ({x},{y}). At maximum speed, travel")
         self.t.line(f"time would be {yrs} year{'s' if yrs != 1 else ''}. ETA would be year {self.g.year + yrs} A.D.")
@@ -1045,7 +1102,8 @@ class Session:
         t.nl()
         t.nl()
         t.line("Note: All missions also include movement (if required).")
-        t.line(f"{ordinal(f.number)} Fleet's current mission : {self.order_text(f.mission, f.tx, f.ty, f.raw[35])}")
+        t.line(f"{ordinal(f.number)} Fleet's current mission : "
+               f"{self.order_text(f.mission, f.tx, f.ty, f.raw[35], f.flag34)}")
         t.line(f"{ordinal(f.number)} Fleet's current location: "
                f"{'Solar System' if g.planet_at(f.x, f.y) else 'Sector'} at ({f.x},{f.y})")
         t.nl()
@@ -1105,6 +1163,24 @@ class Session:
             tx, ty = host.x, host.y
         elif m == R.SEEK_HOME:
             pass
+        elif m == R.MOVE:
+            # [OBS ui1, m4, m5] destination prompt, then the into-system
+            # question when the sector holds a solar system
+            t.nl()
+            x = t.number("Enter destination: X coordinate or <A>bort:", 1, g.size, f.x)
+            if x is None:
+                return
+            t.nl()
+            y = t.number("Enter destination: Y coordinate or <A>bort:", 1, g.size, f.y)
+            if y is None:
+                return
+            tx, ty = x, y
+            into = 0
+            if g.planet_at(tx, ty) is not None:
+                t.nl()
+                t.line(f"There's a solar system at ({tx},{ty}).")
+                into = 1 if t.yesno("Order Fleet into the system?", default=False) else 0
+            t.nl()
         elif m != R.NONE:
             what = {R.VIEW: "view", R.COLONIZE: "colonize", R.BOMBARD: "bombard",
                     R.INVADE: "invade", R.BLITZ: "blitz", R.SCOUT_SYSTEM: "scout",
@@ -1112,7 +1188,12 @@ class Session:
             t.nl()
             t.line(f"Enter coordinates of the {'world to ' + what if what else 'destination'}:")
             t.nl()
-            xy = self.ask_xy("", f.tx, f.ty)
+            # [OBS oD1, e25] the default is the nearest world [OURS: not
+            # one of your own, ties to the lower planet number]
+            near = min((p for p in g.planets if p.owner != self.emp),
+                       key=lambda p: R.distance(f.x, f.y, p.x, p.y), default=None)
+            dx, dy = (near.x, near.y) if near else (f.tx, f.ty)
+            xy = self.ask_xy("", dx, dy)
             if not xy:
                 return
             tx, ty = xy
@@ -1123,18 +1204,21 @@ class Session:
                 return
         fleets = group or [f]
         speed = 0
+        if m != R.MOVE:
+            into = None
         if m not in (R.NONE,):
-            self.show_eta(f, tx, ty)
+            self.show_eta(f, tx, ty, into)
             slow = min(x.max_speed for x in fleets)
             t.nl()
             t.line(f"The {ordinal(f.number)} Fleet's maximum speed is {slow}.")
             t.nl()
-            speed = t.number(f"Enter current speed for this fleet (1 - {slow}):", 1, slow, slow)
+            speed = t.number(f"Enter current speed for this fleet (1 - {slow}):", 1, slow, slow,
+                             allow_abort=False)   # [OBS ui1] "a" is not a response
             if speed is None:
                 return
         t.nl()
         t.nl()
-        t.line(f"NEW ORDERS:  {self.order_text(m, tx, ty, join_to)}")
+        t.line(f"NEW ORDERS:  {self.order_text(m, tx, ty, join_to, into)}")
         if not t.yesno("Proceed with orders?", default=True):
             return
         for x in fleets:
@@ -1142,15 +1226,24 @@ class Session:
             if m == R.JOIN:
                 x.raw[35] = join_to   # [OBS e28] host fleet number
             if m == R.MOVE:
-                x.flag34 = 0          # [OBS e30] a move order leaves orbit
+                # [OBS e30, m4, m5] byte 34 = the fleet is bound into the
+                # solar system: 1 for "yes", 0 for "no" or an empty sector
+                x.flag34 = into
+            elif m in (R.VIEW, R.COLONIZE, R.BOMBARD, R.INVADE, R.BLITZ,
+                       R.SCOUT_SYSTEM, R.GUARD_WORLD, R.SALVAGE):
+                # [OBS oD1] a world mission sends the fleet into the system
+                x.flag34 = 1
         self.save()
         t.line("Orders Received.")
         t.nl()
         t.pause()
 
-    def order_text(self, m: int, x: int, y: int, host: int = 0) -> str:
+    def order_text(self, m: int, x: int, y: int, host: int = 0, into: int | None = None) -> str:
         """The NEW ORDERS line. [OBS] move/view/colonize/join; rest [OURS]."""
-        place = f"{'System' if self.g.planet_at(x, y) else 'Sector'} ({x},{y})"
+        system = self.g.planet_at(x, y) is not None
+        if m == R.MOVE and into is not None:
+            system = system and bool(into)   # [OBS ui1, m5] "Move to Sector"
+        place = f"{'System' if system else 'Sector'} ({x},{y})"
         verb = {R.VIEW: "View world", R.COLONIZE: "Colonize world",
                 R.BOMBARD: "Bombard world", R.INVADE: "Invade world",
                 R.BLITZ: "Blitz world", R.GUARD_WORLD: "Guard/blockade world",

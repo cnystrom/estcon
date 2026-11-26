@@ -34,3 +34,15 @@ def encode(x: float) -> bytes:
     if e2 > 255:
         raise OverflowError(x)
     return bytes([e2]) + (frac | (sign << 39)).to_bytes(5, "little")
+
+
+def rnd(x: float) -> float:
+    """Round to the nearest Real48 value, the way the original's arithmetic
+    stores every intermediate result [OBS m1-m4: positions and system depth
+    after moves match byte for byte with round-to-nearest]."""
+    if x == 0:
+        return 0.0
+    s = -1.0 if x < 0 else 1.0
+    m, e = math.frexp(abs(x))
+    q = math.floor(m * (1 << 40) + 0.5)
+    return s * q / (1 << 40) * 2.0 ** e

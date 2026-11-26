@@ -16,6 +16,15 @@ original writes: one change in play, then a byte diff of the game directory.
 `docs/experiments/`. The scripts that drove the original under DOSBox are in `docs/lab/`.
 No original files are in this repository.
 
+## Screen and report wording
+
+EC 2.0 reuses the original v1.5 wording on screens and in reports so that play matches
+exactly. This copy is for local use only. **The wording must be reviewed before EC 2.0 is
+published or distributed.**
+
+The rankings file's title line reads "EC 2.0: Player Rankings" on purpose. It is the one
+deliberate difference from the original's output, and the compatibility checks allow for it.
+
 ## Requirements
 
 Python 3.11 or newer. Standard library only.

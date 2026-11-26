@@ -164,7 +164,7 @@ class Player(Record):
     last_year = U16(78)        # last year the player gave orders
     planets = U8(80)           # planets owned (written by maint)
     tax = U8(81)               # empire tax rate %
-    total_prod = U16(82)       # total current production, rounded
+    total_prod = U16(82)       # total current production, truncated
     autopilot = U8(109)
 
     def enemy(self, emp: int) -> bool:
@@ -189,7 +189,7 @@ class Fleet(Record):
     y = U8(12)
     fx = R48(13)               # position inside the sector, 0.5 = centre
     fy = R48(19)
-    tick = R48(25)             # movement budget left in the year (1.0 at start)
+    tick = R48(25)             # [OBS m1-m5] depth inside a solar system: 1.0 in orbit, 0.0 deep space
     mission = U8(31)
     tx = U8(32)
     ty = U8(33)

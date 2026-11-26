@@ -1,0 +1,133 @@
+#!/usr/bin/env python3
+"""Build controlled two-empire test positions for the original's turn program.
+Starts from b2-two-joined (CHRIS = empire 1 at (13,13), JANE DOE = empire 2
+at (5,15), both joined) and edits ship counts, places and orders with EC 2.0's
+writer (whose output is byte-identical to the original's for these fields).
+Usage: scen.py NAME  -> snapshot snaps/NAME"""
+import io, os, sys, shutil
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, '/workspace/esterian-conquest/estcon')
+from dos import SNAPS, snapshot
+from estcon.state import Game
+from estcon.term import Term
+from estcon.game import play
+from estcon import rules as R
+
+SPEED = {"bb": 4, "ca": 5, "dd": 6, "tt": 5, "et": 3, "sc": 6}
+
+def base2():
+    """e03c + JANE DOE joins as empire 2 (EC 2.0's join is byte-identical)."""
+    out = os.path.join(SNAPS, "b2-two-joined")
+    if os.path.exists(out):
+        return out
+    t = "/tmp/b2-build"; shutil.rmtree(t, ignore_errors=True)
+    shutil.copytree(os.path.join(SNAPS, "e03c-joined-exited"), t)
+    lines = ["", "j", "y", "Beta", "y", "", "Janeworld", "y", "q", "y"]
+    play(t, Term(io.StringIO("\n".join(lines) + "\n"), io.StringIO(), ansi=False), "JANE DOE")
+    snapshot(t, out)
+    return out
+
+def setfleet(g, emp, num, x, y, mission=0, tx=None, ty=None, roe=6, speed=None, **ships):
+    f = g.fleet_by_number(emp, num)
+    for k in ("bb", "ca", "dd", "tt", "tt_loaded", "et", "sc"):
+        setattr(f, k, ships.get(k, 0))
+    f.x, f.y = x, y
+    f.fx = f.fy = 0.5
+    f.tick = 1.0 if g.planet_at(x, y) else 0.0   # in orbit / deep space
+    f.flag34 = 1 if g.planet_at(x, y) else 0
+    f.max_speed = min(SPEED[k] for k in SPEED if ships.get(k) or (k == "tt" and ships.get("tt_loaded")))
+    f.mission, f.roe = mission, roe
+    f.tx, f.ty = (x if tx is None else tx), (y if ty is None else ty)
+    f.speed = 0 if mission == 0 else (speed or f.max_speed)
+    return f
+
+def enemies(g):
+    g.player(1).set_enemy(2, True)
+    g.player(2).set_enemy(1, True)
+
+def make(name, fn):
+    src = base2()
+    t = "/tmp/scen-" + name; shutil.rmtree(t, ignore_errors=True); shutil.copytree(src, t)
+    g = Game.load(t); fn(g); g.save()
+    snapshot(t, os.path.join(SNAPS, name))
+    print("made", name)
+
+SCEN = {}
+def scen(f): SCEN[f.__name__] = f; return f
+
+@scen
+def cA(g):   # equal DD fleets meet in an empty sector, both hold, ROE 10, enemies
+    enemies(g)
+    setfleet(g, 1, 3, 9, 13, roe=10, dd=10)
+    setfleet(g, 2, 3, 9, 13, roe=10, dd=10)
+
+@scen
+def cB(g):   # empire 1 moves 10 DD through empire 2's 10 DD (sector 9,13), ROE 10
+    enemies(g)
+    setfleet(g, 1, 3, 10, 13, mission=R.MOVE, tx=8, ty=13, roe=10, dd=10)
+    setfleet(g, 2, 3, 9, 13, roe=10, dd=10)
+
+@scen
+def cC(g):   # 3 CA vs 9 DD meet (CA ~ 3 DD per the manual)
+    enemies(g)
+    setfleet(g, 1, 3, 9, 13, roe=10, ca=3)
+    setfleet(g, 2, 3, 9, 13, roe=10, dd=9)
+
+@scen
+def cD(g):   # bombard empire 2's home (5,15: 10 armies, 4 batteries) with 5 CA from (6,15)
+    enemies(g)
+    setfleet(g, 1, 3, 6, 15, mission=R.BOMBARD, tx=5, ty=15, roe=10, ca=5)
+
+@scen
+def cE(g):   # invade empire 2's home with 6 BB + 15 TT carrying 15 armies, from (6,15)
+    enemies(g)
+    setfleet(g, 1, 3, 6, 15, mission=R.INVADE, tx=5, ty=15, roe=10, bb=6, tt_loaded=15)
+
+@scen
+def cF(g):   # blitz empire 2's home with 30 TT / 30 armies + 2 CA
+    enemies(g)
+    setfleet(g, 1, 3, 6, 15, mission=R.BLITZ, tx=5, ty=15, roe=10, ca=2, tt_loaded=30)
+
+@scen
+def cG(g):   # invade a weak world: empire 2 home stripped to 2 armies, 0 batteries; 2 CA + 5 TT/5 armies
+    enemies(g)
+    h = g.planets[g.player(2).home - 1]; h.armies, h.batteries = 2, 0
+    setfleet(g, 1, 3, 6, 15, mission=R.INVADE, tx=5, ty=15, roe=10, ca=2, tt_loaded=5)
+
+@scen
+def cH(g):   # one-sided: 10 DD meet a lone unarmed TT fleet (ROE 0)
+    enemies(g)
+    setfleet(g, 1, 3, 9, 13, roe=10, dd=10)
+    setfleet(g, 2, 3, 9, 13, roe=0, tt=3)
+
+@scen
+def cI(g):   # no enemy declared: 10 DD each in one sector, ROE 6
+    setfleet(g, 1, 3, 9, 13, roe=6, dd=10)
+    setfleet(g, 2, 3, 9, 13, roe=6, dd=10)
+
+# bases for orders given through the ORIGINAL's order screen (exp.py), so
+# that byte 34 and every other order field is what the original writes
+@scen
+def oD(g):   # 5 CA idle in deep space next to empire 2's home
+    enemies(g)
+    setfleet(g, 1, 3, 6, 15, roe=10, ca=5)
+
+@scen
+def oE(g):   # 6 BB + 15 loaded TT idle next to empire 2's home
+    enemies(g)
+    setfleet(g, 1, 3, 6, 15, roe=10, bb=6, tt_loaded=15)
+
+@scen
+def oF(g):   # 2 CA + 30 loaded TT
+    enemies(g)
+    setfleet(g, 1, 3, 6, 15, roe=10, ca=2, tt_loaded=30)
+
+@scen
+def oG(g):   # weak target: empire 2 home stripped to 2 armies, 0 batteries; 2 CA + 5 loaded TT
+    enemies(g)
+    h = g.planets[g.player(2).home - 1]; h.armies, h.batteries = 2, 0
+    setfleet(g, 1, 3, 6, 15, roe=10, ca=2, tt_loaded=5)
+
+if __name__ == "__main__":
+    for n in sys.argv[1:] or SCEN:
+        make(n, SCEN[n])

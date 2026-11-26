@@ -13,4 +13,5 @@ decisions only.
 8. **Modern terminals.** UTF-8 box drawing as an option, and line editing in telnet mode.
 9. **Door formats.** DOOR32.SYS and CHAIN.TXT, and multi-node play with file locking (listed as planned later work).
 10. **Packaging.** A single-file build for sysops without Python.
-11. **Report wording.** Some original report lines are terse. Wording could be clearer, but that would change the saved RESULTS text.
+11. **Review the wording before publishing.** Screens and reports currently reuse the original v1.5 text (local use only). Before any public release, the wording must be reviewed and, where needed, rewritten.
+12. **Report wording.** Some original report lines are terse. Wording could be clearer, but that would change the saved RESULTS text.

@@ -144,7 +144,7 @@ class Term:
                 return True
             if t[:1] == "n":
                 return False
-            self.line('Please answer "Y" or "N".')
+            self.line('Invalid Input - Answer "Y" or "N".')   # [OBS]
 
     def number(self, prompt: str, lo: int, hi: int, default: int | None = None,
                allow_abort: bool = True) -> int | None:
@@ -158,7 +158,8 @@ class Term:
             try:
                 v = int(t)
             except ValueError:
-                self.line(f"Please enter a number from {lo} to {hi}.")
+                self.line(f'Invalid Input - "{t}" is not a response.')   # [OBS ui1]
+                self.nl()
                 continue
             if lo <= v <= hi:
                 return v
