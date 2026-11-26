@@ -66,6 +66,16 @@ Byte counts are the bytes that changed. "rec" numbers start at 0.
 | oM1 | guard fleet and assault fleet of empires at peace; neutral fleet inside an empire's system | RESULTS; FLEETS | peacetime interceptions, "blocking our path", "neutral empire ... within one of our star systems", escape rule, the finder losing its next stardate |
 | sA, sB, sC | E2 starbase at its home; E1 fleet of 10 DD (sA, sB) or 6 BB (sC) in the system; three turns each | BASES.DAT 35 -> 0 bytes when the base died; PLAYER 68/70; RESULTS; DATABASE | base sightings and battles (section 8); bases packed after the turn; PLAYER 70 = last base; system-contact intel (section 3) |
 | rd1 | three reports at login, answer Y to "Delete this report" on the middle one | RESULTS +74 of the next report's first line, +78 of the previous report | single delete relinks both ways, lines stay in the file; "Report deleted." on screen; "n" at "Continue?" skips "All reports seen." |
+| tA | scouts on scout-system to an owned and an unowned world, scout-sector to an empty sector, all with byte 34 = 0 (scenario-made); 2 turns | FLEETS position/speed; DATABASE; RESULTS | scout-sector stops on entering the sector ("beginning to scout this sector"); scout-system with byte 34 = 0 stops at the sector edge; full owned-world report and its intel (no stamp at 33); unowned report stamps 33 |
+| tB | as tA with the empires at war, ROE 0 scouts | RESULTS | ROE avoidance (" In accordance to our ROE, we are avoiding this enemy fleet..."); standing scouts report again on stardate 1 of each year |
+| tC | salvage orders to an own world, and to (13,12) that is not owned; 2 turns | FLEETS (record dropped on salvage), PLANETS stored; RESULTS | salvage value per ship ceil(cost/2); the "no longer own the world" abort runs after the stardate's move and retargets the nearest own world, mission kept |
+| tD | salvage fleets placed with byte 34 = 0 | fleets sit at the sector centre, no reports | with byte 34 = 0 a salvage fleet stops in deep space |
+| tE (t1-t3, t1r2) | E1 on autopilot with guarding fleets, a fleet with orders and idle fleets away from home | PLAYER tax 65; FLEETS merges, missions, ROE; PLANETS queue | autopilot rules (section 8b); year-1 build is 17 armies or 2 CA + 1 DD (random) |
+| tF (t1-t4, t2r2) | ECMAINT /C on a game with two unclaimed empires, then 3 turns | PLAYER byte 0 0 -> 255, name "Rogues"; DATABASE owner records stamped year - 1; BASES byte 0 = 1 for a commissioned base | /C and rogue play (section 8b) |
+| uS1 | salvage orders given on the original's order screen (F2 with 2 loaded armies, F4 aimed at unowned (13,12)) | FLEETS 31/32/33/34/37 at the order; RESULTS after the turn | the salvage order asks no coordinates (screens): it targets the nearest own world, "Destination is System (13,13)", "NEW ORDERS:  SALVAGE Fleet at System (x,y)"; the armies land on salvage |
+| uT1 | scout-system orders on the original's screen to an enemy world with a starbase | byte 34 = 1, ROE -> 0 at the order (no warships) | screen orders enter the system (arrive stardate 18, "System" header); "Ignoring alien base." at peace |
+| uU1 | as uT1 at war, empty stardock | RESULTS | "  The planet's stardock appears to be empty."; "Avoiding enemy base."; base sightings come before fleet contacts in a stardate |
+| cI r10-r13 | the cI scenario rerun at peace | RESULTS only | peacetime contacts between armed fleets happen in 3 of 4 runs and end " Ignoring alien fleet..."; no fight |
 | ui2 | login screens captured as screenshots and decoded to text by docs/lab/screen.py | none (screen only) | screen order: ANSI question, title, registration screen, "View Introduction?"; blank-line runs; ANSI starmap layout |
 
 ## 3. Record layouts
@@ -92,7 +102,7 @@ Unit numbers: 1 DD, 2 CA, 3 BB, 4 SC, 5 TT, 6 ET, 7 SB, 9 army, 10 battery.
 ### PLAYER.DAT (110 bytes per empire)
 | Off | Type | Field |
 |---|---|---|
-| 0 | u8 | joined (1) |
+| 0 | u8 | joined (1); 255 = rogue (set by ECMAINT /C, name becomes "Rogues", old tail bytes kept) |
 | 1..25 | chars | BBS handle, then byte 26 = 24 |
 | 27 | PStr[20] | empire name |
 | 48 / 52 | i32 | first / last message |
@@ -120,10 +130,11 @@ Unit numbers: 1 DD, 2 CA, 3 BB, 4 SC, 5 TT, 6 ET, 7 SB, 9 army, 10 battery.
 | 25 | R48 | time field (1.0 at rest; set to 0 after a move) |
 | 31 | u8 | mission (0..15) |
 | 32, 33 | u8 | target x, y |
-| 34 | u8 | 1 = in orbit of a solar system |
+| 34 | u8 | 1 = enter the system (in orbit); a move with 1 into an empty sector also reaches "System" depth (tE) |
 | 35 | u8 | join: host fleet number |
 | 37 | u8 | ROE (0..10) |
 | 38..50 | u16 | ships: BB, CA, DD, TT, armies loaded, ET, SC |
+| 52 | u8 | unknown: 16 once after a rogue commissioned DD + 2 CA (tF-t3), 0 everywhere else |
 
 A merged-away fleet keeps its record but is unlinked (e28b), so lists are walked by link, never scanned.
 
@@ -167,9 +178,9 @@ ASCII grid. EC 2.0's output is byte-identical to the original's.
 
 Harnesses in `docs/lab/` (run from the lab directory with the snapshots):
 
-- `compare_ui.py`: keystroke experiments replayed in EC 2.0: **30 of 30 identical**, including the m1-m5 move/view/colonize orders and rd1.
-- `compare.py`: EC 2.0's turn on the original's bases: **19 of 23 identical, 3 more identical except random colony growth.** The last one (e31) differs in a fleet-order detail handled by a hypothesis.
-- `combat_replay.py`: the c-, o- and s-series runs replayed in EC 2.0 with the random draws (contact stardate, finder, ships lost, goods captured, base sightings and attacks) pinned to what the original's reports show: **54 of 54 identical**, every .DAT file byte for byte.
+- `compare_ui.py`: keystroke experiments replayed in EC 2.0: **32 of 32 identical**, including the m1-m5 move/view/colonize orders, rd1 and the uS1/uT1 salvage and scout orders.
+- `compare.py`: EC 2.0's turn on the original's bases: **18 of 23 identical, 3 more identical except random colony growth.** e31 differs in a fleet-order detail handled by a hypothesis; cI-t1 now differs because the original's random peacetime contact did not happen in that run while EC 2.0's draw makes one (cI reruns show it happens 3 times in 4).
+- `combat_replay.py`: the c-, o- and s-series runs replayed in EC 2.0 with the random draws (contact stardate, finder, ships lost, goods captured, base sightings and attacks) pinned to what the original's reports show: **80 of 81 identical**, every .DAT file byte for byte. This now includes the t- and u-series (scouting, salvage, autopilot, rogues, /C), cI reruns and tE/tF build reruns, with the computer's build choice and the fleet order within a stardate pinned as well. The one difference is FLEETS byte 52 in tF-t3 (see the layout).
 - `screencmp.py`: original screens (decoded from screenshots by `screen.py`) against EC 2.0's line output: rd1 3 of 4 screens identical (the fourth differs only by the original's blank-line run before the reports prompt); the sC-t2 starbase report screen (`screens-sC.json`) identical.
 - A new game made by EC 2.0 was joined and run by the original: every .DAT file equals EC 2.0's own turn byte for byte. Only the RANKINGS.TXT title differs ("EC 2.0", deliberate).
 - A 4-turn EC 2.0 game loads in the original player and turn programs (f-series).
@@ -197,7 +208,8 @@ The original's growth is random and seeded from the clock (the same start gave d
 
 - Main menu columns start at 0/24/51, general menu 0/26/51, planet menu ("PLANET COMMANDS:") 0/20/39/60, fleet menu 0/21/41/61.
 - Move order: "Enter destination: X coordinate or <A>bort:", then for a sector with a star "There's a solar system at (x,y)." and "Order Fleet into the system?" Y/[N].
-- Input errors: 'Invalid Input - Answer "Y" or "N".' and 'Invalid Input - "x" is not a response.'
+- Input errors: 'Invalid Input - Answer "Y" or "N".' and 'Invalid Input - "x" is not a response.' (followed by a blank line), also for an out-of-range number (uS1 speed prompt).
+- Order screen (ui1, uS1): current mission 0 reads "No standing orders"; location "Solar System at (x,y)" or "Sector (x,y)"; the right column of the mission list has its "<n>" right-aligned ending at column 45 (counting from 1). Salvage asks no coordinates (above).
 - Login reports: "Reports: Current game year is N A.D.", each line with " -> " in front, "Delete this report Y/[N] ->" after each, "There are more reports. Continue? [Y]es, <N>o, <NS> (non-stop) ->" between them. Seen on the combat runs.
 - The ANSI starmap draws with full-screen cursor positioning. Decoded from a screenshot (ui2), its content matches EC 2.0's map: "Map Center at Sector (x,y)", a crosshair through the chosen sector with "+" at the crossing, and the legend. EC 2.0 prints it line by line rather than with cursor positioning.
 - Login order in the original: ANSI question, title art, the registration ("Test Drive") screen, "View Introduction? Y/[N]" (credits and story screens). EC 2.0 shows its own banner and no introduction.
@@ -224,10 +236,24 @@ Observed:
 
 Our fits (marked [OURS] in the code): base sighting chance 0.2 per stardate, base attack chance 1/40 per stardate, base strength (30 hull points), the contact rate, the attrition model (simultaneous volleys, hit chance 0.7, hulls DD 1, CA 2, BB 6), battery and army losses in assaults, goods captured (0.834 x stored for invade, 1.27-1.36 x for blitz) and the production left.
 
+## 8b. Scouting, salvage and computer play (t- and u-series)
+
+- Scout sector: on entering the sector the fleet stops (speed 0, mission kept): "Scouting mission report: We have arrived at our destination and are beginning to scout this sector." Later reports of a scouting fleet start with "Scouting mission report: ".
+- Scout system, owned world: wrapped intro, then literal lines "  Owned by:", "  Potential production:", "  Estimated present production:", "  Estimated amount of stored goods:", "  Number of armies:", "  Number of ground batteries:", then "Scanning the planet's stardock, we detected ..." (units in unit order, trailing space) or "  The planet's stardock appears to be empty.". Intel is complete, no stamp at 33. Unowned world: "The world is unowned but has a potential value of N points.", stamp at 33. A scout on station reports again on stardate 1 of each later year.
+- Peace: armed fleets of empires at peace still make contact; both sides get the sensor line and the identification ends " Ignoring alien fleet...". War with an avoiding ROE outside the fleet's own systems: " In accordance to our ROE, we are avoiding this enemy fleet...". Inside its own system a fleet engages regardless of ROE (sC-t1).
+- A fleet without warships is set to ROE 0 at the start of the turn and when ordered on the screen.
+- A non-attacking fleet that finds a starbase reports once a year: "We have located and identified the alien starbase in loc. It is Starbase N of E. Ignoring alien base." (peace) or "Avoiding enemy base." (war). Base sightings run before fleet contacts in a stardate; base attacks and these notes after.
+- Salvage: in orbit of an own world the fleet is scrapped for the sum of n x ceil(cost/2) (CA 8, DD 3, BB 23, TT 3, ET 10, SC 8) added to stored goods; loaded armies land ("In addition, we have transfered the N armies ..."). A fleet already in orbit is salvaged on stardate 1. At a world not owned (checked after each stardate's move): "Since we no longer own the world ..., we are aborting our salvage mission. Until ordered otherwise, we are going to seek to safety of a friendly controlled world. Our new destination is planet ..." (wording kept as the original's).
+- Seek home arrival: "Seek-Home mission report: We have arrived at our destination and are awaiting new orders."; arriving at an own world does not stamp intel 33.
+- Autopilot and rogues, at the start of the year: tax 65; docked ships join the lowest-numbered idle or guarding fleet at home, a docked starbase is commissioned (BASES byte 0 = 1); that fleet guards the world (mission 5) or the starbase (mission 4, byte 35 = base number); rogues use ROE 10; idle fleets away from home seek home; fleets with orders keep them. Builds are random: a starbase when none exists and 50 points are stored, otherwise 2 CA + 1 DD style ship builds or ground batteries and armies (year 1 with 35 points: 17 armies or 2 CA + 1 DD). Rogues and empires not joined get no reports.
+- ECMAINT /C: unclaimed empires become rogues (PLAYER byte 0 = 255, name "Rogues"), no year is played, every owned world's intel record for its owner is refreshed with year - 1.
+
 ## 9. Not yet matched
 
 - Exact random distributions: contact rate, combat attrition, assault losses, goods captured, production left, base sighting/attack chances and base strength (fits in section 8). Replays match only with these draws pinned.
 - Random colony growth (3 compare.py bases).
 - The original's login screens: registration/credits/story screens and "View Introduction?" (not reproduced: product and registration text), and two blank-line runs (before "CHRIS, you are ..." and before the reports prompt).
 - The ANSI starmap's cursor positioning (content matches, section 7).
-- Scouting and salvage reports, rogue/autopilot play.
+- Random parts of computer play: the build choice and amounts (pinned in replays; EC 2.0 draws its own [OURS] mix).
+- The order of reports within one stardate and whether a peacetime contact happens (random in the original; pinned in replays).
+- FLEETS byte 52 = 16 once in tF-t3 (meaning unknown).

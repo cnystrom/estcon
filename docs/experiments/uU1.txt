@@ -1,0 +1,9 @@
+# uU1: scout system order: F1 to (5,15), empty stardock, at war
+base=uU
+keys=L:f L:o L:1 L:11 L:5 L:15 L: L:y L: L:q
+FLEETS.DAT: len 864->864, 5 bytes changed
+  @   10 rec0+10    00 -> 06
+  @   31 rec0+31    00 -> 0b
+  @   32 rec0+32    06 -> 05
+  @   34 rec0+34    00 -> 01
+  @   37 rec0+37    06 -> 00

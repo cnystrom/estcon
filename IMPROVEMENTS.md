@@ -16,5 +16,7 @@ decisions only.
 11. **Review the wording before publishing.** Screens and reports currently reuse the original v1.5 text (local use only). Before any public release, the wording must be reviewed and, where needed, rewritten.
 12. **Report wording.** Some original report lines are terse. Wording could be clearer, but that would change the saved RESULTS text.
 13. **Bombardment report.** The original reports a bombarding fleet "lost with all hands" while the fleet survives unchanged (oD1). EC 2.0 copies this; a fix would report the fleet's real state.
-14. **Spelling in reports.** "conquored" and "1 ground battery ." are kept from the original for byte-identical RESULTS.DAT.
+14. **Spelling in reports.** "conquored", "1 ground battery .", "transfered", "seek to safety of" and "In accordance to our ROE" are kept from the original for byte-identical RESULTS.DAT.
 15. **Failed blitz.** A failed blitz is reported "lost with all hands" while the fleet survives intact in the files (oK1), like the bombard in item 13. A later version could report the fleet's real fate. Not changed in EC 2.0, which matches v1.5.
+16. **Salvage destination.** The original's salvage order asks no coordinates and always picks the nearest world you own (uS1). A later version could let the player choose which world gets the salvage.
+17. **Computer-run empires.** Autopilot and rogue empires build at random and only defend home (tE/tF). A smarter opponent would make rogues more interesting; not changed in EC 2.0.

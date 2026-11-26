@@ -138,14 +138,27 @@ CASES = {
                        (48, (1, 1), (2, 3), None, None, None)], {"order": {18: [(1, 1), (1, 2)]}}),
     "uT1-t2": ("uT1-t1", [(12, (1, 1), (2, 2), None, None, None), ("note", 16, (2, 1), (1, 1)),
                           (44, (1, 1), (2, 3), None, None, None)], {"order": {1: [(1, 2), (1, 1)]}}),
+    "uU1-t1": ("uU1", [("note", 16, (2, 1), (1, 1)), (24, (1, 1), (2, 3), None, None, None),
+                       (34, (1, 1), (2, 2), None, None, None), (43, (1, 1), (2, 4), None, None, None)], {}),
+    "uU1-t2": ("uU1-t1", [(2, (1, 1), (2, 3), None, None, None), (10, (1, 1), (2, 2), None, None, None),
+                          ("note", 10, (2, 1), (1, 1)), ("spot", 14, (2, 1), (1, 1)),
+                          (14, (2, 4), (1, 1), None, {SC: 0}, None)], {}),
+    # peace contacts between armed fleets (cI reruns, batch12)
+    "cI-t1r10": ("cI", [(8, (1, 3), (2, 3), None, None, None)], {}),
+    "cI-t1r11": ("cI", [], {}),
+    "cI-t1r12": ("cI", [(46, (1, 3), (2, 3), None, None, None)], {}),
+    "cI-t1r13": ("cI", [(4, (2, 3), (1, 3), None, None, None), (20, (1, 3), (2, 3), None, None, None)], {}),
+    # computer play reruns: the other build choice
+    "tE-t1r2": ("tE", [], {"auto": {1: {DD: 1, CA: 2}}}),
+    "tF-t2r2": ("tF-t1", [], {"auto": {3: {DD: 1, CA: 2}, 4: {DD: 1, CA: 2}}}),
 }
 
 def replay_turn(events, pins):
     bevents = [e for e in events if isinstance(e[0], str)]
     events = [e for e in events if not isinstance(e[0], str)]
     class T(maint.Turn):
-        def base_encounters(self):
-            for ev in [e for e in bevents if e[1] == self.stardate]:
+        def base_encounters(self, spot_phase=False):
+            for ev in [e for e in bevents if e[1] == self.stardate and (e[0] == "spot") == spot_phase]:
                 base = next(b for b in self.g.bases if (b.owner, b.number) == ev[2 if ev[0] in ("spot", "note") else 3])
                 if ev[0] == "spot":
                     self.base_spot(base, self.g.fleet_by_number(*ev[3]))

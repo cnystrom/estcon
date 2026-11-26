@@ -1,0 +1,56 @@
+uS-ui: screens only, base snapshot uS (scen.py), interactive keys via k.py
+keys: f o 4 15 | 13 12 | <Return> | y | <Return>
+Observed: after mission 15 no coordinate prompt; destination is the nearest own world.
+
+== screen 1: after f o 4 15
+                                                                                
+                                                                                
+Note: All missions also include movement (if required).                         
+4th Fleet¿s current mission : No standing orders                                
+4th Fleet¿s current location: Sector (12,12)                                    
+                                                                                
+Possible missions for the 4th Fleet:                                            
+------------------------------------------------------------------------------- 
+      <0> None (hold position)            <6> Bombard a World                   
+      <1> Move Fleet (only)               <9> ¿iew a World                      
+      <2> Seek Home                      <13> Join Another Fleet                
+      <3> Patrol a Sector                <14> Rende¿vous at Sector              
+      <5> ¿uard/Blockade a World         <15> Salvage Fleet                     
+------------------------------------------------------------------------------- 
+                                                                                
+Enter the number corresponding to the mission or [A]bort. -> 15                 
+                                                                                
+                                                                                
+Destination is System (13,13). At maximum speed, travel                         
+time would be 1 year. ETA would be year 3001 A.D.                               
+                                                                                
+The 4th Fleet¿s maximum speed is 6.                                             
+                                                                                
+Enter current speed for this fleet (1 - 6): [6] -> ¿                            
+ CHRIS TEST          |Local|059 Minutes Left |F2-Hang Up|F8-Close Door|F10-Chat
+== screen 3: after 13 12 <Return> (consumed by the speed prompt)
+      <2> Seek Home                      <13> Join Another Fleet                
+      <3> Patrol a Sector                <14> Rende¿vous at Sector              
+      <5> ¿uard/Blockade a World         <15> Salvage Fleet                     
+------------------------------------------------------------------------------- 
+                                                                                
+Enter the number corresponding to the mission or [A]bort. -> 15                 
+                                                                                
+                                                                                
+Destination is System (13,13). At maximum speed, travel                         
+time would be 1 year. ETA would be year 3001 A.D.                               
+                                                                                
+The 4th Fleet¿s maximum speed is 6.                                             
+                                                                                
+Enter current speed for this fleet (1 - 6): [6] -> 13                           
+Invalid Input - "13" is not a response.                                         
+                                                                                
+Enter current speed for this fleet (1 - 6): [6] -> 12                           
+Invalid Input - "12" is not a response.                                         
+                                                                                
+Enter current speed for this fleet (1 - 6): [6] ->                              
+                                                                                
+                                                                                
+NEW ORDERS:  SAL¿A¿E Fleet at System (13,13)                                    
+Proceed with orders? [Y]/N -> ¿                                                 
+ CHRIS TEST          |Local|059 Minutes Left |F2-Hang Up|F8-Close Door|F10-Chat
