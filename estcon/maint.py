@@ -48,6 +48,11 @@ def wrap(text: str) -> list[str]:
     return out
 
 
+# Lab comparisons set this to spelling.to_original so our reports can be
+# compared byte for byte with the original's (see estcon/spelling.py).
+TEXT_HOOK = None
+
+
 MOVE_TEXT = ("Move mission report: We have arrived at our destination and are "
              "awaiting new orders.")   # [OBS e11/e31]
 
@@ -83,6 +88,8 @@ class Turn:
         # a body is a text to wrap, or a list of texts to wrap and literal
         # lines given as 1-tuples [OBS tA: the scouting data lines]
         for part in ([body] if isinstance(body, str) else body):
+            if TEXT_HOOK:
+                part = (TEXT_HOOK(part[0]),) if isinstance(part, tuple) else TEXT_HOOK(part)
             lines += [part[0]] if isinstance(part, tuple) else wrap(part)
         g.add_result(emp, kind, [head] + lines + ["<end of transmission>"])
 
@@ -424,7 +431,7 @@ class Turn:
                 if home is not None else "")
         self.fleet_report(f, f"Since we no longer own the world in System({f.tx},{f.ty}), we "
                              f"are aborting our salvage mission. Until ordered otherwise, we "
-                             f"are going to seek to safety of a friendly controlled world. "
+                             f"are going to seek the safety of a friendly controlled world. "
                              + tail)
         if home is None:
             f.mission, f.speed = R.NONE, 0     # [OURS]
@@ -441,7 +448,7 @@ class Turn:
         val = R.salvage_value(f.ships())
         arm = f.tt_loaded
         # [OBS uS1] the armies aboard go down to the planet
-        extra = (f" In addition, we have transfered the {self.armies_word(arm)} we were "
+        extra = (f" In addition, we have transferred the {self.armies_word(arm)} we were "
                  f"transporting to the planet's surface." if arm else "")
         self.fleet_report(f, f'We have arrived at planet "{p.name}" in System({p.x},{p.y}) '
                              f'and have begun salvaging our fleet.  We estimate that our '
@@ -615,7 +622,7 @@ class Turn:
             # reports and stays away
             if not seen:
                 tail = (" Ignoring alien fleet..." if peace else
-                        " In accordance to our ROE, we are avoiding this enemy fleet...")
+                        " In accordance with our ROE, we are avoiding this enemy fleet...")
                 self.fleet_report(a, f"Sensor contact shows an alien fleet in {loc} traveling "
                                      f"at {moving}. Closing to check it out...")
                 self.fleet_report(a, f"We have located and identified the alien fleet in {loc}. "
@@ -741,7 +748,7 @@ class Turn:
                     body += (f"After reassembling our fleet, we've decided to seek the safety "
                              f"of a friendly controlled solar system at maximum speed. Until "
                              f"ordered otherwise, we are going to avoid contact with alien "
-                             f"crafts. Our new destination is planet \"{home.name}\", located "
+                             f"craft. Our new destination is planet \"{home.name}\", located "
                              f"in System({home.x},{home.y}). ")
                 self.fleet_report(f, body)
                 if home is None:
@@ -1083,8 +1090,8 @@ class Turn:
             p.batteries = bat_got
         goods = f"{pround(got)} production point(s) worth of goods"
         if m == R.BLITZ:
-            # [OBS oF1] sic: a space before the full stop
-            goods += f" and {self.n_of(bat_got, 'ground battery', 'ground batteries')} "
+            # [OBS oF1] the original put a space before the full stop (fixed)
+            goods += f" and {self.n_of(bat_got, 'ground battery', 'ground batteries')}"
         lost = {u: ships0[u] - ships.get(u, 0) for u in ships0}
         lost_parts = [self.n_of(lost[u], one, one + "s") for u, one in
                       ((BB, "battleship"), (CA, "cruiser"), (DD, "destroyer"), (SC, "scout"),
@@ -1123,7 +1130,7 @@ class Turn:
                     f"enforcing control on the planet. We are holding our position and are "
                     f"awaiting new orders.", who)
         self.report(old, 0, "",
-                    f"We have been {verb} and conquored by the {ordinal(f.number)} Fleet of "
+                    f"We have been {verb} and conquered by the {ordinal(f.number)} Fleet of "
                     f"empire {self.empire_label(f.owner)}. The {noun} fleet initially contained "
                     f"{fleet_txt}. "
                     + (f"Before surrendering, we managed to destroy {lost_txt}." if lost_txt

@@ -27,3 +27,11 @@ def session(path, lines, user="CHRIS TEST", ansi=False):
 
 
 JOIN = ["j", "y", "Alpha", "y", "", "Homeworld", "y"]
+
+
+def ec2(report):
+    """An original report (header, wrapped body, end line) in EC 2.0's
+    spelling, re-wrapped: the known typos are fixed (estcon/spelling.py)."""
+    from estcon import maint, spelling
+    head, body, end = report[0], report[1:-1], report[-1]
+    return [head] + maint.wrap(spelling.fix_text("".join(body))) + [end]

@@ -9,6 +9,7 @@ import screen
 from dos import SNAPS
 from estcon.term import Term
 from estcon.game import play
+from estcon import spelling
 
 class Out(Exception):
     pass
@@ -31,7 +32,8 @@ def ours(base, keys, user="CHRIS TEST"):
     return [l[:80] for l in lines[-24:]]
 
 def compare(png, base, keys):
-    orig = [l.rstrip() for l in screen.read(png)[:24]]
+    # EC 2.0 fixes the original's typos: compare in EC 2.0's spelling
+    orig = [spelling.fix_screen(l.rstrip()) for l in screen.read(png)[:24]]
     mine = [l.rstrip() for l in ours(base, keys)]
     mine = [""] * (24 - len(mine)) + mine
     # the original's cursor may sit after the prompt; compare row by row

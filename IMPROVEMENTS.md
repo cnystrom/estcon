@@ -1,7 +1,8 @@
-# Suggested improvements (not implemented)
+# Suggested improvements
 
-EC 2.0 plays exactly like v1.5. Nothing here is built in. It is a list for later
-decisions only.
+EC 2.0 plays like v1.5 and keeps its files compatible. Items marked **Done** are
+fixes of the original's typos and bugs that EC 2.0 has made (in every mode); the rest
+is a list for later decisions.
 
 1. **Seeded, logged maintenance.** The original seeds its random numbers from the clock, so a turn can't be replayed. A `--seed` (which EC 2.0 already has for testing) plus a log would let sysops check disputed results.
 2. **Clear the string tails in records.** The original leaves leftover bytes after short strings in MESSAGES and RESULTS records. EC 2.0 copies this for byte compatibility; a cleaner writer could zero them.
@@ -13,10 +14,10 @@ decisions only.
 8. **Modern terminals.** UTF-8 box drawing as an option, and line editing in telnet mode.
 9. **Door formats.** DOOR32.SYS and CHAIN.TXT, and multi-node play with file locking (listed as planned later work).
 10. **Packaging.** A single-file build for sysops without Python.
-11. **Review the wording before publishing.** Screens and reports currently reuse the original v1.5 text (local use only). Before any public release, the wording must be reviewed and, where needed, rewritten.
+11. ~~Review the wording before publishing.~~ Dropped: the original wording is not a concern for publishing.
 12. **Report wording.** Some original report lines are terse. Wording could be clearer, but that would change the saved RESULTS text.
 13. **Bombardment report.** The original reports a bombarding fleet "lost with all hands" while the fleet survives unchanged (oD1). EC 2.0 copies this; a fix would report the fleet's real state.
-14. **Spelling in reports.** "conquored", "1 ground battery .", "transfered", "seek to safety of" and "In accordance to our ROE" are kept from the original for byte-identical RESULTS.DAT.
+14. **Spelling in reports. Done.** EC 2.0 fixes the original's typos: "conquored" -> "conquered", "transfered" -> "transferred", "seek to safety of" -> "seek the safety of", "In accordance to our ROE" -> "In accordance with our ROE", "alien crafts" -> "alien craft", "1 ground battery ." -> "1 ground battery.", "reports(s)?" -> "reports?", "5=show max produx" -> "5=show max prod.". The table is `estcon/spelling.py`; the lab comparisons map it back.
 15. **Failed blitz.** A failed blitz is reported "lost with all hands" while the fleet survives intact in the files (oK1), like the bombard in item 13. A later version could report the fleet's real fate. Not changed in EC 2.0, which matches v1.5.
 16. **Salvage destination.** The original's salvage order asks no coordinates and always picks the nearest world you own (uS1). A later version could let the player choose which world gets the salvage.
 17. **Computer-run empires.** Autopilot and rogue empires build at random and only defend home (tE/tF). A smarter opponent would make rogues more interesting; not changed in EC 2.0.

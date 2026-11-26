@@ -5,7 +5,7 @@ original, so the test pins those draws to the values that run produced."""
 import random
 import unittest
 
-from helpers import fresh
+from helpers import ec2, fresh
 from estcon import maint, rules as R
 from estcon.formats import BB, CA, TT
 from estcon.state import Game
@@ -138,7 +138,7 @@ class InvasionTest(unittest.TestCase):
         t.pins = dict(inv_ships={BB: 3, TT: 15}, lost_arm=5, got=29.2, production=23.3)
         t.assault(f, p, t.fleet_who(f), t.where(f.x, f.y, f.tick))
         self.assertEqual(lines(g, 1), ATTACKER)
-        self.assertEqual(lines(g, 2), DEFENDER)
+        self.assertEqual(lines(g, 2), ec2(DEFENDER))   # original wording, spelling fixed
         # [OBS oE1-t1-a] planet and fleet after the conquest
         self.assertEqual((p.owner, p.armies, p.batteries, p.status), (1, 10, 0, 0))
         self.assertEqual((f.bb, f.tt, f.tt_loaded, f.mission, f.speed), (3, 15, 0, R.NONE, 0))

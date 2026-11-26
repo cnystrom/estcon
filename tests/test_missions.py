@@ -4,7 +4,7 @@ what the original wrote in the t- and u-series (FORMATS.md)."""
 import random
 import unittest
 
-from helpers import fresh
+from helpers import fresh, ec2
 from estcon import maint, rules as R
 from estcon.formats import DD, CA, SC, ARMY
 from estcon.state import Game
@@ -175,7 +175,7 @@ class ScoutTest(unittest.TestCase):
         a = fleet(g, 1, 3, 9, 13, mission=R.SCOUT_SECTOR, roe=0, sc=1)
         b = fleet(g, 2, 4, 9, 13, dd=1)
         turn(g, 8).battle(a, b)
-        self.assertEqual(lines(g, 1)[-len(ROE_AVOID):], ROE_AVOID)
+        self.assertEqual(lines(g, 1)[-len(ROE_AVOID):], ec2(ROE_AVOID))
         self.assertEqual((a.sc, b.dd), (1, 1))
 
     def test_starbase_of_a_neutral_is_ignored(self):
@@ -206,7 +206,7 @@ class SalvageTest(unittest.TestCase):
         f = fleet(g, 1, 2, 13, 13, tick=1.0, mission=R.SALVAGE, bb=1, tt_loaded=2)
         t = turn(g, 27)
         t.salvage(f, h1, t.fleet_who(f), t.where(13, 13))
-        self.assertEqual(lines(g, 1), SALVAGE_ARMIES)
+        self.assertEqual(lines(g, 1), ec2(SALVAGE_ARMIES))
         self.assertEqual((h1.stored, h1.armies), (85.0 + 29, 12))
         self.assertIsNone(g.fleet_by_number(1, 2))
         self.assertEqual(R.salvage_value({DD: 1, CA: 1, SC: 1, R.ET: 1, R.TT: 1}), 32)
@@ -216,7 +216,7 @@ class SalvageTest(unittest.TestCase):
         f = fleet(g, 1, 4, 12, 12, mission=R.SALVAGE, tx=13, ty=12, dd=1)
         f.speed = 6
         self.assertTrue(turn(g, 1).salvage_abort(f))
-        self.assertEqual(lines(g, 1), SALVAGE_ABORT)
+        self.assertEqual(lines(g, 1), ec2(SALVAGE_ABORT))
         self.assertEqual((f.mission, f.tx, f.ty), (R.SALVAGE, 13, 13))
 
 

@@ -141,7 +141,7 @@ class Session:
                     t.nl()
                     t.line("All reports seen.")   # [OBS rd1] not after "n"
             t.nl()
-            if t.yesno("Would you like to delete ALL of your reports(s)?", default=False):
+            if t.yesno("Would you like to delete ALL of your reports?", default=False):
                 g.clear_mail(self.emp)
                 self.save()
             t.nl()
@@ -364,7 +364,7 @@ class Session:
         legend = ['"."= Empty Sector', '"*"= Unowned Planet', '"#"= Owned by Emp #',
                   '"O"= Planet You Own', '"?"= Unexplored', "", "  STARMAP MENU",
                   "   7 8 9  Enter", "   4   6  number to", "   1 2 3  move map.",
-                  "  5=show max produx"]
+                  "  5=show max prod."]
         w = min(17, g.size)
         while True:
             cx = min(max(x, (w + 1) // 2), g.size - w // 2)
