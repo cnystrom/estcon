@@ -1,0 +1,36 @@
+# EC 2.0 - public domain (Unlicense). See LICENSE.
+"""Sysop options of one game, in EC2.CFG (JSON; the original ignores it).
+
+difficulty: computer-run empires' level, "classic" (default, v1.5),
+"easy", "normal" or "hard" (ai.py)."""
+from __future__ import annotations
+
+import json
+import os
+
+FILENAME = "EC2.CFG"
+DEFAULTS = {"difficulty": "classic"}
+
+
+def load(path: str) -> dict:
+    cfg = dict(DEFAULTS)
+    p = os.path.join(path, FILENAME)
+    if os.path.exists(p):
+        with open(p, encoding="utf-8") as fh:
+            cfg.update(json.load(fh))
+    return cfg
+
+
+def save(path: str, **changes) -> dict:
+    cfg = load(path)
+    cfg.update(changes)
+    with open(os.path.join(path, FILENAME), "w", encoding="utf-8") as fh:
+        json.dump(cfg, fh, indent=1, sort_keys=True)
+        fh.write("\n")
+    return cfg
+
+
+def difficulty(path: str) -> str:
+    from .ai import LEVELS
+    level = str(load(path).get("difficulty", "classic")).lower()
+    return level if level in LEVELS else "classic"

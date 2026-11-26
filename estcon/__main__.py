@@ -16,6 +16,12 @@ def main(argv=None):
     a.add_argument("dir")
     a.add_argument("--players", type=int, default=4, choices=(4, 9, 16, 25))
     a.add_argument("--seed", type=int)
+    a.add_argument("--difficulty", choices=("classic", "easy", "normal", "hard"), default="classic",
+                   help="computer-run (autopilot/rogue) empires: classic = v1.5 (default)")
+    a = sub.add_parser("config", help="show or change a game's sysop options (EC2.CFG)")
+    a.add_argument("dir")
+    a.add_argument("--difficulty", choices=("classic", "easy", "normal", "hard"),
+                   help="computer-run (autopilot/rogue) empires: classic = v1.5")
     a = sub.add_parser("play", help="play locally in this console")
     a.add_argument("dir")
     a.add_argument("--user", default=os.environ.get("USER", "SYSOP").upper())
@@ -58,7 +64,15 @@ def main(argv=None):
     if args.cmd == "new":
         from .state import new_game
         new_game(args.dir, args.players, args.seed)
+        if args.difficulty != "classic":
+            from . import config
+            config.save(args.dir, difficulty=args.difficulty)
         print(f"New {args.players}-player game created in {args.dir}")
+    elif args.cmd == "config":
+        from . import config
+        cfg = config.save(args.dir, difficulty=args.difficulty) if args.difficulty else config.load(args.dir)
+        for k, v in sorted(cfg.items()):
+            print(f"{k}: {v}")
     elif args.cmd == "play":
         from .term import Term
         from .game import play

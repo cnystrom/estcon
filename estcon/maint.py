@@ -15,7 +15,7 @@ from .formats import (DD, CA, BB, SC, TT, ET, SB, ARMY, GB, UNIT_COST,
                       SHIP_SPEED, Fleet, Planet)
 from .state import Game, fill_intel, view_intel, ordinal
 from .formats import write_text
-from . import compat, lock, spelling, turnlog
+from . import ai, compat, config, lock, spelling, turnlog
 
 # result kinds [OBS e11, e25b]: 4 fleet movement, 5 colonize, 6 view.
 # Others are [OURS].
@@ -1403,6 +1403,16 @@ class Turn:
             if home is None:
                 continue
             pl.tax = 65
+            level = config.difficulty(g.path)
+            plan = ai.Planner(self, e, home, level, rogue) if level != "classic" else None
+            if plan:
+                # [IMPROVEMENTS 17] easy/normal/hard (ai.py); classic is v1.5
+                if ai.RANK[level] >= ai.RANK["normal"]:
+                    pl.tax = 55
+                plan.before_merge()
+                plan.settle()
+                if ai.RANK[level] >= ai.RANK["normal"]:
+                    plan.scout()
             mine = [f for f in self.fleets() if f.owner == e]
             at_home = [f for f in mine if (f.x, f.y) == (home.x, home.y) and f.tick >= 1.0
                        and f.speed == 0 and f.mission in (R.NONE, R.GUARD_WORLD, R.GUARD_SB)]
@@ -1433,6 +1443,15 @@ class Turn:
             for f in mine:
                 if f.total_ships() and f.mission == R.NONE and (f.x, f.y) != (home.x, home.y):
                     f.mission, f.tx, f.ty, f.speed = R.SEEK_HOME, home.x, home.y, f.max_speed
+            if plan:
+                plan.mine = [f for f in self.fleets() if f.owner == e]
+                if ai.RANK[level] >= ai.RANK["hard"]:
+                    plan.attack()
+                for pno, want in plan.builds(base is not None).items():
+                    p = g.planets[pno - 1]
+                    for u, n in want.items():
+                        p.set_queued(u, p.queued(u) + n)
+                continue
             # builds
             want = self.pins.get("auto", {}).get(e)
             if want is None:
