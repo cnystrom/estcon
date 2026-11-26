@@ -1,0 +1,907 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How to play: a sample game of Esterian Conquest 2.0</title>
+<style>
+body { max-width: 52em; margin: 2em auto; padding: 0 1em; font: 16px/1.55 Georgia, serif;
+       color: #222; background: #fdfdfb; }
+h1, h2, h3 { font-family: Helvetica, Arial, sans-serif; line-height: 1.2; color: #113; }
+h1 { border-bottom: 3px solid #335; padding-bottom: .2em; }
+h2 { border-bottom: 1px solid #ccd; padding-bottom: .15em; margin-top: 2em; }
+pre { background: #10141c; color: #d8dee9; padding: .8em 1em; overflow-x: auto;
+      font: 13.5px/1.35 "DejaVu Sans Mono", Consolas, monospace; border-radius: 4px; }
+code { font-family: "DejaVu Sans Mono", Consolas, monospace; font-size: .92em;
+       background: #eef; padding: 0 .2em; border-radius: 3px; }
+pre code { background: none; padding: 0; font-size: inherit; }
+table { border-collapse: collapse; margin: 1em 0; }
+th, td { border: 1px solid #bbc; padding: .3em .6em; text-align: left; vertical-align: top; }
+th { background: #e8e8f0; }
+img { max-width: 100%; border: 1px solid #ccc; }
+.toc { background: #f2f2f6; border: 1px solid #ddd; padding: .5em 1.5em; }
+a { color: #224fa8; }
+footer { margin-top: 3em; font-size: .85em; color: #666; border-top: 1px solid #ddd; padding-top: .5em; }
+</style>
+</head>
+<body>
+<h1 id="how-to-play-a-sample-game-of-esterian-conquest-20">How to play: a sample game of Esterian Conquest 2.0</h1>
+<p>This walkthrough follows a short two-player game from the first login to a
+first battle and the capture of an enemy world. Chris Nystrom plays the empire
+"Nystromia"; Barb plays "Barbaria" and mostly stays at home. In eight game years
+Chris settles new worlds, sends a scout, builds a strike fleet, and takes one of
+Barb's colonies.</p>
+<p><strong>Every screen below is real output from EC 2.0 version 2.0.0.</strong> The script
+<code>tools/walkthrough.py</code> played this game and wrote this page. Screens are cut
+between two lines of a session; nothing inside a screen has been retyped or edited.
+Sessions were captured with ANSI colour off (as with <code>estcon play --plain</code>), with
+each typed line echoed the way a terminal shows it.</p>
+<h2 id="reproduce-it">Reproduce it</h2>
+<p>The galaxy and every turn are seeded, so the game comes out the same each time:</p>
+<ul>
+<li>Galaxy: <code>python -m estcon new game --players 4 --seed 2026</code></li>
+<li>Turns: <code>python -m estcon maint game --seed N</code>, with N for each year: 3000: 1, 3001: 2, 3002: 3, 3003: 4, 3004: 5, 3005: 6, 3006: 7, 3007: 1</li>
+<li>Players: <code>python -m estcon play game --user "CHRIS NYSTROM"</code> and
+  <code>python -m estcon play game --user BARB</code>, typing the keys listed in
+  <a href="#appendix-every-key-typed">Appendix: every key typed</a>. Or run
+  <code>python3 tools/walkthrough.py</code>, which does all of it and rewrites this page.</li>
+</ul>
+<p>Each turn (the "maintenance") runs after both players have entered their orders
+for the year. In a real game the sysop runs it once a day.</p>
+<h2 id="1-starting-a-game">1. Starting a game</h2>
+<p>The sysop creates the game files in an empty directory:</p>
+<pre><code class="language-text">$ python -m estcon new game --players 4 --seed 2026
+New 4-player game created in game
+</code></pre>
+<p>Chris logs in for the first time. New players see the FIRST TIME MENU; <code>T</code> starts
+a short tutorial, <code>J</code> joins. He joins, names his empire, and names his home world:</p>
+<pre><code class="language-text">FIRST TIME MENU:
+  H&gt;elp with commands     L&gt;ist current empires     A&gt;nsi color ON/OFF
+  Q&gt;uit back to BBS       J&gt;oin this game           V&gt;iew Game Introduction
+  T&gt;utorial for new players
+FIRST TIME COMMAND &lt;-H,Q,L,J,A,V,T-&gt; j
+Would you like to join the current game? Y/N -&gt; y
+Enter the name of your empire (up to 20 characters) --&gt; Nystromia
+&quot;Nystromia&quot; &lt;- Is this correct? [Y]/N -&gt; y
+
+Esterian Conquest 2.0  (version 2.0.0)
+A clean-room re-creation, compatible with Esterian Conquest 1.5 game files.
+Public domain (Unlicense).
+
+CHRIS, you are &quot;Nystromia&quot;, (Empire #1)
+
+The year is: 3000 A.D.
+
+Last year on: NEVER
+
+You have 60 minutes left to play.
+
+Autopilot is off.
+
+(Press Return)
+
+You have a world in the solar system at X=4, Y=11. Its current production
+is 100 of a possible 100 points (100% efficiency).
+
+Name this world (20 characters or less) -&gt; New Hope
+&quot;New Hope&quot; &lt;- Is this correct? Y/[N] -&gt; y
+
+MAIN MENU:
+  H&gt;elp with commands   A&gt;nsi color ON/OFF         T&gt;otal Planet Database
+  Q&gt;uit back to BBS     G&gt;ENERAL COMMAND MENU...   I&gt;nfo about a Planet
+  X&gt;pert mode ON/OFF    P&gt;LANET COMMAND MENU...    B&gt;rief Empire Report
+  V&gt;iew Partial Map     F&gt;LEET COMMAND MENU...     D&gt;etailed Empire Report
+
+MAIN COMMAND &lt;-H,Q,X,V,A,G,P,F,T,I,B,D-&gt; h
+</code></pre>
+<p>His home is the solar system at (4,11). Like every empire he starts with one world
+producing 100 points a year and four fleets.</p>
+<h2 id="2-asking-for-help">2. Asking for help</h2>
+<p><code>H</code> on any menu lists the commands. EC 2.0 then offers more detail on any of them,
+or the tutorial with <code>?</code>:</p>
+<pre><code class="language-text">MAIN COMMAND &lt;-H,Q,X,V,A,G,P,F,T,I,B,D-&gt; h
+
+H - show this help
+Q - leave the game
+X - turn the option list off or on
+V - show a 17 x 17 part of the galaxy map
+A - ANSI colour on or off
+G - general command menu
+P - planet command menu
+F - fleet command menu
+T - list your planet database
+I - show what you know about a planet
+B - brief empire report
+D - detailed empire report
+
+Details on which command? (letter, ? = tutorial, Enter = done) -&gt; g
+
+Empire-wide commands: status, profile, reports, messages, enemies, the
+galaxy map and autopilot.
+
+Details on which command? (letter, ? = tutorial, Enter = done) -&gt;
+</code></pre>
+<h2 id="3-year-3000-building">3. Year 3000: building</h2>
+<p>New Hope has 35 points to spend in this first year. (From next year, the 50% tax
+rate on its 100 points of production brings in 50 points a year.) Building is done from the PLANET
+menu (<code>P</code>, then <code>B</code>, then <code>S</code> to specify builds). Chris orders an ETAC colony ship
+(20 points) and a scout (15 points). They will be ready next year:</p>
+<pre><code class="language-text">PLANET COMMAND &lt;-H,Q,X,V,C,A,B,I,D,P,T,S,L,U-&gt; b
+
+You have spent 0 out of 35 points.  You have 35 points left to spend.
+
+BUILD ON CURRENT PLANET: &quot;New Hope&quot; IN SYSTEM (4,11):
+H&gt;elp with commands       R&gt;eview current planet    A&gt;bort planet's builds
+Q&gt;uit to previous menu    C&gt;hange current planet    L&gt;ist builds
+X&gt;pert mode ON/OFF        N&gt;ext planet              V&gt;iew Partial Starmap
+P&gt;lanets, List your       S&gt;pecify Build Orders     I&gt;nfo about a Planet
+
+BUILD COMMAND &lt;-H,Q,X,V,P,R,C,N,S,A,L,I-&gt; s
+
+You have spent 0 out of 35 points.  You have 35 points left to spend.
+
+NO. UNIT TYPE          COST  QTY.     NO. UNIT TYPE            COST  QTY.
+&lt;0&gt; DONE                              &lt;5&gt; Troop transports        5  (0)
+&lt;1&gt; Destroyers            5  (0)      &lt;6&gt; ETACs                  20  (0)
+&lt;2&gt; Cruisers             15  (0)      &lt;7&gt; Starbases              50  (0)
+&lt;3&gt; Battleships          45  (0)      &lt;9&gt; Armies                  2  (0)
+&lt;4&gt; Scouts               15  (0)      &lt;10&gt; Ground batteries      20  (0)
+
+Enter the unit's number or &quot;0&quot; if done (0 - 10): [0] -&gt; 6
+How many ETACs (0 - 1) [0] -&gt; 1
+
+You have spent 20 out of 35 points.  You have 15 points left to spend.
+
+NO. UNIT TYPE          COST  QTY.     NO. UNIT TYPE            COST  QTY.
+&lt;0&gt; DONE                              &lt;5&gt; Troop transports        5  (0)
+&lt;1&gt; Destroyers            5  (0)      &lt;6&gt; ETACs                  20  (1)
+&lt;2&gt; Cruisers             15  (0)      &lt;7&gt; Starbases              50  (0)
+&lt;3&gt; Battleships          45  (0)      &lt;9&gt; Armies                  2  (0)
+&lt;4&gt; Scouts               15  (0)      &lt;10&gt; Ground batteries      20  (0)
+
+Enter the unit's number or &quot;0&quot; if done (0 - 10): [0] -&gt; 4
+How many Scouts (0 - 1) [0] -&gt; 1
+
+You have spent 35 out of 35 points.  You have 0 points left to spend.
+
+NO. UNIT TYPE          COST  QTY.     NO. UNIT TYPE            COST  QTY.
+&lt;0&gt; DONE                              &lt;5&gt; Troop transports        5  (0)
+&lt;1&gt; Destroyers            5  (0)      &lt;6&gt; ETACs                  20  (1)
+&lt;2&gt; Cruisers             15  (0)      &lt;7&gt; Starbases              50  (0)
+&lt;3&gt; Battleships          45  (0)      &lt;9&gt; Armies                  2  (0)
+&lt;4&gt; Scouts               15  (1)      &lt;10&gt; Ground batteries      20  (0)
+
+Enter the unit's number or &quot;0&quot; if done (0 - 10): [0] -&gt; 0
+</code></pre>
+<h2 id="4-year-3000-first-fleet-orders">4. Year 3000: first fleet orders</h2>
+<p>Fleets 1 and 2 each hold a cruiser and an ETAC. Chris sends them to colonize the
+two nearest stars, (3,11) and (4,10), and sends destroyer fleet 3 to view the star
+at (5,10). Here is the first order. The order screen shows the arrival year:</p>
+<pre><code class="language-text">FLEET COMMAND &lt;-H,Q,X,V,S,B,F,R,E,C,I,D,T,O,G,M,L,U-&gt; o
+Give orders to which fleet (1 - 4) or [A]bort?  -&gt; 1
+
+Note: All missions also include movement (if required).
+1st Fleet's current mission : Guard/blockade world in System (4,11)
+1st Fleet's current location: Solar System at (4,11)
+
+Possible missions for the 1st Fleet:
+-------------------------------------------------------------------------------
+      &lt;0&gt; None (hold position)            &lt;9&gt; View a World
+      &lt;1&gt; Move Fleet (only)              &lt;12&gt; Colonize a World
+      &lt;2&gt; Seek Home                      &lt;13&gt; Join Another Fleet
+      &lt;3&gt; Patrol a Sector                &lt;14&gt; Rendezvous at Sector
+      &lt;5&gt; Guard/Blockade a World         &lt;15&gt; Salvage Fleet
+      &lt;6&gt; Bombard a World
+-------------------------------------------------------------------------------
+
+Enter the number corresponding to the mission or [A]bort. -&gt; 12
+
+Enter coordinates of the world to colonize:
+
+Enter X coordinate or &lt;A&gt;bort: [4] -&gt; 3
+
+Enter Y coordinate or &lt;A&gt;bort: [10] -&gt; 11
+
+Destination is System (3,11). At maximum speed, travel
+time would be 1 year. ETA would be year 3001 A.D.
+
+The 1st Fleet's maximum speed is 3.
+
+Enter current speed for this fleet (1 - 3): [3] -&gt;
+
+NEW ORDERS:  Colonize world in System (3,11)
+Proceed with orders? [Y]/N -&gt;
+Orders Received.
+
+(Press Return)
+</code></pre>
+<p>After all three orders, the brief fleet list (<code>B</code>) shows where everyone is going:</p>
+<pre><code class="language-text">Fleet      Loc     Dest  Mission               Spd/Max ROE  Ships
+    1   (4,11)   (3,11)  Colonize a World        3/3     6  1CA 1ET
+    2   (4,11)   (4,10)  Colonize a World        3/3     6  1CA 1ET
+    3   (4,11)   (5,10)  View a World            6/6     6  1DD
+    4   (4,11)   (4,11)  Guard/Blockade a Worl   0/6     6  1DD
+</code></pre>
+<h2 id="5-barb-joins-and-declares-war">5. Barb joins and declares war</h2>
+<p>Barb joins as empire #2 at (17,17). She is suspicious of her neighbour from the
+start: on the GENERAL menu, <code>E</code> declares Nystromia an enemy, so her fleets may
+attack Chris's fleets when they meet (if their rules of engagement allow):</p>
+<pre><code class="language-text">GENERAL COMMAND &lt;-H,Q,X,V,I,A,S,P,M,C,R,D,O,E-&gt; e
+
+  1  Nystromia              neutral
+  3  In Civil Disorder      neutral
+  4  In Civil Disorder      neutral
+Change which empire (0 = done) [0] -&gt; 1
+Empire #1 is now an ENEMY.
+Change which empire (0 = done) [0] -&gt; 0
+</code></pre>
+<p>She also sends two colony fleets to nearby stars and a destroyer to look at Chris's
+home system.</p>
+<h2 id="6-the-first-turn">6. The first turn</h2>
+<p>With everyone's orders in, the sysop runs the turn:</p>
+<pre><code class="language-text">$ python -m estcon maint game --seed 1
+Turn complete. The year is now 3001 A.D.
+</code></pre>
+<h2 id="7-year-3001-reports-new-colonies-and-a-scout">7. Year 3001: reports, new colonies and a scout</h2>
+<p>When Chris logs in, his fleets' reports are waiting. Both colony fleets succeeded
+and the destroyer found a rich unowned world (potential 135) at (5,10):</p>
+<pre><code class="language-text">Reports: Current game year is 3001 A.D.
+
+ -&gt; From your 3rd Fleet, located in System(5,10)           Stardate: 30/3000
+ -&gt; Viewing mission report: We have entered System(5,10) and have completed
+ -&gt; a long range viewing analysis of the world found within. The world is
+ -&gt; unowned but has a potential of 135 points. Until ordered otherwise, we
+ -&gt; will be moving out of the solar system.
+ -&gt; &lt;end of transmission&gt;
+
+ -&gt; From your 3rd Fleet, located in Sector(5,10)           Stardate: 39/3000
+ -&gt; Move mission report: We have arrived at our destination and are
+ -&gt; awaiting new orders.
+ -&gt; &lt;end of transmission&gt;
+
+ -&gt; From your 2nd Fleet, located in System(4,10)           Stardate: 52/3000
+ -&gt; Colonization mission report: We have arrived at our target world,
+ -&gt; successfully terraformed it, and have started a new colony. We await
+ -&gt; new orders...
+ -&gt; &lt;end of transmission&gt;
+
+ -&gt; From your 1st Fleet, located in System(3,11)           Stardate: 52/3000
+ -&gt; Colonization mission report: We have arrived at our target world,
+ -&gt; successfully terraformed it, and have started a new colony. We await
+ -&gt; new orders...
+ -&gt; &lt;end of transmission&gt;
+
+All reports seen.
+</code></pre>
+<p>New worlds have to be named. Each starts at 1% of its potential production and grows
+over the years:</p>
+<pre><code class="language-text">You have a world in the solar system at X=4, Y=10. Its current production
+is 1 of a possible 139 points (1% efficiency).
+
+Name this world (20 characters or less) -&gt; Second Light
+&quot;Second Light&quot; &lt;- Is this correct? Y/[N] -&gt; y
+
+You have a world in the solar system at X=3, Y=11. Its current production
+is 1 of a possible 144 points (1% efficiency).
+
+Name this world (20 characters or less) -&gt; Bastion
+&quot;Bastion&quot; &lt;- Is this correct? Y/[N] -&gt; y
+</code></pre>
+<p>Last year's ETAC and scout are in New Hope's stardock. <code>A</code> on the PLANET menu
+(auto-commission) turns everything in stardock into fleets. Then Chris spends this
+year's 50 points: two destroyers, an ETAC and a ground battery. The first planet in
+the build menu is a new colony with nothing to spend, so <code>N</code> moves on to New Hope:</p>
+<pre><code class="language-text">PLANET COMMAND &lt;-H,Q,X,V,C,A,B,I,D,P,T,S,L,U-&gt; a
+1 fleet(s) commissioned.
+</code></pre>
+<pre><code class="language-text">BUILD COMMAND &lt;-H,Q,X,V,P,R,C,N,S,A,L,I-&gt; n
+
+You have spent 0 out of 50 points.  You have 50 points left to spend.
+
+BUILD ON CURRENT PLANET: &quot;New Hope&quot; IN SYSTEM (4,11):
+H&gt;elp with commands       R&gt;eview current planet    A&gt;bort planet's builds
+Q&gt;uit to previous menu    C&gt;hange current planet    L&gt;ist builds
+X&gt;pert mode ON/OFF        N&gt;ext planet              V&gt;iew Partial Starmap
+P&gt;lanets, List your       S&gt;pecify Build Orders     I&gt;nfo about a Planet
+
+BUILD COMMAND &lt;-H,Q,X,V,P,R,C,N,S,A,L,I-&gt; s
+
+You have spent 0 out of 50 points.  You have 50 points left to spend.
+
+NO. UNIT TYPE          COST  QTY.     NO. UNIT TYPE            COST  QTY.
+&lt;0&gt; DONE                              &lt;5&gt; Troop transports        5  (0)
+&lt;1&gt; Destroyers            5  (0)      &lt;6&gt; ETACs                  20  (0)
+&lt;2&gt; Cruisers             15  (0)      &lt;7&gt; Starbases              50  (0)
+&lt;3&gt; Battleships          45  (0)      &lt;9&gt; Armies                  2  (0)
+&lt;4&gt; Scouts               15  (0)      &lt;10&gt; Ground batteries      20  (0)
+
+Enter the unit's number or &quot;0&quot; if done (0 - 10): [0] -&gt; 1
+How many Destroyers (0 - 10) [0] -&gt; 2
+
+You have spent 10 out of 50 points.  You have 40 points left to spend.
+
+NO. UNIT TYPE          COST  QTY.     NO. UNIT TYPE            COST  QTY.
+&lt;0&gt; DONE                              &lt;5&gt; Troop transports        5  (0)
+&lt;1&gt; Destroyers            5  (2)      &lt;6&gt; ETACs                  20  (0)
+&lt;2&gt; Cruisers             15  (0)      &lt;7&gt; Starbases              50  (0)
+&lt;3&gt; Battleships          45  (0)      &lt;9&gt; Armies                  2  (0)
+&lt;4&gt; Scouts               15  (0)      &lt;10&gt; Ground batteries      20  (0)
+
+Enter the unit's number or &quot;0&quot; if done (0 - 10): [0] -&gt; 6
+How many ETACs (0 - 2) [0] -&gt; 1
+
+You have spent 30 out of 50 points.  You have 20 points left to spend.
+
+NO. UNIT TYPE          COST  QTY.     NO. UNIT TYPE            COST  QTY.
+&lt;0&gt; DONE                              &lt;5&gt; Troop transports        5  (0)
+&lt;1&gt; Destroyers            5  (2)      &lt;6&gt; ETACs                  20  (1)
+&lt;2&gt; Cruisers             15  (0)      &lt;7&gt; Starbases              50  (0)
+&lt;3&gt; Battleships          45  (0)      &lt;9&gt; Armies                  2  (0)
+&lt;4&gt; Scouts               15  (0)      &lt;10&gt; Ground batteries      20  (0)
+
+Enter the unit's number or &quot;0&quot; if done (0 - 10): [0] -&gt; 10
+How many Ground Batterys (0 - 1) [0] -&gt; 1
+
+You have spent 50 out of 50 points.  You have 0 points left to spend.
+
+NO. UNIT TYPE          COST  QTY.     NO. UNIT TYPE            COST  QTY.
+&lt;0&gt; DONE                              &lt;5&gt; Troop transports        5  (0)
+&lt;1&gt; Destroyers            5  (2)      &lt;6&gt; ETACs                  20  (1)
+&lt;2&gt; Cruisers             15  (0)      &lt;7&gt; Starbases              50  (0)
+&lt;3&gt; Battleships          45  (0)      &lt;9&gt; Armies                  2  (0)
+&lt;4&gt; Scouts               15  (0)      &lt;10&gt; Ground batteries      20  (1)
+
+Enter the unit's number or &quot;0&quot; if done (0 - 10): [0] -&gt; 0
+</code></pre>
+<p>Auto-commission put the scout and the ETAC in one fleet (5). <code>D</code> (detach) splits the
+scout off into a fleet of its own:</p>
+<pre><code class="language-text">FLEET COMMAND &lt;-H,Q,X,V,S,B,F,R,E,C,I,D,T,O,G,M,L,U-&gt; d
+Detach ships from which fleet (1 - 5) or [A]bort?  -&gt; 5
+How many Scouts (1) [0] -&gt; 1
+How many ETACs (1) [0] -&gt; 0
+The 6th Fleet has been formed.
+</code></pre>
+<p>Then the orders: scout fleet 6 goes to scout the star at (12,12) (mission 11, Scout a
+Solar System), fleet 5's ETAC colonizes (5,10), cruiser fleet 2 returns to guard New
+Hope, fleet 1 colonizes (1,12), and destroyer fleet 3 views (4,15):</p>
+<pre><code class="language-text">Fleet      Loc     Dest  Mission               Spd/Max ROE  Ships
+    1   (3,11)   (1,12)  Colonize a World        3/3     6  1CA 1ET
+    2   (4,10)   (4,11)  Guard/Blockade a Worl   3/3     6  1CA 1ET
+    3   (5,10)   (4,15)  View a World            6/6     6  1DD
+    4   (4,11)   (4,11)  Guard/Blockade a Worl   0/6     6  1DD
+    5   (4,11)   (5,10)  Colonize a World        3/3     0  1ET
+    6   (4,11)  (12,12)  Scout a Solar System    6/6     0  1SC
+</code></pre>
+<p>Finally, a friendly message to Barb from the GENERAL menu (<code>C</code>, communicate). EC 2.0
+also lets you type <code>S</code> here to write to the sysop, or <code>*</code> to write to every empire:</p>
+<pre><code class="language-text">GENERAL COMMAND &lt;-H,Q,X,V,I,A,S,P,M,C,R,D,O,E-&gt; c
+
+Enter an Empire's ID Number to send it a message, or type &quot;L&quot; to
+see a list of empires, or &quot;0&quot; to abort.
+Type &quot;S&quot; to write to the sysop, or &quot;*&quot; to write to every empire.
+
+Empire ID, &lt;L&gt;, &lt;S&gt; or &lt;*&gt;? [0] -&gt; 2
+Enter your message. A blank line ends it.
+ 1: Greetings from Nystromia. We come in peace.
+ 2:
+
+MESSAGE COMMAND CENTER:
+H&gt;elp with commands       L&gt;ist message             R&gt;emove message from memory
+Q&gt;uit to previous menu    S&gt;end (transmit) message  V&gt;iew Partial Starmap
+X&gt;pert mode ON/OFF        E&gt;dit a line              I&gt;nfo about a Planet
+N&gt;ew addressee for message D&gt;elete a line
+C&gt;ontinue message         M&gt;ove a line
+
+MESSAGE COMMAND &lt;-H,Q,X,N,C,L,S,I,E,D,M,R-&gt; s
+Send the message now? [Y]/N -&gt;
+Message sent.
+</code></pre>
+<p>Barb reads it the next time she logs in:</p>
+<pre><code class="language-text">Reports: Current game year is 3001 A.D.
+
+ -&gt; Message from Nystromia (#1), year 3001:
+ -&gt; Greetings from Nystromia. We come in peace.
+
+All reports seen.
+</code></pre>
+<p>She does not answer.</p>
+<h2 id="8-year-3002-preparing-for-trouble">8. Year 3002: preparing for trouble</h2>
+<p>No reply from Barb. Chris declares Barbaria an enemy too, and spends New Hope's 50
+points on four destroyers and six troop transports. This time he picks the planet
+with <code>C</code> (change planet):</p>
+<pre><code class="language-text">GENERAL COMMAND &lt;-H,Q,X,V,I,A,S,P,M,C,R,D,O,E-&gt; e
+
+  2  Barbaria               neutral
+  3  In Civil Disorder      neutral
+  4  In Civil Disorder      neutral
+Change which empire (0 = done) [0] -&gt; 2
+Empire #2 is now an ENEMY.
+Change which empire (0 = done) [0] -&gt; 0
+</code></pre>
+<pre><code class="language-text">BUILD COMMAND &lt;-H,Q,X,V,P,R,C,N,S,A,L,I-&gt; c
+  1  Second Light         (4,10)
+  2  Bastion              (3,11)
+  3  New Hope             (4,11)
+Which planet (1-3) or (A)bort -&gt; 3
+
+You have spent 0 out of 50 points.  You have 50 points left to spend.
+
+BUILD ON CURRENT PLANET: &quot;New Hope&quot; IN SYSTEM (4,11):
+H&gt;elp with commands       R&gt;eview current planet    A&gt;bort planet's builds
+Q&gt;uit to previous menu    C&gt;hange current planet    L&gt;ist builds
+X&gt;pert mode ON/OFF        N&gt;ext planet              V&gt;iew Partial Starmap
+P&gt;lanets, List your       S&gt;pecify Build Orders     I&gt;nfo about a Planet
+
+BUILD COMMAND &lt;-H,Q,X,V,P,R,C,N,S,A,L,I-&gt; s
+
+You have spent 0 out of 50 points.  You have 50 points left to spend.
+
+NO. UNIT TYPE          COST  QTY.     NO. UNIT TYPE            COST  QTY.
+&lt;0&gt; DONE                              &lt;5&gt; Troop transports        5  (0)
+&lt;1&gt; Destroyers            5  (0)      &lt;6&gt; ETACs                  20  (0)
+&lt;2&gt; Cruisers             15  (0)      &lt;7&gt; Starbases              50  (0)
+&lt;3&gt; Battleships          45  (0)      &lt;9&gt; Armies                  2  (0)
+&lt;4&gt; Scouts               15  (0)      &lt;10&gt; Ground batteries      20  (0)
+
+Enter the unit's number or &quot;0&quot; if done (0 - 10): [0] -&gt; 1
+How many Destroyers (0 - 10) [0] -&gt; 4
+
+You have spent 20 out of 50 points.  You have 30 points left to spend.
+
+NO. UNIT TYPE          COST  QTY.     NO. UNIT TYPE            COST  QTY.
+&lt;0&gt; DONE                              &lt;5&gt; Troop transports        5  (0)
+&lt;1&gt; Destroyers            5  (4)      &lt;6&gt; ETACs                  20  (0)
+&lt;2&gt; Cruisers             15  (0)      &lt;7&gt; Starbases              50  (0)
+&lt;3&gt; Battleships          45  (0)      &lt;9&gt; Armies                  2  (0)
+&lt;4&gt; Scouts               15  (0)      &lt;10&gt; Ground batteries      20  (0)
+
+Enter the unit's number or &quot;0&quot; if done (0 - 10): [0] -&gt; 5
+How many Troop Transports (0 - 6) [0] -&gt; 6
+</code></pre>
+<h2 id="9-year-3003-more-colonies-and-a-scout-report">9. Year 3003: more colonies, and a scout report</h2>
+<p>The year 3002 turn brought news from every fleet:</p>
+<pre><code class="language-text">Reports: Current game year is 3003 A.D.
+
+ -&gt; From your 3rd Fleet, located in System(4,15)            Stardate: 1/3002
+ -&gt; Viewing mission report: We have entered System(4,15) and have completed
+ -&gt; a long range viewing analysis of the world found within. The world is
+ -&gt; unowned but has a potential of 132 points. Until ordered otherwise, we
+ -&gt; will be moving out of the solar system.
+ -&gt; &lt;end of transmission&gt;
+
+ -&gt; From your 2nd Fleet, located in System(4,11)            Stardate: 1/3002
+ -&gt; Guard/Blockade World mission report: We have arrived at planet &quot;New
+ -&gt; Hope&quot; in Sector(4,11) and are beginning our guarding/blockading
+ -&gt; assignment.
+ -&gt; &lt;end of transmission&gt;
+
+ -&gt; From your 5th Fleet, located in System(5,10)            Stardate: 8/3002
+ -&gt; Colonization mission report: We have arrived at our target world,
+ -&gt; successfully terraformed it, and have started a new colony. We await
+ -&gt; new orders...
+ -&gt; &lt;end of transmission&gt;
+
+ -&gt; From your 3rd Fleet, located in Sector(4,15)           Stardate: 10/3002
+ -&gt; Move mission report: We have arrived at our destination and are
+ -&gt; awaiting new orders.
+ -&gt; &lt;end of transmission&gt;
+
+ -&gt; From your 1st Fleet, located in System(1,12)           Stardate: 22/3002
+ -&gt; Colonization mission report: We have arrived at our target world,
+ -&gt; successfully terraformed it, and have started a new colony. We await
+ -&gt; new orders...
+ -&gt; &lt;end of transmission&gt;
+
+ -&gt; From your 6th Fleet, located in System(12,12)          Stardate: 36/3002
+ -&gt; Scouting mission report: We are in extended orbit around the world in
+ -&gt; System(12,12). The world is unowned but has a potential value of 117
+ -&gt; points.
+ -&gt; &lt;end of transmission&gt;
+
+All reports seen.
+</code></pre>
+<p>After auto-commissioning, fleet 7 holds everything built in 3001 and 3002. Chris
+detaches its ETAC as fleet 8 and sends it to colonize (4,15), the 132-point world fleet 3
+just viewed. The scout moves on to the star at (13,17), and New Hope builds two
+cruisers and ten armies:</p>
+<pre><code class="language-text">FLEET COMMAND &lt;-H,Q,X,V,S,B,F,R,E,C,I,D,T,O,G,M,L,U-&gt; b
+
+Fleet      Loc     Dest  Mission               Spd/Max ROE  Ships
+    1   (1,12)   (1,12)  None (hold position)    0/3     6  1CA 1ET
+    2   (4,11)   (4,11)  Guard/Blockade a Worl   0/3     6  1CA 1ET
+    3   (4,15)   (4,15)  None (hold position)    0/6     6  1DD
+    4   (4,11)   (4,11)  Guard/Blockade a Worl   0/6     6  1DD
+    5   (5,10)   (5,10)  None (hold position)    0/3     0  1ET
+    6  (12,12)  (12,12)  Scout a Solar System    0/6     0  1SC
+    7   (4,11)   (4,11)  None (hold position)    0/3     6  6DD 6TT 1ET
+
+FLEET COMMAND CENTER:                    E&gt;TA Calculation    O&gt;rder a Fleet
+  H&gt;elp on Options   S&gt;TARBASE MENU...   C&gt;hg ROE,ID,Speed   G&gt;ROUP FLEET ORDER
+  Q&gt;uit: Main Menu   B&gt;rief Fleet List   I&gt;nfo about Planet  M&gt;erge a Fleet
+  X&gt;pert Mode        F&gt;ull Fleet List    D&gt;etach Ships       L&gt;oad TTs w/Armies
+  V&gt;iew Partial Map  R&gt;eview a Fleet     T&gt;ransfer Ships     U&gt;nload TT Armies
+
+FLEET COMMAND &lt;-H,Q,X,V,S,B,F,R,E,C,I,D,T,O,G,M,L,U-&gt; d
+Detach ships from which fleet (1 - 7) or [A]bort?  -&gt; 7
+How many Destroyers (6) [0] -&gt; 0
+How many ETACs (1) [0] -&gt; 1
+How many empty Transports (6) [0] -&gt; 0
+The 8th Fleet has been formed.
+</code></pre>
+<h2 id="10-year-3004-assembling-a-strike-fleet">10. Year 3004: assembling a strike fleet</h2>
+<p>The two new cruisers become fleet 9. <code>M</code> merges them into fleet 7, and <code>L</code> loads six
+armies from New Hope onto fleet 7's six troop transports:</p>
+<pre><code class="language-text">FLEET COMMAND &lt;-H,Q,X,V,S,B,F,R,E,C,I,D,T,O,G,M,L,U-&gt; m
+Merge which fleet (1 - 9) or [A]bort?  -&gt; 9
+Into which fleet (1 - 9) or [A]bort?  -&gt; 7
+Merged into the 7th Fleet.
+
+FLEET COMMAND CENTER:                    E&gt;TA Calculation    O&gt;rder a Fleet
+  H&gt;elp on Options   S&gt;TARBASE MENU...   C&gt;hg ROE,ID,Speed   G&gt;ROUP FLEET ORDER
+  Q&gt;uit: Main Menu   B&gt;rief Fleet List   I&gt;nfo about Planet  M&gt;erge a Fleet
+  X&gt;pert Mode        F&gt;ull Fleet List    D&gt;etach Ships       L&gt;oad TTs w/Armies
+  V&gt;iew Partial Map  R&gt;eview a Fleet     T&gt;ransfer Ships     U&gt;nload TT Armies
+
+FLEET COMMAND &lt;-H,Q,X,V,S,B,F,R,E,C,I,D,T,O,G,M,L,U-&gt; l
+Which fleet (1 - 8) or [A]bort?  -&gt; 7
+Load how many armies (0-6) [6] -&gt; 6
+</code></pre>
+<pre><code class="language-text">Fleet      Loc     Dest  Mission               Spd/Max ROE  Ships
+    1   (1,12)   (1,12)  None (hold position)    0/3     6  1CA 1ET
+    2   (4,11)   (4,11)  Guard/Blockade a Worl   0/3     6  1CA 1ET
+    3   (4,15)   (4,15)  None (hold position)    0/6     6  1DD
+    4   (4,11)   (4,11)  Guard/Blockade a Worl   0/6     6  1DD
+    5   (5,10)   (5,10)  None (hold position)    0/3     0  1ET
+    6  (13,17)  (13,17)  Scout a Solar System    6/6     0  1SC
+    7   (4,11)   (4,11)  None (hold position)    0/5     6  6DD 2CA 6TT (6 loaded)
+    8   (4,13)   (4,15)  Colonize a World        3/3     0  1ET
+</code></pre>
+<h2 id="11-year-3005-what-the-scout-found">11. Year 3005: what the scout found</h2>
+<p>The scout reached (13,17) and found Barb's colony Northgate: one army, no ground
+batteries. It was then spotted by Barb's fleet 1, a cruiser with an ETAC, and fled
+home without losses:</p>
+<pre><code class="language-text">Reports: Current game year is 3005 A.D.
+
+ -&gt; From your 6th Fleet, located in System(13,17)          Stardate: 10/3004
+ -&gt; Scouting mission report: We are in extended orbit around planet
+ -&gt; &quot;Northgate&quot; and have compiled the following data:
+ -&gt;   Owned by: &quot;Barbaria&quot;, (Empire #2)
+ -&gt;   Potential production: 67 points
+ -&gt;   Estimated present production: 8 points
+ -&gt;   Estimated amount of stored goods: 9 points
+ -&gt;   Number of armies: 1
+ -&gt;   Number of ground batteries: 0
+ -&gt;   The planet's stardock appears to be empty.
+ -&gt; &lt;end of transmission&gt;
+
+ -&gt; From your 6th Fleet, located in System(13,17)          Stardate: 19/3004
+ -&gt; Scouting mission report: Sensor contact shows an alien fleet in
+ -&gt; System(13,17) traveling at sublight speed. Closing to check it out...
+ -&gt; &lt;end of transmission&gt;
+
+ -&gt; From your 6th Fleet, located in System(13,17)          Stardate: 19/3004
+ -&gt; Scouting mission report: We have located and identified the alien fleet
+ -&gt; in System(13,17). It is the 1st Fleet of &quot;Barbaria&quot;, (Empire #2). Their
+ -&gt; fleet contains 1 large and 1 medium vessel(s) of unknown type. In
+ -&gt; accordance with our ROE, we are avoiding this enemy fleet...
+ -&gt; &lt;end of transmission&gt;
+
+ -&gt; From your 6th Fleet, located in System(13,17)          Stardate: 19/3004
+ -&gt; Scouting mission report: We were attacked by the 1st Fleet of
+ -&gt; &quot;Barbaria&quot;, (Empire #2) in System(13,17). Our force contained 1 scout.
+ -&gt; Alien force contained 1 cruiser and 1 ETAC ship. To avoid the total
+ -&gt; destruction of our fleet, we were forced to scatter. No alien ships
+ -&gt; were destroyed. Luckily, we suffered no losses. After reassembling our
+ -&gt; fleet, we've decided to seek the safety of a friendly controlled solar
+ -&gt; system at maximum speed. Until ordered otherwise, we are going to avoid
+ -&gt; contact with alien craft. Our new destination is planet &quot;Far Reach&quot;,
+ -&gt; located in System(5,10).
+ -&gt; &lt;end of transmission&gt;
+
+ -&gt; From your 8th Fleet, located in System(4,15)           Stardate: 52/3004
+ -&gt; Colonization mission report: We have arrived at our target world,
+ -&gt; successfully terraformed it, and have started a new colony. We await
+ -&gt; new orders...
+ -&gt; &lt;end of transmission&gt;
+
+All reports seen.
+</code></pre>
+<p>Northgate is weakly held. Chris raises fleet 7's rules of engagement to 8 (fight even
+when outgunned 2:1), then orders it to invade (mission 7):</p>
+<pre><code class="language-text">FLEET COMMAND &lt;-H,Q,X,V,S,B,F,R,E,C,I,D,T,O,G,M,L,U-&gt; c
+Change which fleet (1 - 8) or [A]bort?  -&gt; 7
+Change R&gt;OE, I&gt;D number or S&gt;peed? -&gt; r
+New ROE (0-10) [6] -&gt; 8
+
+FLEET COMMAND CENTER:                    E&gt;TA Calculation    O&gt;rder a Fleet
+  H&gt;elp on Options   S&gt;TARBASE MENU...   C&gt;hg ROE,ID,Speed   G&gt;ROUP FLEET ORDER
+  Q&gt;uit: Main Menu   B&gt;rief Fleet List   I&gt;nfo about Planet  M&gt;erge a Fleet
+  X&gt;pert Mode        F&gt;ull Fleet List    D&gt;etach Ships       L&gt;oad TTs w/Armies
+  V&gt;iew Partial Map  R&gt;eview a Fleet     T&gt;ransfer Ships     U&gt;nload TT Armies
+
+FLEET COMMAND &lt;-H,Q,X,V,S,B,F,R,E,C,I,D,T,O,G,M,L,U-&gt; o
+Give orders to which fleet (1 - 8) or [A]bort?  -&gt; 7
+
+Note: All missions also include movement (if required).
+7th Fleet's current mission : No standing orders
+7th Fleet's current location: Solar System at (4,11)
+
+Possible missions for the 7th Fleet:
+-------------------------------------------------------------------------------
+      &lt;0&gt; None (hold position)            &lt;7&gt; Invade a World
+      &lt;1&gt; Move Fleet (only)               &lt;8&gt; Blitz a World
+      &lt;2&gt; Seek Home                       &lt;9&gt; View a World
+      &lt;3&gt; Patrol a Sector                &lt;13&gt; Join Another Fleet
+      &lt;5&gt; Guard/Blockade a World         &lt;14&gt; Rendezvous at Sector
+      &lt;6&gt; Bombard a World                &lt;15&gt; Salvage Fleet
+-------------------------------------------------------------------------------
+
+Enter the number corresponding to the mission or [A]bort. -&gt; 7
+
+Enter coordinates of the world to invade:
+
+Enter X coordinate or &lt;A&gt;bort: [1] -&gt; 13
+
+Enter Y coordinate or &lt;A&gt;bort: [16] -&gt; 17
+
+Destination is System (13,17). At maximum speed, travel
+time would be 3 years. ETA would be year 3008 A.D.
+
+The 7th Fleet's maximum speed is 5.
+
+Enter current speed for this fleet (1 - 5): [5] -&gt;
+
+NEW ORDERS:  Invade world in System (13,17)
+Proceed with orders? [Y]/N -&gt;
+Orders Received.
+</code></pre>
+<p>Barb, having seen a Nystromian scout at Northgate, orders her fleet 1 to guard the
+colony with ROE 10 (fight anything):</p>
+<pre><code class="language-text">FLEET COMMAND &lt;-H,Q,X,V,S,B,F,R,E,C,I,D,T,O,G,M,L,U-&gt; c
+Change which fleet (1 - 4) or [A]bort?  -&gt; 1
+Change R&gt;OE, I&gt;D number or S&gt;peed? -&gt; r
+New ROE (0-10) [6] -&gt; 10
+
+FLEET COMMAND CENTER:                    E&gt;TA Calculation    O&gt;rder a Fleet
+  H&gt;elp on Options   S&gt;TARBASE MENU...   C&gt;hg ROE,ID,Speed   G&gt;ROUP FLEET ORDER
+  Q&gt;uit: Main Menu   B&gt;rief Fleet List   I&gt;nfo about Planet  M&gt;erge a Fleet
+  X&gt;pert Mode        F&gt;ull Fleet List    D&gt;etach Ships       L&gt;oad TTs w/Armies
+  V&gt;iew Partial Map  R&gt;eview a Fleet     T&gt;ransfer Ships     U&gt;nload TT Armies
+
+FLEET COMMAND &lt;-H,Q,X,V,S,B,F,R,E,C,I,D,T,O,G,M,L,U-&gt; o
+Give orders to which fleet (1 - 4) or [A]bort?  -&gt; 1
+
+Note: All missions also include movement (if required).
+1st Fleet's current mission : No standing orders
+1st Fleet's current location: Solar System at (13,17)
+
+Possible missions for the 1st Fleet:
+-------------------------------------------------------------------------------
+      &lt;0&gt; None (hold position)            &lt;9&gt; View a World
+      &lt;1&gt; Move Fleet (only)              &lt;12&gt; Colonize a World
+      &lt;2&gt; Seek Home                      &lt;13&gt; Join Another Fleet
+      &lt;3&gt; Patrol a Sector                &lt;14&gt; Rendezvous at Sector
+      &lt;5&gt; Guard/Blockade a World         &lt;15&gt; Salvage Fleet
+      &lt;6&gt; Bombard a World
+-------------------------------------------------------------------------------
+
+Enter the number corresponding to the mission or [A]bort. -&gt; 5
+
+Enter coordinates of the world to guard:
+
+Enter X coordinate or &lt;A&gt;bort: [12] -&gt; 13
+
+Enter Y coordinate or &lt;A&gt;bort: [15] -&gt; 17
+
+Destination is System (13,17). At maximum speed, travel
+time would be 1 year. ETA would be year 3006 A.D.
+
+The 1st Fleet's maximum speed is 3.
+
+Enter current speed for this fleet (1 - 3): [3] -&gt;
+
+NEW ORDERS:  Guard/blockade world in System (13,17)
+Proceed with orders? [Y]/N -&gt;
+Orders Received.
+</code></pre>
+<h2 id="12-years-3006-and-3007-the-fleet-travels">12. Years 3006 and 3007: the fleet travels</h2>
+<p>The strike fleet moves at the speed of its slowest ships (5) and needs three years.
+Both players log in, find little news, and quit. The turns run:</p>
+<pre><code class="language-text">$ python -m estcon maint game --seed 6
+Turn complete. The year is now 3006 A.D.
+$ python -m estcon maint game --seed 7
+Turn complete. The year is now 3007 A.D.
+$ python -m estcon maint game --seed 1
+Turn complete. The year is now 3008 A.D.
+</code></pre>
+<h2 id="13-year-3008-the-first-battle">13. Year 3008: the first battle</h2>
+<p>Fleet 7 arrived at Northgate. Its reports tell the story: Barb's guard fleet was
+destroyed for the loss of a destroyer and a transport, then the five remaining armies
+landed and took the planet:</p>
+<pre><code class="language-text">Reports: Current game year is 3008 A.D.
+
+ -&gt; From your 7th Fleet, located in System(13,17)          Stardate: 27/3007
+ -&gt; Invasion mission report: Sensor contact shows an alien fleet in
+ -&gt; System(13,17) traveling at sublight speed. Closing to check it out...
+ -&gt; &lt;end of transmission&gt;
+
+ -&gt; From your 7th Fleet, located in System(13,17)          Stardate: 27/3007
+ -&gt; Invasion mission report: We have located and identified the alien fleet
+ -&gt; in System(13,17). It is the 1st Fleet of &quot;Barbaria&quot;, (Empire #2). Their
+ -&gt; fleet contains 1 large and 1 medium vessel(s) of unknown type.
+ -&gt; Accelerating to engage the enemy...
+ -&gt; &lt;end of transmission&gt;
+
+ -&gt; From your 7th Fleet, located in System(13,17)          Stardate: 27/3007
+ -&gt; Invasion mission report: We successfully intercepted the 1st Fleet of
+ -&gt; &quot;Barbaria&quot;, (Empire #2). We had 2 cruisers, 6 destroyers and 6 troop
+ -&gt; transport ships carrying 6 armies. Alien force contained 1 cruiser and
+ -&gt; 1 ETAC ship. The aliens were completely destroyed. We lost 1 destroyer
+ -&gt; and 1 troop transport ship.
+ -&gt; &lt;end of transmission&gt;
+
+ -&gt; From your 7th Fleet, located in System(13,17)          Stardate: 31/3007
+ -&gt; Invasion mission report: We have successfully invaded and taken planet
+ -&gt; &quot;Northgate&quot; from &quot;Barbaria&quot;, (Empire #2). The target world was defended
+ -&gt; by 1 army. In the attack, we managed to capture 23 production point(s)
+ -&gt; worth of goods. Our force initially contained 2 cruisers, 5 destroyers
+ -&gt; and 5 troop transports carrying 5 armies. We suffered no losses. After
+ -&gt; the smoke cleared, we had 5 armies enforcing control on the planet. We
+ -&gt; are holding our position and are awaiting new orders.
+ -&gt; &lt;end of transmission&gt;
+
+All reports seen.
+</code></pre>
+<p>Barb's side of it:</p>
+<pre><code class="language-text">Reports: Current game year is 3008 A.D.
+
+ -&gt; From your Fleet Command Center:                        Stardate: 27/3007
+ -&gt; We lost all contact with the 1st Fleet shortly after it was attacked by
+ -&gt; the 7th Fleet of &quot;Nystromia&quot;, (Empire #1) in System(13,17). Records
+ -&gt; show the 1st Fleet was composed of 1 cruiser and 1 ETAC ship. According
+ -&gt; to a burnt flight recorder we recovered, the alien force initially
+ -&gt; contained 2 cruisers, 6 destroyers and 6 troop transport ships. The
+ -&gt; flight recorder recorded alien ship casualties of 1 destroyer and 1
+ -&gt; troop transport ship.
+ -&gt; &lt;end of transmission&gt;
+
+ -&gt; From planet &quot;Northgate&quot; in System(13,17):              Stardate: 31/3007
+ -&gt; We have been invaded and conquered by the 7th Fleet of empire
+ -&gt; &quot;Nystromia&quot;, (Empire #1). The invading fleet initially contained 2
+ -&gt; cruisers, 5 destroyers and 5 troop transports carrying 5 armies. We
+ -&gt; failed to inflict any alien casualties. Our defensive force consisted
+ -&gt; of 1 army. When we realized that the battle was lost, we tried to
+ -&gt; destroy anything we thought the aliens could use. We estimate that the
+ -&gt; production of the world is down to 3 point(s) out of a possible 67.
+ -&gt; Unfortunately, the aliens managed to capture 23 production point(s)
+ -&gt; worth of goods.
+ -&gt; &lt;end of transmission&gt;
+
+All reports seen.
+</code></pre>
+<p>Northgate now belongs to Chris. The fleet list shows fleet 7
+holding position over its prize:</p>
+<pre><code class="language-text">Fleet      Loc     Dest  Mission               Spd/Max ROE  Ships
+    1   (1,12)   (1,12)  None (hold position)    0/3     6  1CA 1ET
+    2   (4,11)   (4,11)  Guard/Blockade a Worl   0/3     6  1CA 1ET
+    3   (4,15)   (4,15)  None (hold position)    0/6     6  1DD
+    4   (4,11)   (4,11)  Guard/Blockade a Worl   0/6     6  1DD
+    5   (5,10)   (5,10)  None (hold position)    0/3     0  1ET
+    6   (5,10)   (5,10)  None (hold position)    0/6     0  1SC
+    7  (13,17)  (13,17)  None (hold position)    0/5     8  5DD 2CA 5TT
+    8   (4,15)   (4,15)  None (hold position)    0/3     0  1ET
+</code></pre>
+<h2 id="14-looking-around">14. Looking around</h2>
+<p><code>V</code> shows a 17 x 17 part of the map. Chris asks for it centred on Northgate; in a
+4-player galaxy (18 x 18) the window cannot move that far, so it shows as much as
+fits. "O" marks his own worlds, now including Northgate at (13,17), and "?" stars
+nobody has explored yet:</p>
+<pre><code class="language-text">MAIN COMMAND &lt;-H,Q,X,V,A,G,P,F,T,I,B,D-&gt; v
+
+Enter X coordinate for center of partial map or &lt;A&gt;bort: [4] -&gt; 13
+
+Enter Y coordinate for center of partial map or &lt;A&gt;bort: [11] -&gt; 17
+
+ Map Center at Sector (10,10)
+    +----------------------------------------------------+
+18 -|  .  ?  .  .  .  .  .  .  .  .  .  ?  .  .  .  .  . | &quot;.&quot;= Empty Sector
+17 -|-----------------------------------O-----------?----| &quot;*&quot;= Unowned Planet
+16 -|  .  .  .  .  .  .  .  .  .  .  .  |  .  .  .  .  . | &quot;#&quot;= Owned by Emp #
+15 -|  .  .  O  .  .  .  .  .  ?  .  ?  |  .  .  .  .  . | &quot;O&quot;= Planet You Own
+14 -|  .  .  .  .  .  .  .  .  .  .  .  |  .  .  .  .  . | &quot;?&quot;= Unexplored
+13 -|  .  .  .  .  .  .  .  .  .  .  .  |  .  .  .  .  . |
+12 -|  .  .  .  .  .  .  .  .  .  .  *  |  .  .  .  .  . |   STARMAP MENU
+11 -|  .  O  O  .  .  .  .  .  .  .  .  |  .  .  .  .  . |    7 8 9  Enter
+10 -|  .  .  O  O  .  .  .  .  .  .  .  |  .  .  .  .  ? |    4   6  number to
+ 9 -|  .  .  .  .  .  .  .  .  .  .  .  ?  .  .  .  .  . |    1 2 3  move map.
+ 8 -|  .  .  .  .  .  .  .  .  .  .  .  |  .  ?  .  .  . |   5=show max prod.
+ 7 -|  .  .  .  .  .  .  .  .  .  ?  .  |  .  .  .  .  . |
+ 6 -|  .  .  .  .  .  .  .  .  .  .  .  |  .  .  .  .  . |
+ 5 -|  .  .  .  .  .  .  .  .  .  .  .  |  .  .  .  .  . |
+ 4 -|  .  .  .  .  .  .  .  .  .  .  .  |  .  .  .  .  . |
+ 3 -|  .  .  .  .  .  .  .  .  .  .  .  |  ?  .  .  .  . |
+ 2 -|  .  .  .  .  .  .  .  .  .  .  .  |  .  .  .  .  . |
+    +----------------------------------------------------+
+
+       2  3  4  5  6  7  8  9 10 11 12 13 14 15 16 17 18
+
+Map Command:(1 2 3 4 5 6 7 8 9) [Enter]=quit -&gt;
+</code></pre>
+<p>And the detailed empire report (<code>D</code> on the main menu) sums up eight years of work:</p>
+<pre><code class="language-text">                            Empire Name: Nystromia
+
+Number of Planets     : 7             Rank by Number of Planets    : 1st
+Present Production    : 224           Rank by Present Production   : 1st
+Potential Production  : 793           Tax Rate of Empire           : 50.0%
+Total Available Points: 488           Maximum # of Fleets &amp; Bases  : 500
+Efficiency of Empire  : 28.3%         Current # of Fleets &amp; Bases  : 8
+
+SHIPS &amp; OTHER UNITS IN ACTIVE DUTY      SHIPS &amp; OTHER UNITS IN STARDOCK
+Destroyers     : 7                     Destroyers     : 0
+Cruisers       : 4                     Cruisers       : 0
+Battleships    : 0                     Battleships    : 0
+Scouts         : 1                     Scouts         : 0
+Transports     : 5                     Transports     : 0
+ETACs          : 4                     ETACs          : 0
+StarBases      : 0                     StarBases      : 0
+Armies         : 24
+Ground Batteries: 5
+
+                              Autopilot is OFF.
+</code></pre>
+<h2 id="15-the-turn-log">15. The turn log</h2>
+<p>Every turn EC 2.0 runs is logged with its seed, so the sysop can list and replay them:</p>
+<pre><code class="language-text">$ python -m estcon turns game
+3000 A.D.  turn   years 1  seed 1           2026-11-26T11:23:16  EC 2.0 2.0.0
+3001 A.D.  turn   years 1  seed 2           2026-11-26T11:23:16  EC 2.0 2.0.0
+3002 A.D.  turn   years 1  seed 3           2026-11-26T11:23:16  EC 2.0 2.0.0
+3003 A.D.  turn   years 1  seed 4           2026-11-26T11:23:16  EC 2.0 2.0.0
+3004 A.D.  turn   years 1  seed 5           2026-11-26T11:23:16  EC 2.0 2.0.0
+3005 A.D.  turn   years 1  seed 6           2026-11-26T11:23:16  EC 2.0 2.0.0
+3006 A.D.  turn   years 1  seed 7           2026-11-26T11:23:16  EC 2.0 2.0.0
+3007 A.D.  turn   years 1  seed 1           2026-11-26T11:23:17  EC 2.0 2.0.0
+</code></pre>
+<p><code>--replay</code> reruns a logged turn from the saved copies with the same seed, in a
+scratch directory, and checks the result against the game. Here is the turn that
+produced the battle:</p>
+<pre><code class="language-text">$ python -m estcon maint game --replay 3007
+Replay of the 3007 turn matches the log byte for byte.
+</code></pre>
+<h2 id="where-next">Where next</h2>
+<ul>
+<li>Read the full rules in the <a href="manual.html">manual</a>: ship types, missions, rules of
+  engagement, combat, and the strategy hints.</li>
+<li>In the game, <code>H</code> on any menu, and the tutorial (<code>T</code> on the first-time menu, or <code>?</code>
+  after <code>H</code>).</li>
+</ul>
+<h2 id="appendix-every-key-typed">Appendix: every key typed</h2>
+<p>Each line is one line typed at a prompt (<code>""</code> is a bare Enter). Some prompts appear
+only sometimes, so the script answers them as they come up, and they are not in the
+lists: "(Press Return)" gets Enter, "View them?" (reports) gets <code>NS</code> (non-stop),
+"delete ALL of your reports" gets <code>y</code>, "Proceed with orders?" gets Enter, and a new
+world gets the next name in its owner's list below, confirmed with <code>y</code>.</p>
+<ul>
+<li>Names, Chris: New Hope, Second Light, Bastion, Far Reach, Lantern, Haven</li>
+<li>Names, Barb: Citadel, Northgate, Farside</li>
+</ul>
+<p><strong>3000, Chris:</strong> <code>j</code> <code>y</code> <code>Nystromia</code> <code>y</code> <code>h</code> <code>g</code> <code>""</code> <code>p</code> <code>b</code> <code>s</code> <code>6</code> <code>1</code> <code>4</code> <code>1</code> <code>0</code> <code>q</code> <code>q</code> <code>f</code> <code>o</code> <code>1</code> <code>12</code> <code>3</code> <code>11</code> <code>""</code> <code>o</code> <code>2</code> <code>12</code> <code>4</code> <code>10</code> <code>""</code> <code>o</code> <code>3</code> <code>9</code> <code>5</code> <code>10</code> <code>""</code> <code>b</code> <code>q</code> <code>q</code> <code>y</code></p>
+<p><strong>3000, Barb:</strong> <code>j</code> <code>y</code> <code>Barbaria</code> <code>y</code> <code>g</code> <code>e</code> <code>1</code> <code>0</code> <code>q</code> <code>f</code> <code>o</code> <code>1</code> <code>12</code> <code>13</code> <code>17</code> <code>""</code> <code>o</code> <code>2</code> <code>12</code> <code>13</code> <code>18</code> <code>""</code> <code>o</code> <code>3</code> <code>9</code> <code>4</code> <code>11</code> <code>""</code> <code>q</code> <code>q</code> <code>y</code></p>
+<p><strong>3001, Chris:</strong> <code>p</code> <code>a</code> <code>b</code> <code>n</code> <code>s</code> <code>1</code> <code>2</code> <code>6</code> <code>1</code> <code>10</code> <code>1</code> <code>0</code> <code>q</code> <code>q</code> <code>f</code> <code>d</code> <code>5</code> <code>1</code> <code>0</code> <code>b</code> <code>o</code> <code>6</code> <code>11</code> <code>12</code> <code>12</code> <code>""</code> <code>o</code> <code>5</code> <code>12</code> <code>5</code> <code>10</code> <code>""</code> <code>o</code> <code>2</code> <code>5</code> <code>4</code> <code>11</code> <code>""</code> <code>o</code> <code>1</code> <code>12</code> <code>1</code> <code>12</code> <code>""</code> <code>o</code> <code>3</code> <code>9</code> <code>4</code> <code>15</code> <code>""</code> <code>b</code> <code>q</code> <code>g</code> <code>c</code> <code>2</code> <code>Greetings from Nystromia. We come in peace.</code> <code>""</code> <code>s</code> <code>""</code> <code>q</code> <code>q</code> <code>q</code> <code>y</code></p>
+<p><strong>3001, Barb:</strong> <code>p</code> <code>a</code> <code>q</code> <code>q</code> <code>y</code></p>
+<p><strong>3002, Chris:</strong> <code>g</code> <code>e</code> <code>2</code> <code>0</code> <code>q</code> <code>p</code> <code>b</code> <code>c</code> <code>3</code> <code>s</code> <code>1</code> <code>4</code> <code>5</code> <code>6</code> <code>0</code> <code>q</code> <code>q</code> <code>q</code> <code>y</code></p>
+<p><strong>3002, Barb:</strong> <code>q</code> <code>y</code></p>
+<p><strong>3003, Chris:</strong> <code>p</code> <code>a</code> <code>q</code> <code>f</code> <code>b</code> <code>d</code> <code>7</code> <code>0</code> <code>1</code> <code>0</code> <code>b</code> <code>o</code> <code>8</code> <code>12</code> <code>4</code> <code>15</code> <code>""</code> <code>o</code> <code>6</code> <code>11</code> <code>13</code> <code>17</code> <code>""</code> <code>q</code> <code>p</code> <code>b</code> <code>c</code> <code>4</code> <code>s</code> <code>2</code> <code>2</code> <code>9</code> <code>10</code> <code>0</code> <code>q</code> <code>q</code> <code>q</code> <code>y</code></p>
+<p><strong>3003, Barb:</strong> <code>q</code> <code>y</code></p>
+<p><strong>3004, Chris:</strong> <code>p</code> <code>a</code> <code>q</code> <code>f</code> <code>b</code> <code>m</code> <code>9</code> <code>7</code> <code>l</code> <code>7</code> <code>6</code> <code>b</code> <code>q</code> <code>q</code> <code>y</code></p>
+<p><strong>3004, Barb:</strong> <code>q</code> <code>y</code></p>
+<p><strong>3005, Chris:</strong> <code>f</code> <code>c</code> <code>7</code> <code>r</code> <code>8</code> <code>o</code> <code>7</code> <code>7</code> <code>13</code> <code>17</code> <code>""</code> <code>b</code> <code>q</code> <code>q</code> <code>y</code></p>
+<p><strong>3005, Barb:</strong> <code>f</code> <code>c</code> <code>1</code> <code>r</code> <code>10</code> <code>o</code> <code>1</code> <code>5</code> <code>13</code> <code>17</code> <code>""</code> <code>q</code> <code>q</code> <code>y</code></p>
+<p><strong>3006, Chris:</strong> <code>q</code> <code>y</code></p>
+<p><strong>3006, Barb:</strong> <code>q</code> <code>y</code></p>
+<p><strong>3007, Chris:</strong> <code>q</code> <code>y</code></p>
+<p><strong>3007, Barb:</strong> <code>q</code> <code>y</code></p>
+<p><strong>3008, Chris:</strong> <code>f</code> <code>b</code> <code>q</code> <code>v</code> <code>13</code> <code>17</code> <code>""</code> <code>d</code> <code>""</code> <code>""</code> <code>q</code> <code>y</code></p>
+<p><strong>3008, Barb:</strong> <code>q</code> <code>y</code></p>
+<footer>Esterian Conquest 2.0. Public domain (Unlicense). Generated from walkthrough.md.</footer>
+</body>
+</html>
