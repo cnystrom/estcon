@@ -53,6 +53,12 @@ Byte counts are the bytes that changed. "rec" numbers start at 0.
 | f3 | original turn program on f2 | FLEETS repacked (EC 2.0's commissioned fleet 5, record 17, moved to record 5 and all links renumbered); PLAYER fleet first/last; SETUP slot 1 = 116 / 2; RESULTS next link on every kept line; idle new fleet gets byte 34 = 1 | fleet file packing ("Packing fleet database" on its screen), SETUP slots = start-of-turn production/planets |
 | f4/f5 | same check on the corrected EC 2.0 game | only the random colony growth differs | |
 | c1 | game made by EC 2.0, joined and run by the original | (compared) | the original accepts EC 2.0's files; its turn equals EC 2.0's byte for byte |
+| m1-m3 | four move orders each to empty sectors 1-5 away at speeds 1-6, then 2 turns | positions, fractions (13/19), field 25, move reports | movement model (section 6) |
+| m4 | view at speeds 6 and 3, colonize at speed 1, move into a system at speed 3, 2 turns | as above, view/colonize reports | world missions; view backs out of the system |
+| m5 | move with "Order Fleet into the system?" answered N and Y, 2 turns | byte 34 0 or 1 at the order; arrival depth | byte 34 = enter the system; N stops at the sector edge |
+| ui1 | screens only: fleet menu, planet menu, move prompts, ANSI starmap | nothing | menu column starts and prompt texts (section 7) |
+| cA-cI | two-empire scenarios written by EC 2.0's own save code (scen.py), then the original's turn, several reruns each (cA r2-r9, cC r2-r7) | fleets, RESULTS, PLANETS, DATABASE | contact is random; reports and their byte 0; combat outcomes (section 8) |
+| oD1/oE1/oF1/oG1 | bombard, invade, blitz and invade-a-weak-world ordered through the original's order screen, then two independent turns each (-t1-a, -t2-a) | FLEETS 10/31/32/34 at the order; after the turn planets, fleets, RESULTS, DATABASE | world orders set byte 34 = 1; assault texts and effects (section 8) |
 
 ## 3. Record layouts
 
@@ -120,7 +126,7 @@ A merged-away fleet keeps its record but is unlinked (e28b), so lists are walked
 0 PStr[72] text, 73 i32 link, 77 i32 next message, 81 u16 year, 83 u8 line count, 84 u8 sender.
 
 ### RESULTS.DAT (84 bytes per line)
-0 kind (4 move, 5 colonize, 6 view), 1 PStr[72] text, 74 i32 previous report (on every line), 78 i32 next report (first line only), 82 u16 year.
+0 number of lines in the report, header and end line included, on every line of it (c-series: every combat report checked; earlier "kind" values 4/5/6 were these counts), 1 PStr[72] text, 74 i32 previous report (on every line), 78 i32 next report (first line only), 82 u16 year.
 
 The original builds every line in one reused string buffer, so a short line keeps the tail of the longer lines before it after its length byte (e11, e25b, e31). EC 2.0 does the same. Message records show the same effect.
 
@@ -130,6 +136,7 @@ Report line breaks: a word is added while the line plus the word is at most 71 c
 Record = (empire-1) * planets + (planet-1). 0 PStr[20] name ("UNKNOWN"), 21 owner (FF = unknown), 22/24/33/39 year stamps, 28 potential, 29 production, 30 stored u16, 35 armies, 37 batteries.
 - A view stamps 22 and 33 (e11).
 - Full knowledge stamps 22, 24 and 39 (e08, e25b).
+- A conquest writes byte 32 = 2 for the planet in both empires' records, with the stamps at 22/24/33/39 (oE1, oF1-t1, oG1-t1). In oF1-t2-a and oG1-t2-a the conqueror's byte 32 was 255 instead; what decides this is not known yet.
 
 ### CONQUEST.DAT (10 bytes)
 0 u16 year, 2 players, 3..9 = 1.
@@ -147,13 +154,15 @@ ASCII grid. EC 2.0's output is byte-identical to the original's.
 
 ## 4. Compatibility results so far
 
-- Keystroke experiments replayed in EC 2.0: **24 of 24 identical** to the original's files (builds, tax, ROE, commissions, starbases, messages, autopilot, view/colonize/move orders, join and merge).
-- Turns: EC 2.0's turn on the original's snapshots is identical for no orders, DD build, mixed build, BB build and starbase upkeep.
-  - View and colonize turns differ only in the stardate digits printed in the report header (section 6).
-  - The move turn (e31) differs in positions and stardates.
-- A new game made by EC 2.0 was joined by the original player program and run by the original turn program. Every .DAT file equals EC 2.0's own turn byte for byte. Only the RANKINGS.TXT title differs ("EC 2.0" vs the original's name).
-- A 4-turn game played only in EC 2.0 (colony, view, builds, a commissioned fleet, kept reports) loads in the original player program, which shows the same reports, totals and fleets. The original turn program runs on it. EC 2.0's turn on the same files matches the original's except for the random growth of one colony (f3/f5).
-- EC 2.0 plays on the files the original's turn wrote, runs a further turn, and the result passes a load/save round trip.
+Harnesses in `docs/lab/` (run from the lab directory with the snapshots):
+
+- `compare_ui.py`: keystroke experiments replayed in EC 2.0: **29 of 29 identical**, including the m1-m5 move/view/colonize orders.
+- `compare.py`: EC 2.0's turn on the original's bases: **19 of 23 identical, 3 more identical except random colony growth.** The last one (e31) differs in a fleet-order detail handled by a hypothesis.
+- `combat_replay.py`: the c- and o-series runs replayed in EC 2.0 with the random draws (contact stardate, finder, ships lost, goods captured) pinned to what the original's reports show: **28 of 31 identical** apart from random growth.
+  - oD1-t2-a: PLAYER total production 98 vs 99, from random growth.
+  - oF1-t2-a and oG1-t2-a: DATABASE byte 32 is 255 in the original, 2 in EC 2.0 (section 3).
+- A new game made by EC 2.0 was joined and run by the original: every .DAT file equals EC 2.0's own turn byte for byte. Only the RANKINGS.TXT title differs ("EC 2.0", deliberate).
+- A 4-turn EC 2.0 game loads in the original player and turn programs (f-series).
 
 ## 5. Growth fit (g-series)
 
@@ -164,24 +173,44 @@ The original's growth is random and seeded from the clock (the same start gave d
 - r is uniform on 0..1.
 - A new colony neither grows nor pays in its first year.
 
-## 6. Not yet matched
+## 6. Movement (m-series, e30/e31)
 
-**Movement timing (e30/e31).** Facts observed:
+- Each stardate (52 per year) a fleet has budget b = rnd(speed/52) sectors (Real48 rounding after every operation; results depend on the absolute position).
+- Field 25 is depth inside a solar system (0 in deep space, 1.0 in orbit). Leaving uses up depth first; the rest moves the fleet: px = rnd(px + rnd(rnd(b*dx)/dist)) toward the target sector's centre.
+- Byte 34 = 1: the fleet enters the system on arrival (depth grows to 1.0). A move with byte 34 = 0 stops when it enters the target sector. World missions are always ordered with byte 34 = 1 (oD1-oG1).
+- Colonize arrives at depth >= 1-1e-9; bombard arrival keeps the depth before the step.
+- Reports say "System" when depth > 0 and "Sector" otherwise, whether or not a planet is there.
+- A view converts to a move back out at maximum speed (m4: back out at stardates 26 and 35).
+- Arrival stardates seen: 31 and 44 along an axis, 26/52 for one sector at speeds 6/3; all match EC 2.0 (tests/test_movement.py).
 
-- Speed 6 → System 1 sector away: arrival at stardate 26.
-- Speed 3, same trip: arrival at stardate 52.
-- Speed 6, sector 3 away: report at stardate 31, ends at fraction 2/26 into the target sector.
-- Speed 3, sector 2 away (along x, and along y): report at stardate 44, fraction 1/26.
-- Speed 3, sector 4.24 away diagonally: after one turn it had moved exactly 2.0 sectors.
-- The order screen's ETA is ceil(distance / max speed) years.
+## 7. Screens (ui1)
 
-System arrivals fit distance × 156 / speed stardates, but the sector moves don't fit that rule yet. More single-fleet runs (several distances and speeds) are needed.
+- Main menu columns start at 0/24/51, general menu 0/26/51, planet menu ("PLANET COMMANDS:") 0/20/39/60, fleet menu 0/21/41/61.
+- Move order: "Enter destination: X coordinate or <A>bort:", then for a sector with a star "There's a solar system at (x,y)." and "Order Fleet into the system?" Y/[N].
+- Input errors: 'Invalid Input - Answer "Y" or "N".' and 'Invalid Input - "x" is not a response.'
+- Login reports: "Reports: Current game year is N A.D.", each line with " -> " in front, "Delete this report Y/[N] ->" after each, "There are more reports. Continue? [Y]es, <N>o, <NS> (non-stop) ->" between them. Seen on the combat runs.
+- The ANSI starmap draws with full-screen cursor positioning; only screenshots exist, EC 2.0 keeps its line-mode map.
 
-**Our own model, not yet fitted:**
-- Combat, invasion, blitz and bombing results
-- Detection
-- Scouting and salvage reports
-- Rogue/autopilot play
-- Report wording for those events
+## 8. Combat and assaults (c- and o-series)
 
-These need two-player experiments.
+Observed:
+- Fleets meet only if their empires declared each other enemies (cI) and both are inside the system or both in deep space. Contact is random, about once in 40 stardates per pair.
+- The finder gets "Sensor contact shows an alien fleet ... traveling at a translight speed of N" (or "sublight speed") and "We have located and identified ...", unless the target has no guns or the finder's empire already identified that fleet this year (oG1-t1-a).
+- A guard fleet whose world is threatened says "The alien fleet seems to be preparing to {bombard|invade|blitz} our planet" and then either intercepts or "However, we are unable to intercept alien fleet."
+- Report prefixes by mission: "Guard/Blockade World", "Bombardment", "Invasion", "Blitz", "Seek-Home" + " mission report: ".
+- Size words in identification: DD small, CA and TT medium, BB and ET large.
+- A fleet left without guns but with ships scatters; if both lost their last guns, only the found fleet scattered (one sample). It seeks the nearest other friendly world at maximum speed and ROE 0, setting off within the same stardate. A guard fleet with no world to run to aborts its mission ("Since we have lost all of our warships in combat ...") and holds at ROE 0.
+- Wipe-outs produce a Fleet Command Center "We lost all contact ..." report; both sides gone gives "After reviewing the debris ...".
+- Bombard (oD1): reported lost with all hands but the fleet record is unchanged; 1 army, 0-1% of factories and 15% of stored goods destroyed.
+- Invade/blitz: texts as in tests/test_invasion.py, including "conquored" and "1 ground battery ." (sic). Planet status byte 92 becomes 0. "We suffered no losses." / "We failed to inflict any alien casualties." when nothing was lost (oG1-t1-a).
+
+Our fits (marked [OURS] in the code): the contact rate, the attrition model (simultaneous volleys, hit chance 0.7, hulls DD 1, CA 2, BB 6), battery and army losses in assaults, goods captured (0.834 x stored for invade, 1.27-1.36 x for blitz) and the production left.
+
+## 9. Not yet matched
+
+- Exact random distributions: contact rate, combat attrition, assault losses, goods captured and production left (fits in section 8).
+- DATABASE byte 32 = 255 after a conquest in two of the runs (section 3).
+- Failed invasions and blitzes, and starbase combat: not seen yet; the wording in the code is [OURS].
+- Scouting and salvage reports, rogue/autopilot play.
+- The ANSI full-screen starmap (section 7).
+- The file effect of "Delete this report" on a single report (EC 2.0 unlinks it from the chain).
