@@ -48,6 +48,66 @@ NO_LOSS = [
     '<end of transmission>']
 
 
+# [OBS oH1-t1-a]
+GROUND_FAIL = [
+    'From your 3rd Fleet, located in System(5,15)           Stardate: 21/3000',
+    'Invasion mission report: Our invasion attempt was defeated. We failed ',
+    'to take planet "Janeworld" from "Beta", (Empire #2). The target world ',
+    'was defended by 40 armies. We managed to destroy 2 armies, 2% of the ',
+    'factories and 8% of the stored goods (production points). Our force ',
+    'initially contained 2 cruisers and 5 troop transports carrying 5 ',
+    'armies. In the raid, we lost 5 armies. We are holding our position and ',
+    'are awaiting new orders.',
+    '<end of transmission>',
+]
+# [OBS oH1-t1-a]
+GROUND_FAIL_DEF = [
+    'From planet "Janeworld" in System(5,15):               Stardate: 21/3000',
+    'We have just repelled an invasion attempt by the 3rd Fleet of empire ',
+    '"Alpha", (Empire #1). The invading fleet initially contained 2 cruisers ',
+    'and 5 troop transports carrying 5 armies. We managed to destroy 5 ',
+    'armies. Our defensive force consisted of 40 armies. In the attack, we ',
+    'lost 2 armies, 2% of the factories and 8% of the stored goods ',
+    '(production points). ',
+    '<end of transmission>',
+]
+# [OBS oI1-t1-a]
+BATTERY_FAIL = [
+    'From your 3rd Fleet, located in System(5,15)           Stardate: 21/3000',
+    'Invasion mission report: Our invasion attempt was defeated. We failed ',
+    'to take planet "Janeworld" from "Beta", (Empire #2). The target world ',
+    'was defended by 10 ground batteries and 10 armies. We were unable to ',
+    'inflict any noticeable damage or casualties. Our force initially ',
+    'contained 1 destroyer and 5 troop transports carrying 5 armies. In the ',
+    'raid, we lost 1 destroyer. We are holding our position and are awaiting ',
+    'new orders.',
+    '<end of transmission>',
+]
+# [OBS oK1-t1-a]
+BLITZ_FAIL = [
+    'From your Fleet Command Center:                        Stardate: 21/3000',
+    'We have lost all contact with the 3rd Fleet shortly after it began its ',
+    'blitz attempt against planet "Janeworld" in System(5,15), owned by ',
+    '"Beta", (Empire #2). According to the fleet\'s last report, the target ',
+    'world was defended by 4 ground batteries and 40 armies. We have been ',
+    'unable to confirm any alien casualties. Records show that the 3rd Fleet ',
+    'was composed of 5 troop transports carrying 5 armies, with all hands ',
+    'presumed lost.',
+    '<end of transmission>',
+]
+# [OBS oK1-t1-a]
+BLITZ_FAIL_DEF = [
+    'From planet "Janeworld" in System(5,15):               Stardate: 21/3000',
+    'We have just repelled a blitz attack by the 3rd Fleet of empire ',
+    '"Alpha", (Empire #1). The blitzing fleet initially contained 5 troop ',
+    'transports carrying 5 armies. The attackers were totally destroyed. Our ',
+    'defensive force consisted of 4 ground batteries and 40 armies. In the ',
+    'attack, we lost none of the factories and no stored goods worth ',
+    'mentioning. ',
+    '<end of transmission>',
+]
+
+
 def setup():
     g = Game.load(fresh(seed=11))
     for e, name in ((1, "Alpha"), (2, "Beta")):
@@ -95,6 +155,63 @@ class InvasionTest(unittest.TestCase):
         self.assertEqual(lines(g, 1), NO_LOSS)
         self.assertIn("We failed to inflict any alien casualties. Our defensive force "
                       "consisted of 2 armies.", " ".join(l.strip() for l in lines(g, 2)))
+
+    def run_assault(self, g, p, f, sd=21, **pins):
+        t = maint.Turn(g, random.Random(1))
+        t.stardate = sd
+        t.pins = pins
+        t.assault(f, p, t.fleet_who(f), t.where(f.x, f.y, f.tick))
+        return t
+
+    def test_invasion_beaten_on_the_ground(self):
+        # [OBS oH1-t1-a] 2 CA + 5 TT/5 armies against 40 armies
+        g, p, f = setup()
+        p.batteries, p.armies, p.stored = 0, 40, 85.0
+        f.bb, f.ca, f.tt_loaded = 0, 2, 5
+        self.run_assault(g, p, f, inv_ships={CA: 2, TT: 5}, lost_arm=5, def_lost=2,
+                         production=97.9, stored_pct=8)
+        self.assertEqual(lines(g, 1), GROUND_FAIL)
+        self.assertEqual(lines(g, 2), GROUND_FAIL_DEF)
+        self.assertEqual((p.owner, p.armies), (2, 38))
+        self.assertEqual(round(p.stored, 1), 78.2)
+        self.assertEqual((f.ca, f.tt, f.tt_loaded, f.mission, f.roe), (2, 5, 0, R.NONE, 10))
+
+    def test_invasion_stopped_by_the_batteries(self):
+        # [OBS oI1-t1-a] 1 DD + 5 TT/5 armies against 10 batteries
+        g, p, f = setup()
+        p.batteries, p.armies = 10, 10
+        f.bb, f.dd, f.tt_loaded = 0, 1, 5
+        self.run_assault(g, p, f, inv_ships={TT: 5})
+        self.assertEqual(lines(g, 1), BATTERY_FAIL)
+        self.assertEqual((p.owner, p.batteries, p.armies), (2, 10, 10))
+        self.assertEqual((f.dd, f.tt_loaded, f.mission, f.roe), (0, 5, R.NONE, 0))
+
+    def test_failed_blitz_reports_the_fleet_lost_but_keeps_its_record(self):
+        # [OBS oK1-t1-a] 5 TT/5 armies against 4 batteries and 40 armies
+        g, p, f = setup()
+        p.armies = 40
+        f.bb, f.tt_loaded, f.mission = 0, 5, R.BLITZ
+        self.run_assault(g, p, f, tt_lost=5, inside=0, lost_arm=5)
+        self.assertEqual(lines(g, 1), BLITZ_FAIL)
+        self.assertEqual(lines(g, 2), BLITZ_FAIL_DEF)
+        self.assertEqual((f.tt_loaded, f.mission, f.roe), (5, R.BLITZ, 0))
+
+    def test_conquest_intel_byte_32(self):
+        # [OBS oJ1, oN1] old owner's number in the old owner's record; the
+        # conqueror's is 255 unless it wiped out an old-owner fleet there
+        for killed, want in ((False, 255), (True, 2)):
+            g, p, f = setup()
+            p.batteries, p.armies = 0, 2
+            f.bb, f.ca, f.tt_loaded = 0, 2, 5
+            t = self.run_assault(g, p, f, inv_ships={CA: 2, TT: 5}, lost_arm=0,
+                                 got=30.0, production=30.0)
+            if killed:
+                t.kills.add((1, 2, p.x, p.y))
+            for e, old, pl in t.conquests:
+                it = g.intel_for(e, g.planet_no(pl))
+                it.raw[32] = old if (e, old, pl.x, pl.y) in t.kills else 255
+            no = g.planet_no(p)
+            self.assertEqual((g.intel_for(1, no).raw[32], g.intel_for(2, no).raw[32]), (want, 2))
 
     def test_invasion_without_pins_takes_or_fails_cleanly(self):
         for seed in range(1, 20):

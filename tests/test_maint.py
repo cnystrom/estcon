@@ -207,3 +207,21 @@ class PackingTest(unittest.TestCase):
         g = maint.run(d, seed=1)
         raw = Game.load(d).setup.raw
         self.assertEqual((int.from_bytes(raw[13:15], "little"), raw[63]), (116, 2))
+
+
+class ReportDeleteTest(unittest.TestCase):
+    def test_delete_relinks_both_ways_and_keeps_lines(self):
+        # [OBS rd1] three reports, delete the middle one
+        g = Game.load(fresh(seed=3))
+        for n in range(3):
+            g.add_result(1, 0, [f"head {n}", "body", "<end of transmission>"])
+        heads = [1, 4, 7]
+        g.delete_report(1, heads[1])
+        self.assertEqual(len(g.results), 9)
+        self.assertEqual(g.results[heads[0] - 1].next, heads[2])
+        self.assertEqual(g.results[heads[2] - 1].flag, heads[0])
+        self.assertEqual(g.results[heads[2]].flag, heads[1])  # later lines untouched
+        self.assertEqual([r[0].text for r in g.reports(1)], ["head 0", "head 2"])
+        g.delete_report(1, heads[2])
+        self.assertEqual(g.player(1).res_last, heads[0])
+        self.assertEqual(g.results[heads[0] - 1].next, 0)
