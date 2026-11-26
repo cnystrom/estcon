@@ -19,7 +19,9 @@ All notable changes to Esterian Conquest 2.0. Dates are in America/Denver time.
   the turn log and replays, every `estcon` command, and the differences from v1.5.
 - New walkthrough, `docs/walkthrough.md` and `docs/walkthrough.html`: a seeded
   two-player sample game. Every screen is captured from the game by
-  `tools/walkthrough.py`, which can replay it.
+  `tools/walkthrough.py`, which can replay it. The walkthrough now has the
+  player bring up the starmap (and other reports) before acting on coordinates
+  or other facts, so each fact appears on a real screen first.
 - New tools: `tools/capture.py` (scripted sessions), `tools/walkthrough.py`,
   `tools/mkhtml.py` (Markdown to standalone HTML).
 - README, IMPROVEMENTS and the Windows `WINDOWS.txt` brought up to date and linked to the manual.

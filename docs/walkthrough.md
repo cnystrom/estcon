@@ -6,7 +6,8 @@ first battle and the capture of an enemy world. Chris Nystrom plays the empire
 Chris settles new worlds, sends a scout, builds a strike fleet, and takes one of
 Barb's colonies.
 
-**Every screen below is real output from EC 2.0 version 2.0.0.** The script
+**Every screen below is real output from the current code (v2.0.0 plus the
+post-release fixes listed in the [CHANGELOG](../CHANGELOG.md)).** The script
 `tools/walkthrough.py` played this game and wrote this page. Screens are cut
 between two lines of a session; nothing inside a screen has been retyped or edited.
 Sessions were captured with ANSI colour off (as with `estcon play --plain`), with
@@ -79,8 +80,8 @@ MAIN MENU:
 MAIN COMMAND <-H,Q,X,V,A,G,P,F,T,I,B,D-> h
 ```
 
-His home is the solar system at (4,11). Like every empire he starts with one world
-producing 100 points a year and four fleets.
+The naming screen gives his home as the solar system at X=4, Y=11, producing
+100 of a possible 100 points.
 
 ## 2. Asking for help
 
@@ -113,10 +114,59 @@ Details on which command? (letter, ? = tutorial, Enter = done) ->
 
 ## 3. Year 3000: building
 
-New Hope has 35 points to spend in this first year. (From next year, the 50% tax
-rate on its 100 points of production brings in 50 points a year.) Building is done from the PLANET
-menu (`P`, then `B`, then `S` to specify builds). Chris orders an ETAC colony ship
-(20 points) and a scout (15 points). They will be ready next year:
+Before spending anything, Chris checks the detailed empire report (`D` on the main
+menu). It shows a 50% tax rate, 35 points on hand, and four fleets. From next year,
+50% of New Hope's 100 points of production will bring in 50 points a year:
+
+```text
+MAIN COMMAND <-H,Q,X,V,A,G,P,F,T,I,B,D-> d
+
+This function displays your empire information in detailed format
+to allow you to capture it to a text file.
+Confirm: Display report? [Y]/N ->
+
+                            Empire Name: Nystromia
+
+Number of Planets     : 1             Rank by Number of Planets    : 1st
+Present Production    : 100           Rank by Present Production   : 1st
+Potential Production  : 100           Tax Rate of Empire           : 50.0%
+Total Available Points: 35            Maximum # of Fleets & Bases  : 500
+Efficiency of Empire  : 100.0%        Current # of Fleets & Bases  : 4
+
+SHIPS & OTHER UNITS IN ACTIVE DUTY      SHIPS & OTHER UNITS IN STARDOCK
+Destroyers     : 2                     Destroyers     : 0
+Cruisers       : 2                     Cruisers       : 0
+Battleships    : 0                     Battleships    : 0
+Scouts         : 0                     Scouts         : 0
+Transports     : 0                     Transports     : 0
+ETACs          : 2                     ETACs          : 0
+StarBases      : 0                     StarBases      : 0
+Armies         : 10
+Ground Batteries: 4
+
+                              Autopilot is OFF.
+```
+
+The brief report (`B`) lists the planet and the four fleets. Fleets 1 and 2 each
+hold a cruiser and an ETAC; fleets 3 and 4 are single destroyers, all still at
+New Hope:
+
+```text
+MAIN COMMAND <-H,Q,X,V,A,G,P,F,T,I,B,D-> b
+
+Planet                    Loc   Cur   Max  Points   Arm   GB
+New Hope               (4,11)   100   100      35    10    4
+
+Fleet      Loc     Dest  Mission               Spd/Max ROE  Ships
+    1   (4,11)   (4,11)  Guard/Blockade a Worl   0/3     6  1CA 1ET
+    2   (4,11)   (4,11)  Guard/Blockade a Worl   0/3     6  1CA 1ET
+    3   (4,11)   (4,11)  Guard/Blockade a Worl   0/6     6  1DD
+    4   (4,11)   (4,11)  Guard/Blockade a Worl   0/6     6  1DD
+```
+
+Building is done from the PLANET menu (`P`, then `B`, then `S` to specify builds).
+Chris orders an ETAC colony ship (20 points) and a scout (15 points). They will be
+ready next year:
 
 ```text
 PLANET COMMAND <-H,Q,X,V,C,A,B,I,D,P,T,S,L,U-> b
@@ -169,9 +219,53 @@ Enter the unit's number or "0" if done (0 - 10): [0] -> 0
 
 ## 4. Year 3000: first fleet orders
 
-Fleets 1 and 2 each hold a cruiser and an ETAC. Chris sends them to colonize the
-two nearest stars, (3,11) and (4,10), and sends destroyer fleet 3 to view the star
-at (5,10). Here is the first order. The order screen shows the arrival year:
+Chris has not looked at the map yet, so he does not know where the nearby stars
+are. `V` on the main menu shows a 17 x 17 part of the galaxy. He presses Enter
+twice to centre it on New Hope (the prompts default to his home, 4 and 11):
+
+```text
+MAIN COMMAND <-H,Q,X,V,A,G,P,F,T,I,B,D-> v
+
+Enter X coordinate for center of partial map or <A>bort: [4] ->
+
+Enter Y coordinate for center of partial map or <A>bort: [11] ->
+
+ Map Center at Sector (9,10)
+    +----------------------------------------------------+
+18 -|  .  .  ?  |  .  .  .  .  .  .  .  .  ?  .  .  .  . | "."= Empty Sector
+17 -|  .  .  .  |  .  .  .  .  .  .  .  .  ?  .  .  .  ? | "*"= Unowned Planet
+16 -|  ?  .  .  |  .  .  .  .  .  .  .  .  .  .  .  .  . | "#"= Owned by Emp #
+15 -|  .  .  .  ?  .  .  .  .  .  ?  .  ?  .  .  .  .  . | "O"= Planet You Own
+14 -|  .  .  .  |  .  .  .  .  .  .  .  .  .  .  .  .  . | "?"= Unexplored
+13 -|  .  .  .  |  .  .  .  .  .  .  .  .  .  .  .  .  . |
+12 -|  ?  .  .  |  .  .  .  .  .  .  .  ?  .  .  .  .  . |   STARMAP MENU
+11 -|--------?--O----------------------------------------|    7 8 9  Enter
+10 -|  .  .  .  ?  ?  .  .  .  .  .  .  .  .  .  .  .  . |    4   6  number to
+ 9 -|  .  .  .  |  .  .  .  .  .  .  .  .  ?  .  .  .  . |    1 2 3  move map.
+ 8 -|  .  .  .  |  .  .  .  .  .  .  .  .  .  .  ?  .  . |   5=show max prod.
+ 7 -|  .  .  .  |  .  .  .  .  .  .  ?  .  .  .  .  .  . |
+ 6 -|  .  .  .  |  .  .  .  .  .  .  .  .  .  .  .  .  . |
+ 5 -|  .  .  .  |  .  .  .  .  .  .  .  .  .  .  .  .  . |
+ 4 -|  .  .  .  |  .  .  .  .  .  .  .  .  .  .  .  .  . |
+ 3 -|  ?  .  .  |  .  .  .  .  .  .  .  .  .  ?  .  .  . |
+ 2 -|  .  .  .  |  .  .  .  .  .  .  .  .  .  .  .  .  . |
+    +----------------------------------------------------+
+
+       1  2  3  4  5  6  7  8  9 10 11 12 13 14 15 16 17
+
+Map Command:(1 2 3 4 5 6 7 8 9) [Enter]=quit ->
+```
+
+How to read it: X runs along the bottom, Y up the left side. "O" is a world you
+own, "?" is a star nobody has explored yet, and "." is empty space. The crosshair
+marks the sector you asked for. This galaxy is 18 x 18, so a 17 x 17 window cannot
+sit exactly on (4,11) and the header says the window is centred at (9,10); the
+crosshair is still on New Hope at (4,11).
+
+The three stars next to New Hope are unexplored: (3,11) just to the west, (4,10)
+just south, and (5,10) south-east. Chris sends fleets 1 and 2 to colonize (3,11)
+and (4,10), and destroyer fleet 3 to view the star at (5,10). Here is the first
+order. The order screen shows the arrival year:
 
 ```text
 FLEET COMMAND <-H,Q,X,V,S,B,F,R,E,C,I,D,T,O,G,M,L,U-> o
@@ -225,9 +319,92 @@ Fleet      Loc     Dest  Mission               Spd/Max ROE  Ships
 
 ## 5. Barb joins and declares war
 
-Barb joins as empire #2 at (17,17). She is suspicious of her neighbour from the
-start: on the GENERAL menu, `E` declares Nystromia an enemy, so her fleets may
-attack Chris's fleets when they meet (if their rules of engagement allow):
+Barb joins as empire #2. The naming screen puts her home at X=17, Y=17. She names
+it Citadel:
+
+```text
+FIRST TIME MENU:
+  H>elp with commands     L>ist current empires     A>nsi color ON/OFF
+  Q>uit back to BBS       J>oin this game           V>iew Game Introduction
+  T>utorial for new players
+FIRST TIME COMMAND <-H,Q,L,J,A,V,T-> j
+Would you like to join the current game? Y/N -> y
+Enter the name of your empire (up to 20 characters) --> Barbaria
+"Barbaria" <- Is this correct? [Y]/N -> y
+
+Esterian Conquest 2.0  (version 2.0.0)
+A clean-room re-creation, compatible with Esterian Conquest 1.5 game files.
+Public domain (Unlicense).
+
+BARB, you are "Barbaria", (Empire #2)
+
+The year is: 3000 A.D.
+
+Last year on: NEVER
+
+You have 60 minutes left to play.
+
+Autopilot is off.
+
+(Press Return)
+
+You have a world in the solar system at X=17, Y=17. Its current production
+is 100 of a possible 100 points (100% efficiency).
+
+Name this world (20 characters or less) -> Citadel
+"Citadel" <- Is this correct? Y/[N] -> y
+
+MAIN MENU:
+  H>elp with commands   A>nsi color ON/OFF         T>otal Planet Database
+  Q>uit back to BBS     G>ENERAL COMMAND MENU...   I>nfo about a Planet
+  X>pert mode ON/OFF    P>LANET COMMAND MENU...    B>rief Empire Report
+  V>iew Partial Map     F>LEET COMMAND MENU...     D>etailed Empire Report
+```
+
+She views the map, centred on Citadel (Enter twice; the prompts default to 17 and
+17):
+
+```text
+MAIN COMMAND <-H,Q,X,V,A,G,P,F,T,I,B,D-> v
+
+Enter X coordinate for center of partial map or <A>bort: [17] ->
+
+Enter Y coordinate for center of partial map or <A>bort: [17] ->
+
+ Map Center at Sector (10,10)
+    +----------------------------------------------------+
+18 -|  .  ?  .  .  .  .  .  .  .  .  .  ?  .  .  .  |  . | "."= Empty Sector
+17 -|-----------------------------------?-----------O----| "*"= Unowned Planet
+16 -|  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  |  . | "#"= Owned by Emp #
+15 -|  .  .  ?  .  .  .  .  .  ?  .  ?  .  .  .  .  |  . | "O"= Planet You Own
+14 -|  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  |  . | "?"= Unexplored
+13 -|  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  |  . |
+12 -|  .  .  .  .  .  .  .  .  .  .  ?  .  .  .  .  |  . |   STARMAP MENU
+11 -|  .  ?  ?  .  .  .  .  .  .  .  .  .  .  .  .  |  . |    7 8 9  Enter
+10 -|  .  .  ?  ?  .  .  .  .  .  .  .  .  .  .  .  |  ? |    4   6  number to
+ 9 -|  .  .  .  .  .  .  .  .  .  .  .  ?  .  .  .  |  . |    1 2 3  move map.
+ 8 -|  .  .  .  .  .  .  .  .  .  .  .  .  .  ?  .  |  . |   5=show max prod.
+ 7 -|  .  .  .  .  .  .  .  .  .  ?  .  .  .  .  .  |  . |
+ 6 -|  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  |  . |
+ 5 -|  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  |  . |
+ 4 -|  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  |  . |
+ 3 -|  .  .  .  .  .  .  .  .  .  .  .  .  ?  .  .  |  . |
+ 2 -|  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  |  . |
+    +----------------------------------------------------+
+
+       2  3  4  5  6  7  8  9 10 11 12 13 14 15 16 17 18
+
+Map Command:(1 2 3 4 5 6 7 8 9) [Enter]=quit ->
+```
+
+Her window is clamped to (10,10) and shows columns 2 through 18. Citadel is the
+"O" at (17,17). The nearest unexplored stars are (13,17) and (13,18), a few
+sectors west. A far-off "?" sits at (4,11); the map does not say anyone lives
+there.
+
+She is suspicious of her neighbour from the start: on the GENERAL menu, `E`
+declares Nystromia an enemy, so her fleets may attack Chris's fleets when they
+meet (if their rules of engagement allow):
 
 ```text
 GENERAL COMMAND <-H,Q,X,V,I,A,S,P,M,C,R,D,O,E-> e
@@ -240,8 +417,17 @@ Empire #1 is now an ENEMY.
 Change which empire (0 = done) [0] -> 0
 ```
 
-She also sends two colony fleets to nearby stars and a destroyer to look at Chris's
-home system.
+She sends her two colony fleets to those nearby stars, (13,17) and (13,18), and
+destroyer fleet 3 to view the distant star at (4,11). After the orders, the brief
+fleet list shows where everyone is going:
+
+```text
+Fleet      Loc     Dest  Mission               Spd/Max ROE  Ships
+    1  (17,17)  (13,17)  Colonize a World        3/3     6  1CA 1ET
+    2  (17,17)  (13,18)  Colonize a World        3/3     6  1CA 1ET
+    3  (17,17)   (4,11)  View a World            6/6     6  1DD
+    4  (17,17)  (17,17)  Guard/Blockade a Worl   0/6     6  1DD
+```
 
 ## 6. The first turn
 
@@ -302,6 +488,44 @@ is 1 of a possible 144 points (1% efficiency).
 
 Name this world (20 characters or less) -> Bastion
 "Bastion" <- Is this correct? Y/[N] -> y
+```
+
+Chris looks at the map again, still centred on New Hope. The two new colonies are
+now "O". The world at (5,10) that the destroyer just viewed (potential 135) shows
+as "*" (unowned, explored). Three unexplored "?" still matter: (1,12) west of
+Bastion, (4,15) north of New Hope, and (12,12) farther east:
+
+```text
+MAIN COMMAND <-H,Q,X,V,A,G,P,F,T,I,B,D-> v
+
+Enter X coordinate for center of partial map or <A>bort: [4] ->
+
+Enter Y coordinate for center of partial map or <A>bort: [11] ->
+
+ Map Center at Sector (9,10)
+    +----------------------------------------------------+
+18 -|  .  .  ?  |  .  .  .  .  .  .  .  .  ?  .  .  .  . | "."= Empty Sector
+17 -|  .  .  .  |  .  .  .  .  .  .  .  .  ?  .  .  .  ? | "*"= Unowned Planet
+16 -|  ?  .  .  |  .  .  .  .  .  .  .  .  .  .  .  .  . | "#"= Owned by Emp #
+15 -|  .  .  .  ?  .  .  .  .  .  ?  .  ?  .  .  .  .  . | "O"= Planet You Own
+14 -|  .  .  .  |  .  .  .  .  .  .  .  .  .  .  .  .  . | "?"= Unexplored
+13 -|  .  .  .  |  .  .  .  .  .  .  .  .  .  .  .  .  . |
+12 -|  ?  .  .  |  .  .  .  .  .  .  .  ?  .  .  .  .  . |   STARMAP MENU
+11 -|--------O--O----------------------------------------|    7 8 9  Enter
+10 -|  .  .  .  O  *  .  .  .  .  .  .  .  .  .  .  .  . |    4   6  number to
+ 9 -|  .  .  .  |  .  .  .  .  .  .  .  .  ?  .  .  .  . |    1 2 3  move map.
+ 8 -|  .  .  .  |  .  .  .  .  .  .  .  .  .  .  ?  .  . |   5=show max prod.
+ 7 -|  .  .  .  |  .  .  .  .  .  .  ?  .  .  .  .  .  . |
+ 6 -|  .  .  .  |  .  .  .  .  .  .  .  .  .  .  .  .  . |
+ 5 -|  .  .  .  |  .  .  .  .  .  .  .  .  .  .  .  .  . |
+ 4 -|  .  .  .  |  .  .  .  .  .  .  .  .  .  .  .  .  . |
+ 3 -|  ?  .  .  |  .  .  .  .  .  .  .  .  .  ?  .  .  . |
+ 2 -|  .  .  .  |  .  .  .  .  .  .  .  .  .  .  .  .  . |
+    +----------------------------------------------------+
+
+       1  2  3  4  5  6  7  8  9 10 11 12 13 14 15 16 17
+
+Map Command:(1 2 3 4 5 6 7 8 9) [Enter]=quit ->
 ```
 
 Last year's ETAC and scout are in New Hope's stardock. `A` on the PLANET menu
@@ -543,10 +767,48 @@ Reports: Current game year is 3003 A.D.
 All reports seen.
 ```
 
+The scout is at (12,12). Chris centres a map on that star (he types 12 and 12
+instead of taking the New Hope defaults) to see what is next to it:
+
+```text
+MAIN COMMAND <-H,Q,X,V,A,G,P,F,T,I,B,D-> v
+
+Enter X coordinate for center of partial map or <A>bort: [4] -> 12
+
+Enter Y coordinate for center of partial map or <A>bort: [11] -> 12
+
+ Map Center at Sector (10,10)
+    +----------------------------------------------------+
+18 -|  .  ?  .  .  .  .  .  .  .  .  |  ?  .  .  .  .  . | "."= Empty Sector
+17 -|  .  .  .  .  .  .  .  .  .  .  |  ?  .  .  .  ?  . | "*"= Unowned Planet
+16 -|  .  .  .  .  .  .  .  .  .  .  |  .  .  .  .  .  . | "#"= Owned by Emp #
+15 -|  .  .  *  .  .  .  .  .  ?  .  ?  .  .  .  .  .  . | "O"= Planet You Own
+14 -|  .  .  .  .  .  .  .  .  .  .  |  .  .  .  .  .  . | "?"= Unexplored
+13 -|  .  .  .  .  .  .  .  .  .  .  |  .  .  .  .  .  . |
+12 -|--------------------------------*-------------------|   STARMAP MENU
+11 -|  .  O  O  .  .  .  .  .  .  .  |  .  .  .  .  .  . |    7 8 9  Enter
+10 -|  .  .  O  O  .  .  .  .  .  .  |  .  .  .  .  .  ? |    4   6  number to
+ 9 -|  .  .  .  .  .  .  .  .  .  .  |  ?  .  .  .  .  . |    1 2 3  move map.
+ 8 -|  .  .  .  .  .  .  .  .  .  .  |  .  .  ?  .  .  . |   5=show max prod.
+ 7 -|  .  .  .  .  .  .  .  .  .  ?  |  .  .  .  .  .  . |
+ 6 -|  .  .  .  .  .  .  .  .  .  .  |  .  .  .  .  .  . |
+ 5 -|  .  .  .  .  .  .  .  .  .  .  |  .  .  .  .  .  . |
+ 4 -|  .  .  .  .  .  .  .  .  .  .  |  .  .  .  .  .  . |
+ 3 -|  .  .  .  .  .  .  .  .  .  .  |  .  ?  .  .  .  . |
+ 2 -|  .  .  .  .  .  .  .  .  .  .  |  .  .  .  .  .  . |
+    +----------------------------------------------------+
+
+       2  3  4  5  6  7  8  9 10 11 12 13 14 15 16 17 18
+
+Map Command:(1 2 3 4 5 6 7 8 9) [Enter]=quit ->
+```
+
+The scout's star is now "*". One sector east and five north is an unexplored "?"
+at (13,17). The 132-point world fleet 3 just viewed at (4,15) shows as "*".
+
 After auto-commissioning, fleet 7 holds everything built in 3001 and 3002. Chris
-detaches its ETAC as fleet 8 and sends it to colonize (4,15), the 132-point world fleet 3
-just viewed. The scout moves on to the star at (13,17), and New Hope builds two
-cruisers and ten armies:
+detaches its ETAC as fleet 8 and sends it to colonize (4,15). The scout moves on
+to (13,17), and New Hope builds two cruisers and ten armies:
 
 ```text
 FLEET COMMAND <-H,Q,X,V,S,B,F,R,E,C,I,D,T,O,G,M,L,U-> b
@@ -572,6 +834,21 @@ How many Destroyers (6) [0] -> 0
 How many ETACs (1) [0] -> 1
 How many empty Transports (6) [0] -> 0
 The 8th Fleet has been formed.
+```
+
+After the two orders, the brief fleet list shows fleet 8 heading for (4,15) and
+the scout heading for (13,17):
+
+```text
+Fleet      Loc     Dest  Mission               Spd/Max ROE  Ships
+    1   (1,12)   (1,12)  None (hold position)    0/3     6  1CA 1ET
+    2   (4,11)   (4,11)  Guard/Blockade a Worl   0/3     6  1CA 1ET
+    3   (4,15)   (4,15)  None (hold position)    0/6     6  1DD
+    4   (4,11)   (4,11)  Guard/Blockade a Worl   0/6     6  1DD
+    5   (5,10)   (5,10)  None (hold position)    0/3     0  1ET
+    6  (12,12)  (13,17)  Scout a Solar System    6/6     0  1SC
+    7   (4,11)   (4,11)  None (hold position)    0/5     6  6DD 6TT
+    8   (4,11)   (4,15)  Colonize a World        3/3     0  1ET
 ```
 
 ## 10. Year 3004: assembling a strike fleet
@@ -713,8 +990,24 @@ Proceed with orders? [Y]/N ->
 Orders Received.
 ```
 
-Barb, having seen a Nystromian scout at Northgate, orders her fleet 1 to guard the
-colony with ROE 10 (fight anything):
+Barb logs in and has her own reports waiting. A Nystromian scout was at Northgate
+and fled:
+
+```text
+Reports: Current game year is 3005 A.D.
+
+ -> From your 1st Fleet, located in System(13,17)          Stardate: 19/3004
+ -> We successfully intercepted the 6th Fleet of "Nystromia", (Empire #1).
+ -> We had 1 cruiser and 1 ETAC ship. Alien force contained 1 scout. Though
+ -> we were unable to inflict losses, we did force the alien fleet to
+ -> scatter. Luckily, we suffered no losses.
+ -> <end of transmission>
+
+All reports seen.
+```
+
+Having seen that, she orders her fleet 1 to guard the colony with ROE 10 (fight
+anything):
 
 ```text
 FLEET COMMAND <-H,Q,X,V,S,B,F,R,E,C,I,D,T,O,G,M,L,U-> c
@@ -868,10 +1161,10 @@ Fleet      Loc     Dest  Mission               Spd/Max ROE  Ships
 
 ## 14. Looking around
 
-`V` shows a 17 x 17 part of the map. Chris asks for it centred on Northgate; in a
-4-player galaxy (18 x 18) the window cannot move that far, so it shows as much as
-fits. "O" marks his own worlds, now including Northgate at (13,17), and "?" stars
-nobody has explored yet:
+Chris looks at the map again, this time asking for it centred on Northgate
+(13,17). In a 4-player galaxy (18 x 18) the 17 x 17 window cannot move that far,
+so it shows as much as fits. "O" marks his own worlds, now including Northgate at
+(13,17), and "?" stars nobody has explored yet:
 
 ```text
 MAIN COMMAND <-H,Q,X,V,A,G,P,F,T,I,B,D-> v
@@ -937,14 +1230,14 @@ Every turn EC 2.0 runs is logged with its seed, so the sysop can list and replay
 
 ```text
 $ python -m estcon turns game
-3000 A.D.  turn   years 1  seed 1           2026-11-26T11:33:07  EC 2.0 2.0.0
-3001 A.D.  turn   years 1  seed 2           2026-11-26T11:33:07  EC 2.0 2.0.0
-3002 A.D.  turn   years 1  seed 3           2026-11-26T11:33:07  EC 2.0 2.0.0
-3003 A.D.  turn   years 1  seed 4           2026-11-26T11:33:07  EC 2.0 2.0.0
-3004 A.D.  turn   years 1  seed 5           2026-11-26T11:33:07  EC 2.0 2.0.0
-3005 A.D.  turn   years 1  seed 6           2026-11-26T11:33:07  EC 2.0 2.0.0
-3006 A.D.  turn   years 1  seed 7           2026-11-26T11:33:07  EC 2.0 2.0.0
-3007 A.D.  turn   years 1  seed 1           2026-11-26T11:33:07  EC 2.0 2.0.0
+3000 A.D.  turn   years 1  seed 1           2026-11-26T13:45:19  EC 2.0 2.0.0
+3001 A.D.  turn   years 1  seed 2           2026-11-26T13:45:19  EC 2.0 2.0.0
+3002 A.D.  turn   years 1  seed 3           2026-11-26T13:45:19  EC 2.0 2.0.0
+3003 A.D.  turn   years 1  seed 4           2026-11-26T13:45:19  EC 2.0 2.0.0
+3004 A.D.  turn   years 1  seed 5           2026-11-26T13:45:19  EC 2.0 2.0.0
+3005 A.D.  turn   years 1  seed 6           2026-11-26T13:45:20  EC 2.0 2.0.0
+3006 A.D.  turn   years 1  seed 7           2026-11-26T13:45:20  EC 2.0 2.0.0
+3007 A.D.  turn   years 1  seed 1           2026-11-26T13:45:20  EC 2.0 2.0.0
 ```
 
 `--replay` reruns a logged turn from the saved copies with the same seed, in a
@@ -974,11 +1267,11 @@ world gets the next name in its owner's list below, confirmed with `y`.
 - Names, Chris: New Hope, Second Light, Bastion, Far Reach, Lantern, Haven
 - Names, Barb: Citadel, Northgate, Farside
 
-**3000, Chris:** `j` `y` `Nystromia` `y` `h` `g` `""` `p` `b` `s` `6` `1` `4` `1` `0` `q` `q` `f` `o` `1` `12` `3` `11` `""` `o` `2` `12` `4` `10` `""` `o` `3` `9` `5` `10` `""` `b` `q` `q` `y`
+**3000, Chris:** `j` `y` `Nystromia` `y` `h` `g` `""` `d` `""` `b` `v` `""` `""` `""` `p` `b` `s` `6` `1` `4` `1` `0` `q` `q` `f` `o` `1` `12` `3` `11` `""` `o` `2` `12` `4` `10` `""` `o` `3` `9` `5` `10` `""` `b` `q` `q` `y`
 
-**3000, Barb:** `j` `y` `Barbaria` `y` `g` `e` `1` `0` `q` `f` `o` `1` `12` `13` `17` `""` `o` `2` `12` `13` `18` `""` `o` `3` `9` `4` `11` `""` `q` `q` `y`
+**3000, Barb:** `j` `y` `Barbaria` `y` `v` `""` `""` `""` `g` `e` `1` `0` `q` `f` `o` `1` `12` `13` `17` `""` `o` `2` `12` `13` `18` `""` `o` `3` `9` `4` `11` `""` `b` `q` `q` `y`
 
-**3001, Chris:** `p` `a` `b` `n` `s` `1` `2` `6` `1` `10` `1` `0` `q` `q` `f` `d` `5` `1` `0` `b` `o` `6` `11` `12` `12` `""` `o` `5` `12` `5` `10` `""` `o` `2` `5` `4` `11` `""` `o` `1` `12` `1` `12` `""` `o` `3` `9` `4` `15` `""` `b` `q` `g` `c` `2` `Greetings from Nystromia. We come in peace.` `""` `s` `""` `q` `q` `q` `y`
+**3001, Chris:** `v` `""` `""` `""` `p` `a` `b` `n` `s` `1` `2` `6` `1` `10` `1` `0` `q` `q` `f` `d` `5` `1` `0` `b` `o` `6` `11` `12` `12` `""` `o` `5` `12` `5` `10` `""` `o` `2` `5` `4` `11` `""` `o` `1` `12` `1` `12` `""` `o` `3` `9` `4` `15` `""` `b` `q` `g` `c` `2` `Greetings from Nystromia. We come in peace.` `""` `s` `""` `q` `q` `q` `y`
 
 **3001, Barb:** `p` `a` `q` `q` `y`
 
@@ -986,7 +1279,7 @@ world gets the next name in its owner's list below, confirmed with `y`.
 
 **3002, Barb:** `q` `y`
 
-**3003, Chris:** `p` `a` `q` `f` `b` `d` `7` `0` `1` `0` `b` `o` `8` `12` `4` `15` `""` `o` `6` `11` `13` `17` `""` `q` `p` `b` `c` `4` `s` `2` `2` `9` `10` `0` `q` `q` `q` `y`
+**3003, Chris:** `v` `12` `12` `""` `p` `a` `q` `f` `b` `d` `7` `0` `1` `0` `o` `8` `12` `4` `15` `""` `o` `6` `11` `13` `17` `""` `b` `q` `p` `b` `c` `4` `s` `2` `2` `9` `10` `0` `q` `q` `q` `y`
 
 **3003, Barb:** `q` `y`
 

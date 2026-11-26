@@ -97,13 +97,15 @@ os.makedirs(WORK, exist_ok=True)
 new_out = cli("new", "game", "--players", "4", "--seed", str(GALAXY_SEED))
 
 c0 = play(CHRIS, 3000, ["j", "y", "Nystromia", "y", "h", "g", "",
+                        "d", "", "b", "v", "", "", "",
                         "p", "b", "s", "6", "1", "4", "1", "0", "q", "q",
                         "f"] + o(1, 12, 3, 11) + o(2, 12, 4, 10) + o(3, 9, 5, 10) + ["b", "q", "q", "y"])
-b0 = play(BARB, 3000, ["j", "y", "Barbaria", "y", "g", "e", "1", "0", "q",
-                       "f"] + o(1, 12, 13, 17) + o(2, 12, 13, 18) + o(3, 9, 4, 11) + ["q", "q", "y"])
+b0 = play(BARB, 3000, ["j", "y", "Barbaria", "y", "v", "", "", "",
+                       "g", "e", "1", "0", "q",
+                       "f"] + o(1, 12, 13, 17) + o(2, 12, 13, 18) + o(3, 9, 4, 11) + ["b", "q", "q", "y"])
 t3000 = turn(3000)
 
-c1 = play(CHRIS, 3001, ["p", "a", "b", "n", "s", "1", "2", "6", "1", "10", "1", "0", "q", "q",
+c1 = play(CHRIS, 3001, ["v", "", "", "", "p", "a", "b", "n", "s", "1", "2", "6", "1", "10", "1", "0", "q", "q",
                         "f", "d", "5", "1", "0", "b"] + o(6, 11, 12, 12) + o(5, 12, 5, 10)
           + o(2, 5, 4, 11) + o(1, 12, 1, 12) + o(3, 9, 4, 15) + ["b", "q",
           "g", "c", "2", "Greetings from Nystromia. We come in peace.", "", "s", "", "q", "q", "q", "y"])
@@ -115,8 +117,8 @@ c2 = play(CHRIS, 3002, ["g", "e", "2", "0", "q", "p", "b", "c", "3", "s", "1", "
 b2 = play(BARB, 3002, QUIT)
 t3002 = turn(3002)
 
-c3 = play(CHRIS, 3003, ["p", "a", "q", "f", "b", "d", "7", "0", "1", "0", "b"] + o(8, 12, 4, 15)
-          + o(6, 11, 13, 17) + ["q", "p", "b", "c", "4", "s", "2", "2", "9", "10", "0", "q", "q"] + QUIT)
+c3 = play(CHRIS, 3003, ["v", "12", "12", "", "p", "a", "q", "f", "b", "d", "7", "0", "1", "0"] + o(8, 12, 4, 15)
+          + o(6, 11, 13, 17) + ["b", "q", "p", "b", "c", "4", "s", "2", "2", "9", "10", "0", "q", "q"] + QUIT)
 b3 = play(BARB, 3003, QUIT)
 t3003 = turn(3003)
 
@@ -157,7 +159,8 @@ first battle and the capture of an enemy world. Chris Nystrom plays the empire
 Chris settles new worlds, sends a scout, builds a strike fleet, and takes one of
 Barb's colonies.
 
-**Every screen below is real output from EC 2.0 version 2.0.0.** The script
+**Every screen below is real output from the current code (v2.0.0 plus the
+post-release fixes listed in the [CHANGELOG](../CHANGELOG.md)).** The script
 `tools/walkthrough.py` played this game and wrote this page. Screens are cut
 between two lines of a session; nothing inside a screen has been retyped or edited.
 Sessions were captured with ANSI colour off (as with `estcon play --plain`), with
@@ -192,8 +195,8 @@ a short tutorial, `J` joins. He joins, names his empire, and names his home worl
 """)
 w(block(cut(c0, "FIRST TIME MENU:", "MAIN COMMAND")))
 w("""
-His home is the solar system at (4,11). Like every empire he starts with one world
-producing 100 points a year and four fleets.
+The naming screen gives his home as the solar system at X=4, Y=11, producing
+100 of a possible 100 points.
 
 ## 2. Asking for help
 
@@ -205,19 +208,46 @@ w(block(cut(c0, "MAIN COMMAND <-H,Q,X,V,A,G,P,F,T,I,B,D-> h", ends="Enter = done
 w("""
 ## 3. Year 3000: building
 
-New Hope has 35 points to spend in this first year. (From next year, the 50% tax
-rate on its 100 points of production brings in 50 points a year.) Building is done from the PLANET
-menu (`P`, then `B`, then `S` to specify builds). Chris orders an ETAC colony ship
-(20 points) and a scout (15 points). They will be ready next year:
+Before spending anything, Chris checks the detailed empire report (`D` on the main
+menu). It shows a 50% tax rate, 35 points on hand, and four fleets. From next year,
+50% of New Hope's 100 points of production will bring in 50 points a year:
+
+""")
+w(block(cut(c0, "MAIN COMMAND <-H,Q,X,V,A,G,P,F,T,I,B,D-> d", "Autopilot is OFF.")))
+w("""
+The brief report (`B`) lists the planet and the four fleets. Fleets 1 and 2 each
+hold a cruiser and an ETAC; fleets 3 and 4 are single destroyers, all still at
+New Hope:
+
+""")
+w(block(cut(c0, "MAIN COMMAND <-H,Q,X,V,A,G,P,F,T,I,B,D-> b", "^    4 ")))
+w("""
+Building is done from the PLANET menu (`P`, then `B`, then `S` to specify builds).
+Chris orders an ETAC colony ship (20 points) and a scout (15 points). They will be
+ready next year:
 
 """)
 w(block(cut(c0, "PLANET COMMAND <-H,Q,X,V,C,A,B,I,D,P,T,S,L,U-> b", "-> 0")))
 w("""
 ## 4. Year 3000: first fleet orders
 
-Fleets 1 and 2 each hold a cruiser and an ETAC. Chris sends them to colonize the
-two nearest stars, (3,11) and (4,10), and sends destroyer fleet 3 to view the star
-at (5,10). Here is the first order. The order screen shows the arrival year:
+Chris has not looked at the map yet, so he does not know where the nearby stars
+are. `V` on the main menu shows a 17 x 17 part of the galaxy. He presses Enter
+twice to centre it on New Hope (the prompts default to his home, 4 and 11):
+
+""")
+w(block(cut(c0, "MAIN COMMAND <-H,Q,X,V,A,G,P,F,T,I,B,D-> v", "Map Command")))
+w("""
+How to read it: X runs along the bottom, Y up the left side. "O" is a world you
+own, "?" is a star nobody has explored yet, and "." is empty space. The crosshair
+marks the sector you asked for. This galaxy is 18 x 18, so a 17 x 17 window cannot
+sit exactly on (4,11) and the header says the window is centred at (9,10); the
+crosshair is still on New Hope at (4,11).
+
+The three stars next to New Hope are unexplored: (3,11) just to the west, (4,10)
+just south, and (5,10) south-east. Chris sends fleets 1 and 2 to colonize (3,11)
+and (4,10), and destroyer fleet 3 to view the star at (5,10). Here is the first
+order. The order screen shows the arrival year:
 
 """)
 w(block(cut(c0, "FLEET COMMAND <-H,Q,X,V,S,B,F,R,E,C,I,D,T,O,G,M,L,U-> o", "(Press Return)")))
@@ -229,16 +259,37 @@ w(block(cut(c0, "Fleet      Loc", "^    4 ", after="Orders Received")))
 w("""
 ## 5. Barb joins and declares war
 
-Barb joins as empire #2 at (17,17). She is suspicious of her neighbour from the
-start: on the GENERAL menu, `E` declares Nystromia an enemy, so her fleets may
-attack Chris's fleets when they meet (if their rules of engagement allow):
+Barb joins as empire #2. The naming screen puts her home at X=17, Y=17. She names
+it Citadel:
+
+""")
+w(block(cut(b0, "FIRST TIME MENU:", "MAIN COMMAND", drop_last=1)))
+w("""
+She views the map, centred on Citadel (Enter twice; the prompts default to 17 and
+17):
+
+""")
+w(block(cut(b0, "MAIN COMMAND <-H,Q,X,V,A,G,P,F,T,I,B,D-> v", "Map Command")))
+w("""
+Her window is clamped to (10,10) and shows columns 2 through 18. Citadel is the
+"O" at (17,17). The nearest unexplored stars are (13,17) and (13,18), a few
+sectors west. A far-off "?" sits at (4,11); the map does not say anyone lives
+there.
+
+She is suspicious of her neighbour from the start: on the GENERAL menu, `E`
+declares Nystromia an enemy, so her fleets may attack Chris's fleets when they
+meet (if their rules of engagement allow):
 
 """)
 w(block(cut(b0, "GENERAL COMMAND <-H,Q,X,V,I,A,S,P,M,C,R,D,O,E-> e", "-> 0")))
 w("""
-She also sends two colony fleets to nearby stars and a destroyer to look at Chris's
-home system.
+She sends her two colony fleets to those nearby stars, (13,17) and (13,18), and
+destroyer fleet 3 to view the distant star at (4,11). After the orders, the brief
+fleet list shows where everyone is going:
 
+""")
+w(block(cut(b0, "Fleet      Loc", "^    4 ", after="View world in System (4,11)")))
+w("""
 ## 6. The first turn
 
 With everyone's orders in, the sysop runs the turn:
@@ -259,6 +310,14 @@ over the years:
 
 """)
 w(block(cut(c1, "You have a world in the solar system at X=4, Y=10", "MAIN MENU", drop_last=1)))
+w("""
+Chris looks at the map again, still centred on New Hope. The two new colonies are
+now "O". The world at (5,10) that the destroyer just viewed (potential 135) shows
+as "*" (unowned, explored). Three unexplored "?" still matter: (1,12) west of
+Bastion, (4,15) north of New Hope, and (12,12) farther east:
+
+""")
+w(block(cut(c1, "MAIN COMMAND <-H,Q,X,V,A,G,P,F,T,I,B,D-> v", "Map Command")))
 w("""
 Last year's ETAC and scout are in New Hope's stardock. `A` on the PLANET menu
 (auto-commission) turns everything in stardock into fleets. Then Chris spends this
@@ -314,13 +373,27 @@ The year 3002 turn brought news from every fleet:
 """)
 w(block(cut(c3, "Reports: Current game year", "All reports seen")))
 w("""
+The scout is at (12,12). Chris centres a map on that star (he types 12 and 12
+instead of taking the New Hope defaults) to see what is next to it:
+
+""")
+w(block(cut(c3, "MAIN COMMAND <-H,Q,X,V,A,G,P,F,T,I,B,D-> v", "Map Command")))
+w("""
+The scout's star is now "*". One sector east and five north is an unexplored "?"
+at (13,17). The 132-point world fleet 3 just viewed at (4,15) shows as "*".
+
 After auto-commissioning, fleet 7 holds everything built in 3001 and 3002. Chris
-detaches its ETAC as fleet 8 and sends it to colonize (4,15), the 132-point world fleet 3
-just viewed. The scout moves on to the star at (13,17), and New Hope builds two
-cruisers and ten armies:
+detaches its ETAC as fleet 8 and sends it to colonize (4,15). The scout moves on
+to (13,17), and New Hope builds two cruisers and ten armies:
 
 """)
 w(block(cut(c3, "FLEET COMMAND <-H,Q,X,V,S,B,F,R,E,C,I,D,T,O,G,M,L,U-> b", "has been formed")))
+w("""
+After the two orders, the brief fleet list shows fleet 8 heading for (4,15) and
+the scout heading for (13,17):
+
+""")
+w(block(cut(c3, "Fleet      Loc", "^    8 ", after="has been formed")))
 w("""
 ## 10. Year 3004: assembling a strike fleet
 
@@ -347,8 +420,14 @@ when outgunned 2:1), then orders it to invade (mission 7):
 """)
 w(block(cut(c5, "FLEET COMMAND <-H,Q,X,V,S,B,F,R,E,C,I,D,T,O,G,M,L,U-> c", "Orders Received.")))
 w("""
-Barb, having seen a Nystromian scout at Northgate, orders her fleet 1 to guard the
-colony with ROE 10 (fight anything):
+Barb logs in and has her own reports waiting. A Nystromian scout was at Northgate
+and fled:
+
+""")
+w(block(cut(b5, "Reports: Current game year", "All reports seen")))
+w("""
+Having seen that, she orders her fleet 1 to guard the colony with ROE 10 (fight
+anything):
 
 """)
 w(block(cut(b5, "FLEET COMMAND <-H,Q,X,V,S,B,F,R,E,C,I,D,T,O,G,M,L,U-> c", "Orders Received.")))
@@ -383,10 +462,10 @@ w(block(cut(c8, "Fleet      Loc", "^    8 ")))
 w("""
 ## 14. Looking around
 
-`V` shows a 17 x 17 part of the map. Chris asks for it centred on Northgate; in a
-4-player galaxy (18 x 18) the window cannot move that far, so it shows as much as
-fits. "O" marks his own worlds, now including Northgate at (13,17), and "?" stars
-nobody has explored yet:
+Chris looks at the map again, this time asking for it centred on Northgate
+(13,17). In a 4-player galaxy (18 x 18) the 17 x 17 window cannot move that far,
+so it shows as much as fits. "O" marks his own worlds, now including Northgate at
+(13,17), and "?" stars nobody has explored yet:
 
 """)
 w(block(cut(c8, "MAIN COMMAND <-H,Q,X,V,A,G,P,F,T,I,B,D-> v", "Map Command", after="Fleet      Loc")))

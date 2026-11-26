@@ -31,7 +31,8 @@ first battle and the capture of an enemy world. Chris Nystrom plays the empire
 "Nystromia"; Barb plays "Barbaria" and mostly stays at home. In eight game years
 Chris settles new worlds, sends a scout, builds a strike fleet, and takes one of
 Barb's colonies.</p>
-<p><strong>Every screen below is real output from EC 2.0 version 2.0.0.</strong> The script
+<p><strong>Every screen below is real output from the current code (v2.0.0 plus the
+post-release fixes listed in the <a href="../CHANGELOG.html">CHANGELOG</a>).</strong> The script
 <code>tools/walkthrough.py</code> played this game and wrote this page. Screens are cut
 between two lines of a session; nothing inside a screen has been retyped or edited.
 Sessions were captured with ANSI colour off (as with <code>estcon play --plain</code>), with
@@ -94,8 +95,8 @@ MAIN MENU:
 
 MAIN COMMAND &lt;-H,Q,X,V,A,G,P,F,T,I,B,D-&gt; h
 </code></pre>
-<p>His home is the solar system at (4,11). Like every empire he starts with one world
-producing 100 points a year and four fleets.</p>
+<p>The naming screen gives his home as the solar system at X=4, Y=11, producing
+100 of a possible 100 points.</p>
 <h2 id="2-asking-for-help">2. Asking for help</h2>
 <p><code>H</code> on any menu lists the commands. EC 2.0 then offers more detail on any of them,
 or the tutorial with <code>?</code>:</p>
@@ -122,10 +123,53 @@ galaxy map and autopilot.
 Details on which command? (letter, ? = tutorial, Enter = done) -&gt;
 </code></pre>
 <h2 id="3-year-3000-building">3. Year 3000: building</h2>
-<p>New Hope has 35 points to spend in this first year. (From next year, the 50% tax
-rate on its 100 points of production brings in 50 points a year.) Building is done from the PLANET
-menu (<code>P</code>, then <code>B</code>, then <code>S</code> to specify builds). Chris orders an ETAC colony ship
-(20 points) and a scout (15 points). They will be ready next year:</p>
+<p>Before spending anything, Chris checks the detailed empire report (<code>D</code> on the main
+menu). It shows a 50% tax rate, 35 points on hand, and four fleets. From next year,
+50% of New Hope's 100 points of production will bring in 50 points a year:</p>
+<pre><code class="language-text">MAIN COMMAND &lt;-H,Q,X,V,A,G,P,F,T,I,B,D-&gt; d
+
+This function displays your empire information in detailed format
+to allow you to capture it to a text file.
+Confirm: Display report? [Y]/N -&gt;
+
+                            Empire Name: Nystromia
+
+Number of Planets     : 1             Rank by Number of Planets    : 1st
+Present Production    : 100           Rank by Present Production   : 1st
+Potential Production  : 100           Tax Rate of Empire           : 50.0%
+Total Available Points: 35            Maximum # of Fleets &amp; Bases  : 500
+Efficiency of Empire  : 100.0%        Current # of Fleets &amp; Bases  : 4
+
+SHIPS &amp; OTHER UNITS IN ACTIVE DUTY      SHIPS &amp; OTHER UNITS IN STARDOCK
+Destroyers     : 2                     Destroyers     : 0
+Cruisers       : 2                     Cruisers       : 0
+Battleships    : 0                     Battleships    : 0
+Scouts         : 0                     Scouts         : 0
+Transports     : 0                     Transports     : 0
+ETACs          : 2                     ETACs          : 0
+StarBases      : 0                     StarBases      : 0
+Armies         : 10
+Ground Batteries: 4
+
+                              Autopilot is OFF.
+</code></pre>
+<p>The brief report (<code>B</code>) lists the planet and the four fleets. Fleets 1 and 2 each
+hold a cruiser and an ETAC; fleets 3 and 4 are single destroyers, all still at
+New Hope:</p>
+<pre><code class="language-text">MAIN COMMAND &lt;-H,Q,X,V,A,G,P,F,T,I,B,D-&gt; b
+
+Planet                    Loc   Cur   Max  Points   Arm   GB
+New Hope               (4,11)   100   100      35    10    4
+
+Fleet      Loc     Dest  Mission               Spd/Max ROE  Ships
+    1   (4,11)   (4,11)  Guard/Blockade a Worl   0/3     6  1CA 1ET
+    2   (4,11)   (4,11)  Guard/Blockade a Worl   0/3     6  1CA 1ET
+    3   (4,11)   (4,11)  Guard/Blockade a Worl   0/6     6  1DD
+    4   (4,11)   (4,11)  Guard/Blockade a Worl   0/6     6  1DD
+</code></pre>
+<p>Building is done from the PLANET menu (<code>P</code>, then <code>B</code>, then <code>S</code> to specify builds).
+Chris orders an ETAC colony ship (20 points) and a scout (15 points). They will be
+ready next year:</p>
 <pre><code class="language-text">PLANET COMMAND &lt;-H,Q,X,V,C,A,B,I,D,P,T,S,L,U-&gt; b
 
 You have spent 0 out of 35 points.  You have 35 points left to spend.
@@ -174,9 +218,49 @@ NO. UNIT TYPE          COST  QTY.     NO. UNIT TYPE            COST  QTY.
 Enter the unit's number or &quot;0&quot; if done (0 - 10): [0] -&gt; 0
 </code></pre>
 <h2 id="4-year-3000-first-fleet-orders">4. Year 3000: first fleet orders</h2>
-<p>Fleets 1 and 2 each hold a cruiser and an ETAC. Chris sends them to colonize the
-two nearest stars, (3,11) and (4,10), and sends destroyer fleet 3 to view the star
-at (5,10). Here is the first order. The order screen shows the arrival year:</p>
+<p>Chris has not looked at the map yet, so he does not know where the nearby stars
+are. <code>V</code> on the main menu shows a 17 x 17 part of the galaxy. He presses Enter
+twice to centre it on New Hope (the prompts default to his home, 4 and 11):</p>
+<pre><code class="language-text">MAIN COMMAND &lt;-H,Q,X,V,A,G,P,F,T,I,B,D-&gt; v
+
+Enter X coordinate for center of partial map or &lt;A&gt;bort: [4] -&gt;
+
+Enter Y coordinate for center of partial map or &lt;A&gt;bort: [11] -&gt;
+
+ Map Center at Sector (9,10)
+    +----------------------------------------------------+
+18 -|  .  .  ?  |  .  .  .  .  .  .  .  .  ?  .  .  .  . | &quot;.&quot;= Empty Sector
+17 -|  .  .  .  |  .  .  .  .  .  .  .  .  ?  .  .  .  ? | &quot;*&quot;= Unowned Planet
+16 -|  ?  .  .  |  .  .  .  .  .  .  .  .  .  .  .  .  . | &quot;#&quot;= Owned by Emp #
+15 -|  .  .  .  ?  .  .  .  .  .  ?  .  ?  .  .  .  .  . | &quot;O&quot;= Planet You Own
+14 -|  .  .  .  |  .  .  .  .  .  .  .  .  .  .  .  .  . | &quot;?&quot;= Unexplored
+13 -|  .  .  .  |  .  .  .  .  .  .  .  .  .  .  .  .  . |
+12 -|  ?  .  .  |  .  .  .  .  .  .  .  ?  .  .  .  .  . |   STARMAP MENU
+11 -|--------?--O----------------------------------------|    7 8 9  Enter
+10 -|  .  .  .  ?  ?  .  .  .  .  .  .  .  .  .  .  .  . |    4   6  number to
+ 9 -|  .  .  .  |  .  .  .  .  .  .  .  .  ?  .  .  .  . |    1 2 3  move map.
+ 8 -|  .  .  .  |  .  .  .  .  .  .  .  .  .  .  ?  .  . |   5=show max prod.
+ 7 -|  .  .  .  |  .  .  .  .  .  .  ?  .  .  .  .  .  . |
+ 6 -|  .  .  .  |  .  .  .  .  .  .  .  .  .  .  .  .  . |
+ 5 -|  .  .  .  |  .  .  .  .  .  .  .  .  .  .  .  .  . |
+ 4 -|  .  .  .  |  .  .  .  .  .  .  .  .  .  .  .  .  . |
+ 3 -|  ?  .  .  |  .  .  .  .  .  .  .  .  .  ?  .  .  . |
+ 2 -|  .  .  .  |  .  .  .  .  .  .  .  .  .  .  .  .  . |
+    +----------------------------------------------------+
+
+       1  2  3  4  5  6  7  8  9 10 11 12 13 14 15 16 17
+
+Map Command:(1 2 3 4 5 6 7 8 9) [Enter]=quit -&gt;
+</code></pre>
+<p>How to read it: X runs along the bottom, Y up the left side. "O" is a world you
+own, "?" is a star nobody has explored yet, and "." is empty space. The crosshair
+marks the sector you asked for. This galaxy is 18 x 18, so a 17 x 17 window cannot
+sit exactly on (4,11) and the header says the window is centred at (9,10); the
+crosshair is still on New Hope at (4,11).</p>
+<p>The three stars next to New Hope are unexplored: (3,11) just to the west, (4,10)
+just south, and (5,10) south-east. Chris sends fleets 1 and 2 to colonize (3,11)
+and (4,10), and destroyer fleet 3 to view the star at (5,10). Here is the first
+order. The order screen shows the arrival year:</p>
 <pre><code class="language-text">FLEET COMMAND &lt;-H,Q,X,V,S,B,F,R,E,C,I,D,T,O,G,M,L,U-&gt; o
 Give orders to which fleet (1 - 4) or [A]bort?  -&gt; 1
 
@@ -223,9 +307,85 @@ Orders Received.
     4   (4,11)   (4,11)  Guard/Blockade a Worl   0/6     6  1DD
 </code></pre>
 <h2 id="5-barb-joins-and-declares-war">5. Barb joins and declares war</h2>
-<p>Barb joins as empire #2 at (17,17). She is suspicious of her neighbour from the
-start: on the GENERAL menu, <code>E</code> declares Nystromia an enemy, so her fleets may
-attack Chris's fleets when they meet (if their rules of engagement allow):</p>
+<p>Barb joins as empire #2. The naming screen puts her home at X=17, Y=17. She names
+it Citadel:</p>
+<pre><code class="language-text">FIRST TIME MENU:
+  H&gt;elp with commands     L&gt;ist current empires     A&gt;nsi color ON/OFF
+  Q&gt;uit back to BBS       J&gt;oin this game           V&gt;iew Game Introduction
+  T&gt;utorial for new players
+FIRST TIME COMMAND &lt;-H,Q,L,J,A,V,T-&gt; j
+Would you like to join the current game? Y/N -&gt; y
+Enter the name of your empire (up to 20 characters) --&gt; Barbaria
+&quot;Barbaria&quot; &lt;- Is this correct? [Y]/N -&gt; y
+
+Esterian Conquest 2.0  (version 2.0.0)
+A clean-room re-creation, compatible with Esterian Conquest 1.5 game files.
+Public domain (Unlicense).
+
+BARB, you are &quot;Barbaria&quot;, (Empire #2)
+
+The year is: 3000 A.D.
+
+Last year on: NEVER
+
+You have 60 minutes left to play.
+
+Autopilot is off.
+
+(Press Return)
+
+You have a world in the solar system at X=17, Y=17. Its current production
+is 100 of a possible 100 points (100% efficiency).
+
+Name this world (20 characters or less) -&gt; Citadel
+&quot;Citadel&quot; &lt;- Is this correct? Y/[N] -&gt; y
+
+MAIN MENU:
+  H&gt;elp with commands   A&gt;nsi color ON/OFF         T&gt;otal Planet Database
+  Q&gt;uit back to BBS     G&gt;ENERAL COMMAND MENU...   I&gt;nfo about a Planet
+  X&gt;pert mode ON/OFF    P&gt;LANET COMMAND MENU...    B&gt;rief Empire Report
+  V&gt;iew Partial Map     F&gt;LEET COMMAND MENU...     D&gt;etailed Empire Report
+</code></pre>
+<p>She views the map, centred on Citadel (Enter twice; the prompts default to 17 and
+17):</p>
+<pre><code class="language-text">MAIN COMMAND &lt;-H,Q,X,V,A,G,P,F,T,I,B,D-&gt; v
+
+Enter X coordinate for center of partial map or &lt;A&gt;bort: [17] -&gt;
+
+Enter Y coordinate for center of partial map or &lt;A&gt;bort: [17] -&gt;
+
+ Map Center at Sector (10,10)
+    +----------------------------------------------------+
+18 -|  .  ?  .  .  .  .  .  .  .  .  .  ?  .  .  .  |  . | &quot;.&quot;= Empty Sector
+17 -|-----------------------------------?-----------O----| &quot;*&quot;= Unowned Planet
+16 -|  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  |  . | &quot;#&quot;= Owned by Emp #
+15 -|  .  .  ?  .  .  .  .  .  ?  .  ?  .  .  .  .  |  . | &quot;O&quot;= Planet You Own
+14 -|  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  |  . | &quot;?&quot;= Unexplored
+13 -|  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  |  . |
+12 -|  .  .  .  .  .  .  .  .  .  .  ?  .  .  .  .  |  . |   STARMAP MENU
+11 -|  .  ?  ?  .  .  .  .  .  .  .  .  .  .  .  .  |  . |    7 8 9  Enter
+10 -|  .  .  ?  ?  .  .  .  .  .  .  .  .  .  .  .  |  ? |    4   6  number to
+ 9 -|  .  .  .  .  .  .  .  .  .  .  .  ?  .  .  .  |  . |    1 2 3  move map.
+ 8 -|  .  .  .  .  .  .  .  .  .  .  .  .  .  ?  .  |  . |   5=show max prod.
+ 7 -|  .  .  .  .  .  .  .  .  .  ?  .  .  .  .  .  |  . |
+ 6 -|  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  |  . |
+ 5 -|  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  |  . |
+ 4 -|  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  |  . |
+ 3 -|  .  .  .  .  .  .  .  .  .  .  .  .  ?  .  .  |  . |
+ 2 -|  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  |  . |
+    +----------------------------------------------------+
+
+       2  3  4  5  6  7  8  9 10 11 12 13 14 15 16 17 18
+
+Map Command:(1 2 3 4 5 6 7 8 9) [Enter]=quit -&gt;
+</code></pre>
+<p>Her window is clamped to (10,10) and shows columns 2 through 18. Citadel is the
+"O" at (17,17). The nearest unexplored stars are (13,17) and (13,18), a few
+sectors west. A far-off "?" sits at (4,11); the map does not say anyone lives
+there.</p>
+<p>She is suspicious of her neighbour from the start: on the GENERAL menu, <code>E</code>
+declares Nystromia an enemy, so her fleets may attack Chris's fleets when they
+meet (if their rules of engagement allow):</p>
 <pre><code class="language-text">GENERAL COMMAND &lt;-H,Q,X,V,I,A,S,P,M,C,R,D,O,E-&gt; e
 
   1  Nystromia              neutral
@@ -235,8 +395,15 @@ Change which empire (0 = done) [0] -&gt; 1
 Empire #1 is now an ENEMY.
 Change which empire (0 = done) [0] -&gt; 0
 </code></pre>
-<p>She also sends two colony fleets to nearby stars and a destroyer to look at Chris's
-home system.</p>
+<p>She sends her two colony fleets to those nearby stars, (13,17) and (13,18), and
+destroyer fleet 3 to view the distant star at (4,11). After the orders, the brief
+fleet list shows where everyone is going:</p>
+<pre><code class="language-text">Fleet      Loc     Dest  Mission               Spd/Max ROE  Ships
+    1  (17,17)  (13,17)  Colonize a World        3/3     6  1CA 1ET
+    2  (17,17)  (13,18)  Colonize a World        3/3     6  1CA 1ET
+    3  (17,17)   (4,11)  View a World            6/6     6  1DD
+    4  (17,17)  (17,17)  Guard/Blockade a Worl   0/6     6  1DD
+</code></pre>
 <h2 id="6-the-first-turn">6. The first turn</h2>
 <p>With everyone's orders in, the sysop runs the turn:</p>
 <pre><code class="language-text">$ python -m estcon maint game --seed 1
@@ -286,6 +453,41 @@ is 1 of a possible 144 points (1% efficiency).
 
 Name this world (20 characters or less) -&gt; Bastion
 &quot;Bastion&quot; &lt;- Is this correct? Y/[N] -&gt; y
+</code></pre>
+<p>Chris looks at the map again, still centred on New Hope. The two new colonies are
+now "O". The world at (5,10) that the destroyer just viewed (potential 135) shows
+as "*" (unowned, explored). Three unexplored "?" still matter: (1,12) west of
+Bastion, (4,15) north of New Hope, and (12,12) farther east:</p>
+<pre><code class="language-text">MAIN COMMAND &lt;-H,Q,X,V,A,G,P,F,T,I,B,D-&gt; v
+
+Enter X coordinate for center of partial map or &lt;A&gt;bort: [4] -&gt;
+
+Enter Y coordinate for center of partial map or &lt;A&gt;bort: [11] -&gt;
+
+ Map Center at Sector (9,10)
+    +----------------------------------------------------+
+18 -|  .  .  ?  |  .  .  .  .  .  .  .  .  ?  .  .  .  . | &quot;.&quot;= Empty Sector
+17 -|  .  .  .  |  .  .  .  .  .  .  .  .  ?  .  .  .  ? | &quot;*&quot;= Unowned Planet
+16 -|  ?  .  .  |  .  .  .  .  .  .  .  .  .  .  .  .  . | &quot;#&quot;= Owned by Emp #
+15 -|  .  .  .  ?  .  .  .  .  .  ?  .  ?  .  .  .  .  . | &quot;O&quot;= Planet You Own
+14 -|  .  .  .  |  .  .  .  .  .  .  .  .  .  .  .  .  . | &quot;?&quot;= Unexplored
+13 -|  .  .  .  |  .  .  .  .  .  .  .  .  .  .  .  .  . |
+12 -|  ?  .  .  |  .  .  .  .  .  .  .  ?  .  .  .  .  . |   STARMAP MENU
+11 -|--------O--O----------------------------------------|    7 8 9  Enter
+10 -|  .  .  .  O  *  .  .  .  .  .  .  .  .  .  .  .  . |    4   6  number to
+ 9 -|  .  .  .  |  .  .  .  .  .  .  .  .  ?  .  .  .  . |    1 2 3  move map.
+ 8 -|  .  .  .  |  .  .  .  .  .  .  .  .  .  .  ?  .  . |   5=show max prod.
+ 7 -|  .  .  .  |  .  .  .  .  .  .  ?  .  .  .  .  .  . |
+ 6 -|  .  .  .  |  .  .  .  .  .  .  .  .  .  .  .  .  . |
+ 5 -|  .  .  .  |  .  .  .  .  .  .  .  .  .  .  .  .  . |
+ 4 -|  .  .  .  |  .  .  .  .  .  .  .  .  .  .  .  .  . |
+ 3 -|  ?  .  .  |  .  .  .  .  .  .  .  .  .  ?  .  .  . |
+ 2 -|  .  .  .  |  .  .  .  .  .  .  .  .  .  .  .  .  . |
+    +----------------------------------------------------+
+
+       1  2  3  4  5  6  7  8  9 10 11 12 13 14 15 16 17
+
+Map Command:(1 2 3 4 5 6 7 8 9) [Enter]=quit -&gt;
 </code></pre>
 <p>Last year's ETAC and scout are in New Hope's stardock. <code>A</code> on the PLANET menu
 (auto-commission) turns everything in stardock into fleets. Then Chris spends this
@@ -500,10 +702,44 @@ How many Troop Transports (0 - 6) [0] -&gt; 6
 
 All reports seen.
 </code></pre>
+<p>The scout is at (12,12). Chris centres a map on that star (he types 12 and 12
+instead of taking the New Hope defaults) to see what is next to it:</p>
+<pre><code class="language-text">MAIN COMMAND &lt;-H,Q,X,V,A,G,P,F,T,I,B,D-&gt; v
+
+Enter X coordinate for center of partial map or &lt;A&gt;bort: [4] -&gt; 12
+
+Enter Y coordinate for center of partial map or &lt;A&gt;bort: [11] -&gt; 12
+
+ Map Center at Sector (10,10)
+    +----------------------------------------------------+
+18 -|  .  ?  .  .  .  .  .  .  .  .  |  ?  .  .  .  .  . | &quot;.&quot;= Empty Sector
+17 -|  .  .  .  .  .  .  .  .  .  .  |  ?  .  .  .  ?  . | &quot;*&quot;= Unowned Planet
+16 -|  .  .  .  .  .  .  .  .  .  .  |  .  .  .  .  .  . | &quot;#&quot;= Owned by Emp #
+15 -|  .  .  *  .  .  .  .  .  ?  .  ?  .  .  .  .  .  . | &quot;O&quot;= Planet You Own
+14 -|  .  .  .  .  .  .  .  .  .  .  |  .  .  .  .  .  . | &quot;?&quot;= Unexplored
+13 -|  .  .  .  .  .  .  .  .  .  .  |  .  .  .  .  .  . |
+12 -|--------------------------------*-------------------|   STARMAP MENU
+11 -|  .  O  O  .  .  .  .  .  .  .  |  .  .  .  .  .  . |    7 8 9  Enter
+10 -|  .  .  O  O  .  .  .  .  .  .  |  .  .  .  .  .  ? |    4   6  number to
+ 9 -|  .  .  .  .  .  .  .  .  .  .  |  ?  .  .  .  .  . |    1 2 3  move map.
+ 8 -|  .  .  .  .  .  .  .  .  .  .  |  .  .  ?  .  .  . |   5=show max prod.
+ 7 -|  .  .  .  .  .  .  .  .  .  ?  |  .  .  .  .  .  . |
+ 6 -|  .  .  .  .  .  .  .  .  .  .  |  .  .  .  .  .  . |
+ 5 -|  .  .  .  .  .  .  .  .  .  .  |  .  .  .  .  .  . |
+ 4 -|  .  .  .  .  .  .  .  .  .  .  |  .  .  .  .  .  . |
+ 3 -|  .  .  .  .  .  .  .  .  .  .  |  .  ?  .  .  .  . |
+ 2 -|  .  .  .  .  .  .  .  .  .  .  |  .  .  .  .  .  . |
+    +----------------------------------------------------+
+
+       2  3  4  5  6  7  8  9 10 11 12 13 14 15 16 17 18
+
+Map Command:(1 2 3 4 5 6 7 8 9) [Enter]=quit -&gt;
+</code></pre>
+<p>The scout's star is now "<em>". One sector east and five north is an unexplored "?"
+at (13,17). The 132-point world fleet 3 just viewed at (4,15) shows as "</em>".</p>
 <p>After auto-commissioning, fleet 7 holds everything built in 3001 and 3002. Chris
-detaches its ETAC as fleet 8 and sends it to colonize (4,15), the 132-point world fleet 3
-just viewed. The scout moves on to the star at (13,17), and New Hope builds two
-cruisers and ten armies:</p>
+detaches its ETAC as fleet 8 and sends it to colonize (4,15). The scout moves on
+to (13,17), and New Hope builds two cruisers and ten armies:</p>
 <pre><code class="language-text">FLEET COMMAND &lt;-H,Q,X,V,S,B,F,R,E,C,I,D,T,O,G,M,L,U-&gt; b
 
 Fleet      Loc     Dest  Mission               Spd/Max ROE  Ships
@@ -527,6 +763,18 @@ How many Destroyers (6) [0] -&gt; 0
 How many ETACs (1) [0] -&gt; 1
 How many empty Transports (6) [0] -&gt; 0
 The 8th Fleet has been formed.
+</code></pre>
+<p>After the two orders, the brief fleet list shows fleet 8 heading for (4,15) and
+the scout heading for (13,17):</p>
+<pre><code class="language-text">Fleet      Loc     Dest  Mission               Spd/Max ROE  Ships
+    1   (1,12)   (1,12)  None (hold position)    0/3     6  1CA 1ET
+    2   (4,11)   (4,11)  Guard/Blockade a Worl   0/3     6  1CA 1ET
+    3   (4,15)   (4,15)  None (hold position)    0/6     6  1DD
+    4   (4,11)   (4,11)  Guard/Blockade a Worl   0/6     6  1DD
+    5   (5,10)   (5,10)  None (hold position)    0/3     0  1ET
+    6  (12,12)  (13,17)  Scout a Solar System    6/6     0  1SC
+    7   (4,11)   (4,11)  None (hold position)    0/5     6  6DD 6TT
+    8   (4,11)   (4,15)  Colonize a World        3/3     0  1ET
 </code></pre>
 <h2 id="10-year-3004-assembling-a-strike-fleet">10. Year 3004: assembling a strike fleet</h2>
 <p>The two new cruisers become fleet 9. <code>M</code> merges them into fleet 7, and <code>L</code> loads six
@@ -655,8 +903,21 @@ NEW ORDERS:  Invade world in System (13,17)
 Proceed with orders? [Y]/N -&gt;
 Orders Received.
 </code></pre>
-<p>Barb, having seen a Nystromian scout at Northgate, orders her fleet 1 to guard the
-colony with ROE 10 (fight anything):</p>
+<p>Barb logs in and has her own reports waiting. A Nystromian scout was at Northgate
+and fled:</p>
+<pre><code class="language-text">Reports: Current game year is 3005 A.D.
+
+ -&gt; From your 1st Fleet, located in System(13,17)          Stardate: 19/3004
+ -&gt; We successfully intercepted the 6th Fleet of &quot;Nystromia&quot;, (Empire #1).
+ -&gt; We had 1 cruiser and 1 ETAC ship. Alien force contained 1 scout. Though
+ -&gt; we were unable to inflict losses, we did force the alien fleet to
+ -&gt; scatter. Luckily, we suffered no losses.
+ -&gt; &lt;end of transmission&gt;
+
+All reports seen.
+</code></pre>
+<p>Having seen that, she orders her fleet 1 to guard the colony with ROE 10 (fight
+anything):</p>
 <pre><code class="language-text">FLEET COMMAND &lt;-H,Q,X,V,S,B,F,R,E,C,I,D,T,O,G,M,L,U-&gt; c
 Change which fleet (1 - 4) or [A]bort?  -&gt; 1
 Change R&gt;OE, I&gt;D number or S&gt;peed? -&gt; r
@@ -792,10 +1053,10 @@ holding position over its prize:</p>
     8   (4,15)   (4,15)  None (hold position)    0/3     0  1ET
 </code></pre>
 <h2 id="14-looking-around">14. Looking around</h2>
-<p><code>V</code> shows a 17 x 17 part of the map. Chris asks for it centred on Northgate; in a
-4-player galaxy (18 x 18) the window cannot move that far, so it shows as much as
-fits. "O" marks his own worlds, now including Northgate at (13,17), and "?" stars
-nobody has explored yet:</p>
+<p>Chris looks at the map again, this time asking for it centred on Northgate
+(13,17). In a 4-player galaxy (18 x 18) the 17 x 17 window cannot move that far,
+so it shows as much as fits. "O" marks his own worlds, now including Northgate at
+(13,17), and "?" stars nobody has explored yet:</p>
 <pre><code class="language-text">MAIN COMMAND &lt;-H,Q,X,V,A,G,P,F,T,I,B,D-&gt; v
 
 Enter X coordinate for center of partial map or &lt;A&gt;bort: [4] -&gt; 13
@@ -852,14 +1113,14 @@ Ground Batteries: 5
 <h2 id="15-the-turn-log">15. The turn log</h2>
 <p>Every turn EC 2.0 runs is logged with its seed, so the sysop can list and replay them:</p>
 <pre><code class="language-text">$ python -m estcon turns game
-3000 A.D.  turn   years 1  seed 1           2026-11-26T11:33:07  EC 2.0 2.0.0
-3001 A.D.  turn   years 1  seed 2           2026-11-26T11:33:07  EC 2.0 2.0.0
-3002 A.D.  turn   years 1  seed 3           2026-11-26T11:33:07  EC 2.0 2.0.0
-3003 A.D.  turn   years 1  seed 4           2026-11-26T11:33:07  EC 2.0 2.0.0
-3004 A.D.  turn   years 1  seed 5           2026-11-26T11:33:07  EC 2.0 2.0.0
-3005 A.D.  turn   years 1  seed 6           2026-11-26T11:33:07  EC 2.0 2.0.0
-3006 A.D.  turn   years 1  seed 7           2026-11-26T11:33:07  EC 2.0 2.0.0
-3007 A.D.  turn   years 1  seed 1           2026-11-26T11:33:07  EC 2.0 2.0.0
+3000 A.D.  turn   years 1  seed 1           2026-11-26T13:45:19  EC 2.0 2.0.0
+3001 A.D.  turn   years 1  seed 2           2026-11-26T13:45:19  EC 2.0 2.0.0
+3002 A.D.  turn   years 1  seed 3           2026-11-26T13:45:19  EC 2.0 2.0.0
+3003 A.D.  turn   years 1  seed 4           2026-11-26T13:45:19  EC 2.0 2.0.0
+3004 A.D.  turn   years 1  seed 5           2026-11-26T13:45:19  EC 2.0 2.0.0
+3005 A.D.  turn   years 1  seed 6           2026-11-26T13:45:20  EC 2.0 2.0.0
+3006 A.D.  turn   years 1  seed 7           2026-11-26T13:45:20  EC 2.0 2.0.0
+3007 A.D.  turn   years 1  seed 1           2026-11-26T13:45:20  EC 2.0 2.0.0
 </code></pre>
 <p><code>--replay</code> reruns a logged turn from the saved copies with the same seed, in a
 scratch directory, and checks the result against the game. Here is the turn that
@@ -884,13 +1145,13 @@ world gets the next name in its owner's list below, confirmed with <code>y</code
 <li>Names, Chris: New Hope, Second Light, Bastion, Far Reach, Lantern, Haven</li>
 <li>Names, Barb: Citadel, Northgate, Farside</li>
 </ul>
-<p><strong>3000, Chris:</strong> <code>j</code> <code>y</code> <code>Nystromia</code> <code>y</code> <code>h</code> <code>g</code> <code>""</code> <code>p</code> <code>b</code> <code>s</code> <code>6</code> <code>1</code> <code>4</code> <code>1</code> <code>0</code> <code>q</code> <code>q</code> <code>f</code> <code>o</code> <code>1</code> <code>12</code> <code>3</code> <code>11</code> <code>""</code> <code>o</code> <code>2</code> <code>12</code> <code>4</code> <code>10</code> <code>""</code> <code>o</code> <code>3</code> <code>9</code> <code>5</code> <code>10</code> <code>""</code> <code>b</code> <code>q</code> <code>q</code> <code>y</code></p>
-<p><strong>3000, Barb:</strong> <code>j</code> <code>y</code> <code>Barbaria</code> <code>y</code> <code>g</code> <code>e</code> <code>1</code> <code>0</code> <code>q</code> <code>f</code> <code>o</code> <code>1</code> <code>12</code> <code>13</code> <code>17</code> <code>""</code> <code>o</code> <code>2</code> <code>12</code> <code>13</code> <code>18</code> <code>""</code> <code>o</code> <code>3</code> <code>9</code> <code>4</code> <code>11</code> <code>""</code> <code>q</code> <code>q</code> <code>y</code></p>
-<p><strong>3001, Chris:</strong> <code>p</code> <code>a</code> <code>b</code> <code>n</code> <code>s</code> <code>1</code> <code>2</code> <code>6</code> <code>1</code> <code>10</code> <code>1</code> <code>0</code> <code>q</code> <code>q</code> <code>f</code> <code>d</code> <code>5</code> <code>1</code> <code>0</code> <code>b</code> <code>o</code> <code>6</code> <code>11</code> <code>12</code> <code>12</code> <code>""</code> <code>o</code> <code>5</code> <code>12</code> <code>5</code> <code>10</code> <code>""</code> <code>o</code> <code>2</code> <code>5</code> <code>4</code> <code>11</code> <code>""</code> <code>o</code> <code>1</code> <code>12</code> <code>1</code> <code>12</code> <code>""</code> <code>o</code> <code>3</code> <code>9</code> <code>4</code> <code>15</code> <code>""</code> <code>b</code> <code>q</code> <code>g</code> <code>c</code> <code>2</code> <code>Greetings from Nystromia. We come in peace.</code> <code>""</code> <code>s</code> <code>""</code> <code>q</code> <code>q</code> <code>q</code> <code>y</code></p>
+<p><strong>3000, Chris:</strong> <code>j</code> <code>y</code> <code>Nystromia</code> <code>y</code> <code>h</code> <code>g</code> <code>""</code> <code>d</code> <code>""</code> <code>b</code> <code>v</code> <code>""</code> <code>""</code> <code>""</code> <code>p</code> <code>b</code> <code>s</code> <code>6</code> <code>1</code> <code>4</code> <code>1</code> <code>0</code> <code>q</code> <code>q</code> <code>f</code> <code>o</code> <code>1</code> <code>12</code> <code>3</code> <code>11</code> <code>""</code> <code>o</code> <code>2</code> <code>12</code> <code>4</code> <code>10</code> <code>""</code> <code>o</code> <code>3</code> <code>9</code> <code>5</code> <code>10</code> <code>""</code> <code>b</code> <code>q</code> <code>q</code> <code>y</code></p>
+<p><strong>3000, Barb:</strong> <code>j</code> <code>y</code> <code>Barbaria</code> <code>y</code> <code>v</code> <code>""</code> <code>""</code> <code>""</code> <code>g</code> <code>e</code> <code>1</code> <code>0</code> <code>q</code> <code>f</code> <code>o</code> <code>1</code> <code>12</code> <code>13</code> <code>17</code> <code>""</code> <code>o</code> <code>2</code> <code>12</code> <code>13</code> <code>18</code> <code>""</code> <code>o</code> <code>3</code> <code>9</code> <code>4</code> <code>11</code> <code>""</code> <code>b</code> <code>q</code> <code>q</code> <code>y</code></p>
+<p><strong>3001, Chris:</strong> <code>v</code> <code>""</code> <code>""</code> <code>""</code> <code>p</code> <code>a</code> <code>b</code> <code>n</code> <code>s</code> <code>1</code> <code>2</code> <code>6</code> <code>1</code> <code>10</code> <code>1</code> <code>0</code> <code>q</code> <code>q</code> <code>f</code> <code>d</code> <code>5</code> <code>1</code> <code>0</code> <code>b</code> <code>o</code> <code>6</code> <code>11</code> <code>12</code> <code>12</code> <code>""</code> <code>o</code> <code>5</code> <code>12</code> <code>5</code> <code>10</code> <code>""</code> <code>o</code> <code>2</code> <code>5</code> <code>4</code> <code>11</code> <code>""</code> <code>o</code> <code>1</code> <code>12</code> <code>1</code> <code>12</code> <code>""</code> <code>o</code> <code>3</code> <code>9</code> <code>4</code> <code>15</code> <code>""</code> <code>b</code> <code>q</code> <code>g</code> <code>c</code> <code>2</code> <code>Greetings from Nystromia. We come in peace.</code> <code>""</code> <code>s</code> <code>""</code> <code>q</code> <code>q</code> <code>q</code> <code>y</code></p>
 <p><strong>3001, Barb:</strong> <code>p</code> <code>a</code> <code>q</code> <code>q</code> <code>y</code></p>
 <p><strong>3002, Chris:</strong> <code>g</code> <code>e</code> <code>2</code> <code>0</code> <code>q</code> <code>p</code> <code>b</code> <code>c</code> <code>3</code> <code>s</code> <code>1</code> <code>4</code> <code>5</code> <code>6</code> <code>0</code> <code>q</code> <code>q</code> <code>q</code> <code>y</code></p>
 <p><strong>3002, Barb:</strong> <code>q</code> <code>y</code></p>
-<p><strong>3003, Chris:</strong> <code>p</code> <code>a</code> <code>q</code> <code>f</code> <code>b</code> <code>d</code> <code>7</code> <code>0</code> <code>1</code> <code>0</code> <code>b</code> <code>o</code> <code>8</code> <code>12</code> <code>4</code> <code>15</code> <code>""</code> <code>o</code> <code>6</code> <code>11</code> <code>13</code> <code>17</code> <code>""</code> <code>q</code> <code>p</code> <code>b</code> <code>c</code> <code>4</code> <code>s</code> <code>2</code> <code>2</code> <code>9</code> <code>10</code> <code>0</code> <code>q</code> <code>q</code> <code>q</code> <code>y</code></p>
+<p><strong>3003, Chris:</strong> <code>v</code> <code>12</code> <code>12</code> <code>""</code> <code>p</code> <code>a</code> <code>q</code> <code>f</code> <code>b</code> <code>d</code> <code>7</code> <code>0</code> <code>1</code> <code>0</code> <code>o</code> <code>8</code> <code>12</code> <code>4</code> <code>15</code> <code>""</code> <code>o</code> <code>6</code> <code>11</code> <code>13</code> <code>17</code> <code>""</code> <code>b</code> <code>q</code> <code>p</code> <code>b</code> <code>c</code> <code>4</code> <code>s</code> <code>2</code> <code>2</code> <code>9</code> <code>10</code> <code>0</code> <code>q</code> <code>q</code> <code>q</code> <code>y</code></p>
 <p><strong>3003, Barb:</strong> <code>q</code> <code>y</code></p>
 <p><strong>3004, Chris:</strong> <code>p</code> <code>a</code> <code>q</code> <code>f</code> <code>b</code> <code>m</code> <code>9</code> <code>7</code> <code>l</code> <code>7</code> <code>6</code> <code>b</code> <code>q</code> <code>q</code> <code>y</code></p>
 <p><strong>3004, Barb:</strong> <code>q</code> <code>y</code></p>
