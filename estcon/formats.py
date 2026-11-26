@@ -108,6 +108,9 @@ DD, CA, BB, SC, TT, ET, SB, ARMY, GB = 1, 2, 3, 4, 5, 6, 7, 9, 10
 UNIT_NAMES = {DD: "Destroyer", CA: "Cruiser", BB: "Battleship", SC: "Scout",
               TT: "Troop Transport", ET: "ETAC", SB: "Starbase",
               ARMY: "Army", GB: "Ground Battery"}
+# plurals for screens ("How many Ground Batteries"); never build them with + "s"
+UNIT_PLURALS = {u: n + "s" for u, n in UNIT_NAMES.items()}
+UNIT_PLURALS.update({ARMY: "Armies", GB: "Ground Batteries"})
 UNIT_COST = {DD: 5, CA: 15, BB: 45, SC: 15, TT: 5, ET: 20, SB: 50, ARMY: 2, GB: 20}
 SHIP_SPEED = {DD: 6, CA: 5, BB: 4, SC: 6, TT: 5, ET: 3, SB: 1}
 SHIPS = (DD, CA, BB, SC, TT, ET)

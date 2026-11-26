@@ -8,7 +8,7 @@ import textwrap
 from . import rules as R
 from . import compat, helptext, lock, maint, sysop
 from . import SHORT, PRODUCT, __version__
-from .formats import (DD, CA, BB, SC, TT, ET, SB, ARMY, GB, UNIT_NAMES,
+from .formats import (DD, CA, BB, SC, TT, ET, SB, ARMY, GB, UNIT_NAMES, UNIT_PLURALS,
                       UNIT_COST, SHIP_SPEED, Fleet, Planet)
 from .state import Game, ordinal, fill_intel, MAX_FLEETS
 from .term import (Term, Hangup, BLACK, BLUE, CYAN, LGRAY, WHITE, YELLOW,
@@ -892,7 +892,7 @@ class Session:
                 most = min(most, max(0, 100 - p.batteries - p.queued(GB)))   # [OBS] cap 100
             if u == ARMY:
                 most = min(most, max(0, 1000 - p.armies - p.queued(ARMY)))   # [OBS] cap 1000
-            n = t.number(f"How many {UNIT_NAMES[u]}s (0 - {most})", 0, most, 0)
+            n = t.number(f"How many {UNIT_PLURALS[u]} (0 - {most})", 0, most, 0)
             if n:
                 p.set_queued(u, p.queued(u) + n)
                 self.save()
@@ -967,15 +967,15 @@ class Session:
                 t.line(f"{'NO. UNIT TYPE':<22}{'IN DOCK':>8}  {'CHOSEN':>6}")
                 t.line("<0> DONE")
                 for u in (DD, CA, BB, SC, TT, ET):
-                    t.line(f"{'<' + str(u) + '> ' + UNIT_NAMES[u] + 's':<22}{p.stardock(u):>8}  {take.get(u, 0):>6}")
+                    t.line(f"{'<' + str(u) + '> ' + UNIT_PLURALS[u]:<22}{p.stardock(u):>8}  {take.get(u, 0):>6}")
                 u = t.number("Enter the unit's number or \"0\" if done (0 - 6):", 0, 6, 0)
                 if not u:
                     break
                 have = p.stardock(u) - take.get(u, 0)
                 if have <= 0:
-                    t.line(f"There are no {UNIT_NAMES[u]}s left in this stardock.")
+                    t.line(f"There are no {UNIT_PLURALS[u]} left in this stardock.")
                     continue
-                n = t.number(f"How many {UNIT_NAMES[u]}s (0 - {have})", 0, have, have)
+                n = t.number(f"How many {UNIT_PLURALS[u]} (0 - {have})", 0, have, have)
                 if n:
                     take[u] = take.get(u, 0) + n
         if not sum(take.values()):
@@ -1127,7 +1127,7 @@ class Session:
         t.line(f"ROE          : {f.roe}")
         for u, n in f.ships().items():
             if n:
-                t.line(f"{UNIT_NAMES[u] + 's':<13}: {n}")
+                t.line(f"{UNIT_PLURALS[u]:<13}: {n}")
         if f.tt_loaded:
             t.line(f"Armies aboard: {f.tt_loaded}")
 

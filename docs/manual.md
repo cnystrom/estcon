@@ -757,6 +757,12 @@ EC 2.0 corrects the original's typos on screens and in reports:
 | 1 ground battery . | 1 ground battery. |
 | reports(s)? | reports? |
 | 5=show max produx | 5=show max prod. |
+| How many Ground Batterys | How many Ground Batteries |
+| How many Armys | How many Armies |
+
+The last two rows are the build prompt's plurals. EC 2.0.0 still printed them; they are
+fixed after 2.0.0. The original's own build prompt was not captured, so it is not
+known for certain that v1.5 had this typo; the lab comparisons map it either way.
 
 ### Bug fixes
 

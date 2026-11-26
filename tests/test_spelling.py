@@ -41,3 +41,14 @@ class SpellingTest(unittest.TestCase):
         self.assertNotIn("produx", out)
         self.assertEqual(spelling.fix_screen("Would you like to delete ALL of your reports(s)? Y/[N] ->"),
                          "Would you like to delete ALL of your reports? Y/[N] ->")
+
+    def test_unit_plurals(self):
+        # the build prompt said "How many Ground Batterys" / "Armys"
+        d = fresh()
+        out = session(d, JOIN + ["p", "b", "s", "10", "1", "9", "1", "0", "q", "q", "q", "y"])
+        self.assertIn("How many Ground Batteries (0 - 1)", out)
+        self.assertIn("How many Armies (0 - 7)", out)
+        self.assertNotIn("Batterys", out)
+        self.assertNotIn("Armys", out)
+        self.assertEqual(spelling.fix_screen("How many Ground Batterys (0 - 1) [0] ->"),
+                         "How many Ground Batteries (0 - 1) [0] ->")

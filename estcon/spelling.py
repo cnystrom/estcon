@@ -23,6 +23,9 @@ _BAT_ORIG = re.compile(r"(worth of goods and \d+ ground batter(?:y|ies)) \.")
 SCREEN_FIXES = [
     ("reports(s)?", "reports?"),
     ("5=show max produx", "5=show max prod."),   # slang; kept within 80 columns
+    # unit plurals built with + "s" (formats.UNIT_PLURALS)
+    ("Ground Batterys", "Ground Batteries"),
+    ("Armys", "Armies"),
 ]
 
 

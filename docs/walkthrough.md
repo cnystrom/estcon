@@ -360,7 +360,7 @@ NO. UNIT TYPE          COST  QTY.     NO. UNIT TYPE            COST  QTY.
 <4> Scouts               15  (0)      <10> Ground batteries      20  (0)
 
 Enter the unit's number or "0" if done (0 - 10): [0] -> 10
-How many Ground Batterys (0 - 1) [0] -> 1
+How many Ground Batteries (0 - 1) [0] -> 1
 
 You have spent 50 out of 50 points.  You have 0 points left to spend.
 
@@ -937,14 +937,14 @@ Every turn EC 2.0 runs is logged with its seed, so the sysop can list and replay
 
 ```text
 $ python -m estcon turns game
-3000 A.D.  turn   years 1  seed 1           2026-11-26T11:23:16  EC 2.0 2.0.0
-3001 A.D.  turn   years 1  seed 2           2026-11-26T11:23:16  EC 2.0 2.0.0
-3002 A.D.  turn   years 1  seed 3           2026-11-26T11:23:16  EC 2.0 2.0.0
-3003 A.D.  turn   years 1  seed 4           2026-11-26T11:23:16  EC 2.0 2.0.0
-3004 A.D.  turn   years 1  seed 5           2026-11-26T11:23:16  EC 2.0 2.0.0
-3005 A.D.  turn   years 1  seed 6           2026-11-26T11:23:16  EC 2.0 2.0.0
-3006 A.D.  turn   years 1  seed 7           2026-11-26T11:23:16  EC 2.0 2.0.0
-3007 A.D.  turn   years 1  seed 1           2026-11-26T11:23:17  EC 2.0 2.0.0
+3000 A.D.  turn   years 1  seed 1           2026-11-26T11:33:07  EC 2.0 2.0.0
+3001 A.D.  turn   years 1  seed 2           2026-11-26T11:33:07  EC 2.0 2.0.0
+3002 A.D.  turn   years 1  seed 3           2026-11-26T11:33:07  EC 2.0 2.0.0
+3003 A.D.  turn   years 1  seed 4           2026-11-26T11:33:07  EC 2.0 2.0.0
+3004 A.D.  turn   years 1  seed 5           2026-11-26T11:33:07  EC 2.0 2.0.0
+3005 A.D.  turn   years 1  seed 6           2026-11-26T11:33:07  EC 2.0 2.0.0
+3006 A.D.  turn   years 1  seed 7           2026-11-26T11:33:07  EC 2.0 2.0.0
+3007 A.D.  turn   years 1  seed 1           2026-11-26T11:33:07  EC 2.0 2.0.0
 ```
 
 `--replay` reruns a logged turn from the saved copies with the same seed, in a

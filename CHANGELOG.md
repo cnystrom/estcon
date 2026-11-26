@@ -4,6 +4,13 @@ All notable changes to Esterian Conquest 2.0. Dates are in America/Denver time.
 
 ## Unreleased
 
+### Fixed
+- Unit plurals: the build prompt said "How many Ground Batterys" and "How many Armys".
+  It now says "Ground Batteries" and "Armies". All unit plurals now come from one table,
+  `formats.UNIT_PLURALS`, which the build, commission and fleet screens use. This is
+  also fixed in the lab's v1.5 comparison mode, and `spelling.py` maps it for the
+  screen comparisons.
+
 ### Documentation
 - New manual, `docs/manual.md` and `docs/manual.html`: the player's and sysop's guide,
   following the layout of the v1.5 guides and updated for 2.0. Covers install
