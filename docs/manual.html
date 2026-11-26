@@ -1,0 +1,1266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Esterian Conquest 2.0 Manual</title>
+<style>
+body { max-width: 52em; margin: 2em auto; padding: 0 1em; font: 16px/1.55 Georgia, serif;
+       color: #222; background: #fdfdfb; }
+h1, h2, h3 { font-family: Helvetica, Arial, sans-serif; line-height: 1.2; color: #113; }
+h1 { border-bottom: 3px solid #335; padding-bottom: .2em; }
+h2 { border-bottom: 1px solid #ccd; padding-bottom: .15em; margin-top: 2em; }
+pre { background: #10141c; color: #d8dee9; padding: .8em 1em; overflow-x: auto;
+      font: 13.5px/1.35 "DejaVu Sans Mono", Consolas, monospace; border-radius: 4px; }
+code { font-family: "DejaVu Sans Mono", Consolas, monospace; font-size: .92em;
+       background: #eef; padding: 0 .2em; border-radius: 3px; }
+pre code { background: none; padding: 0; font-size: inherit; }
+table { border-collapse: collapse; margin: 1em 0; }
+th, td { border: 1px solid #bbc; padding: .3em .6em; text-align: left; vertical-align: top; }
+th { background: #e8e8f0; }
+img { max-width: 100%; border: 1px solid #ccc; }
+.toc { background: #f2f2f6; border: 1px solid #ddd; padding: .5em 1.5em; }
+a { color: #224fa8; }
+footer { margin-top: 3em; font-size: .85em; color: #666; border-top: 1px solid #ddd; padding-top: .5em; }
+</style>
+</head>
+<body>
+<h1 id="esterian-conquest-20-manual">Esterian Conquest 2.0 Manual</h1>
+<p>Version 2.0.0. Esterian Conquest 2.0 (EC 2.0) is a clean-room re-creation, in Python,
+of the 1992 BBS door game <em>Esterian Conquest</em> v1.5. It plays by the same rules and
+reads and writes the same game files.</p>
+<p>This manual follows the layout of the v1.5 Player's Guide and Sysop's Guide. It has
+been rewritten and brought up to date for EC 2.0. For a guided first game, with real
+screens, see the <a href="walkthrough.html">walkthrough</a>.</p>
+<p><strong>License.</strong> EC 2.0 is public domain, released under the Unlicense: anyone may copy,
+change, sell or give it away, for any purpose, without asking. See <code>LICENSE</code>. There
+is no registration, no key file and no shareware limit; every feature is on.</p>
+<h2 id="contents">Contents</h2>
+<ul>
+<li><a href="#credits">Credits</a></li>
+<li><strong>Part 1. Player's Guide</strong></li>
+<li><a href="#introduction">Introduction</a></li>
+<li><a href="#background">Background</a></li>
+<li><a href="#the-game">The game</a></li>
+<li><a href="#the-play">The play</a></li>
+<li><a href="#basic-features">Basic features</a></li>
+<li><a href="#strategy-hints">Strategy hints</a></li>
+<li><a href="#reference">Reference</a></li>
+<li><a href="#conclusions">Conclusions</a></li>
+<li><strong>Part 2. Sysop's Guide</strong></li>
+<li><a href="#installing-ec-20">Installing EC 2.0</a></li>
+<li><a href="#running-a-game">Running a game</a></li>
+<li><a href="#playing-local-bbs-door-and-telnet">Playing: local, BBS door and telnet</a></li>
+<li><a href="#sysop-tools">Sysop tools</a></li>
+<li><a href="#command-reference">Command reference</a></li>
+<li><a href="#files-in-the-game-directory">Files in the game directory</a></li>
+<li><a href="#troubleshooting">Troubleshooting</a></li>
+<li><strong>Part 3. <a href="#part-3-what-is-different-from-v15">What is different from v1.5</a></strong></li>
+<li><strong>Appendices</strong></li>
+<li><a href="#appendix-a-quick-reference">A. Quick reference</a></li>
+<li><a href="#appendix-b-rules-of-engagement-roe">B. Rules of engagement</a></li>
+<li><a href="#appendix-c-the-menus">C. The menus</a></li>
+</ul>
+<h2 id="credits">Credits</h2>
+<p><em>Esterian Conquest</em> was written by <strong>Bentley C. Griffith</strong> and published by Griffith
+International (1990-1992). Its Player's Guide was written by <strong>Joel B. Cohen</strong>. The
+game design, the rules and the structure of this manual are theirs. All credit for
+the original goes to them.</p>
+<p>EC 2.0 was re-created by Chris Nystrom. It contains none of the original's program
+code, data files or manuals: the rules come from the manuals, and the file formats
+from watching the files the original program writes (see <code>FORMATS.md</code>).</p>
+<p>EC 2.0 is an independent, unofficial project. It is not affiliated with or endorsed
+by Bentley C. Griffith, Griffith International or Joel B. Cohen. "Esterian Conquest"
+is a trademark of its owner.</p>
+<hr>
+<h1 id="part-1-players-guide">Part 1. Player's Guide</h1>
+<h2 id="introduction">Introduction</h2>
+<p>Esterian Conquest is a game of galactic empire for 4 to 25 players. Each player rules
+one planet at the start and tries to become emperor of the galaxy by settling new
+worlds, building fleets and armies, making and breaking alliances, and conquering the
+other empires. Each game year is one round. You give your orders whenever you like
+during the round; the sysop's maintenance run then plays out the whole year for every
+empire at once and leaves you the reports.</p>
+<p>The rules take an evening to learn. Winning takes longer. This guide covers the
+rules and the commands, with some strategy hints. The game itself has help on every
+menu (<code>H</code>) and a short tutorial for new players (see <a href="#help-and-the-tutorial">Help and the
+tutorial</a>).</p>
+<h2 id="background">Background</h2>
+<p>The year is 3000. For five centuries the Esterians ruled the galaxy, and then they
+vanished, suddenly and without explanation. Interplanetary government collapsed with
+them. Over the next hundred years the Esterian empire decayed into a scatter of
+one-planet kingdoms.</p>
+<p>Now the mood has changed. The people want their old greatness back and are looking
+for a leader to bring it, but no one can agree on who that should be. A galactic
+conference, where each kingdom put forward its own candidate for emperor, ended in
+declarations of war. Only someone who can tame the galaxy will wear the crown.</p>
+<p>You lead one of those planetary kingdoms. Your people will follow you, out of loyalty
+or out of fear. There may be as many as 24 rivals. Plan well and survive, and you may
+yet achieve the Esterian Conquest.</p>
+<h2 id="the-game">The game</h2>
+<h3 id="number-of-players">Number of players</h3>
+<p>A game has 4, 9, 16 or 25 empires. The sysop chooses when creating the game.</p>
+<h3 id="object-of-the-game">Object of the game</h3>
+<p>Become ruler of the new empire, in one of two ways:</p>
+<ol>
+<li>Have every other player surrender and acknowledge you as emperor.</li>
+<li>Fight to the end: wipe out every serious rival and force the rest to surrender.</li>
+</ol>
+<h3 id="how-to-get-there">How to get there</h3>
+<p>Own enough planets, by colonizing and by conquest, to be recognized as emperor.
+Defeat the other empires' fleets and take their planets.</p>
+<h3 id="the-galaxy">The galaxy</h3>
+<p>The galaxy is a square grid of sectors. Its size depends on the number of players:</p>
+<table>
+<thead>
+<tr>
+<th>Players</th>
+<th>Galaxy</th>
+<th>Solar systems</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>4</td>
+<td>18 x 18</td>
+<td>20</td>
+</tr>
+<tr>
+<td>9</td>
+<td>27 x 27</td>
+<td>45</td>
+</tr>
+<tr>
+<td>16</td>
+<td>36 x 36</td>
+<td>80</td>
+</tr>
+<tr>
+<td>25</td>
+<td>45 x 45</td>
+<td>125</td>
+</tr>
+</tbody>
+</table>
+<p>Each sector is one light year across and is either empty or holds a solar system.
+Solar systems are placed at random when the game is created, five for every player,
+and each has one planet that can be colonized. A planet's worth is its potential
+production: the production points it could make in a year at full efficiency,
+somewhere between 10 and 150.</p>
+<h2 id="the-play">The play</h2>
+<h3 id="starting-the-game">Starting the game</h3>
+<p>You begin with one planet producing 100 points a year, and four fleets: two with a
+cruiser and an ETAC (colony ship) each, and two with one destroyer each.</p>
+<p>Set a tax rate to raise production points, then spend them on ships, armies, ground
+batteries and starbases. As you colonize, you may want to lower the tax rate so the
+new planets can grow towards their potential.</p>
+<h3 id="game-time-the-round">Game time: the round</h3>
+<p>Each round is one year of game time. Players enter their orders for the year; the
+game keeps them and carries them all out together when the sysop runs maintenance at
+the end of the round. Rounds can be as often as once a day; the sysop sets the
+schedule.</p>
+<p>You can enter and change your orders until maintenance runs. It makes no difference
+whether you give them early or late in the round.</p>
+<p>During maintenance the game moves every fleet and plays every battle, ship by ship
+and army by army, then writes up the results as reports for each player to read in
+the next round.</p>
+<h3 id="what-you-can-do-in-a-round">What you can do in a round</h3>
+<ol>
+<li><strong>Manage your planets:</strong> set the tax rate, order what each planet builds, and
+   commission newly built ships into fleets.</li>
+<li><strong>Order your fleets:</strong> colonize unowned planets, merge fleets or split them,
+   fight enemy fleets, spy on your rivals, or conquer their planets.</li>
+<li><strong>Talk to the other players:</strong> negotiate alliances or non-aggression pacts, or
+   arrange to gang up on a rival. Diplomacy (some call it lying) can buy time to
+   bring a fleet home, or put a rival off guard before you attack. You can also write
+   to the sysop.</li>
+<li><strong>Look things up:</strong> the Information Database (<code>I</code> on most menus) remembers
+   everything your fleets have learned about each planet, and the starmap (<code>V</code>)
+   shows owners and potential production of the planets you have seen.</li>
+<li><strong>Turn on autopilot</strong> (GENERAL menu, <code>A</code>) when you will be away. The computer
+   then runs your empire: fleets and planets with orders carry on, and the rest take
+   up defensive positions.</li>
+</ol>
+<h3 id="winning">Winning</h3>
+<p>You win when the other players recognize you as emperor, through masterful diplomacy
+or your foot on their throats.</p>
+<h3 id="losing">Losing</h3>
+<p>You lose when all of your planets, fleets and armies are gone. If you lose all of
+your planets, your fleets will start to defect unless you capture another one.</p>
+<h3 id="marginal-existence">Marginal existence</h3>
+<p>Planets are the key to everything. If you lose all of your planets but still have
+fleets that can take one, you can rebuild. If you lose your fleets and armies but
+still have planets, you can build more. Either way you are very vulnerable, which is
+why planetary defence matters.</p>
+<h2 id="basic-features">Basic features</h2>
+<h3 id="the-forces-at-your-command">The forces at your command</h3>
+<p>You control five kinds of things: planets, ships, starbases, armies and ground
+batteries.</p>
+<p><strong>Planets</strong> provide the production points for everything you build.
+<em>Potential production</em> is what a planet could make in a year with its factories at
+full efficiency and taxed at 100%. <em>Current production</em> is what its factories can
+make now, at their present efficiency, if taxed at 100%.</p>
+<p>Taxes turn production into points to spend. For example, a 60% tax on a planet whose
+current production is 50 raises 30 points to build with next round.</p>
+<p><strong>Ships</strong> are organized into fleets. A fleet can be as small as one ship or as large
+as 3,000 ships of mixed types, and it moves at the speed of its slowest ship: ten
+destroyers (speed 6) with one ETAC (speed 3) move at speed 3.</p>
+<p>There are three combat ship types and three special types. Smaller ships are faster.
+Speeds are in sectors per year; costs are in production points.</p>
+<ul>
+<li><strong>Destroyer</strong> (small, speed 6, 5 points). Small, fast, cheap. Best against unarmed
+  ships it can catch, and fast enough to escape heavier fleets.</li>
+<li><strong>Cruiser</strong> (medium, speed 5, 15 points). About three times as strong as a
+  destroyer. A good compromise: strong enough to hit what it cannot outrun, fast
+  enough to outrun what it cannot outgun.</li>
+<li><strong>Battleship</strong> (large, speed 4, 45 points). Three times as strong as a cruiser:
+  the anchor of any serious fleet, but slow and expensive.</li>
+<li><strong>Scout</strong> (small, speed 6, 15 points). A spy ship with excellent sensors and
+  stealth. Expensive, but hard for enemy fleets to detect.</li>
+<li><strong>Troop transport</strong> (medium, speed 5, 5 points). Unarmed; carries one army. It is
+  the only way to land armies on a planet, so you need transports to capture
+  planets (the Invade and Blitz missions).</li>
+<li><strong>ETAC</strong>, Environmental Transformation And Colonization ship (large, speed 3,
+  20 points). Terraforms and colonizes unowned planets. An ETAC is not used up when
+  it founds a colony, so it can go on to colonize more.</li>
+</ul>
+<p><strong>Starbases</strong> (50 points) are large space fortresses. A starbase in orbit around a
+planet lets it bear a higher tax rate, lets it spend up to five times its current
+production in one year (if it has that many points stored), and helps its production
+grow faster. Away from a planet, a starbase reports any alien fleets it sees. It
+moves only one sector a year, so it cannot attack, but it defends itself: it has a
+little more firepower than a battleship and can take more hits.</p>
+<p><strong>Armies</strong> (2 points) defend your planets against invasion and blitz, and invade or
+blitz enemy planets. The only way to take a planet from another empire is to land
+armies on it and defeat its armies.</p>
+<p><strong>Ground batteries</strong> (20 points) are planetary guns that fire on hostile ships. They
+give more firepower per point than any ship, roughly a battleship's worth for less
+than half the price, but they cannot move and are easier to hit.</p>
+<h3 id="combat">Combat</h3>
+<p>A fleet with at least one combat ship (destroyer, cruiser or battleship) can fight.
+How aggressive it is depends on its rules of engagement (ROE), from 0 (avoid
+everything) to 10 (attack anything, however outnumbered). See <a href="#appendix-b-rules-of-engagement-roe">Appendix
+B</a>. The stronger fleet usually wins, but a weaker
+fleet sometimes does more damage than it takes.</p>
+<p>Your fleets may attack fleets of empires you have declared enemies (GENERAL menu,
+<code>E</code>), and they always fight back when attacked. Fleets guarding or blockading a world
+also engage alien fleets that try to reach or leave it.</p>
+<h3 id="fleet-missions">Fleet missions</h3>
+<p>A fleet can be ordered on one of 15 missions. Some need particular ships, shown in
+parentheses. Every mission includes moving to the target first.</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: right;">No.</th>
+<th>Mission</th>
+<th>Needs</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">0</td>
+<td>None</td>
+<td>any ships</td>
+<td>Hold position.</td>
+</tr>
+<tr>
+<td style="text-align: right;">1</td>
+<td>Move</td>
+<td>any ships</td>
+<td>Move to a sector.</td>
+</tr>
+<tr>
+<td style="text-align: right;">2</td>
+<td>Seek home</td>
+<td>any ships</td>
+<td>Go to the nearest planet you own; if it falls, go to the next nearest.</td>
+</tr>
+<tr>
+<td style="text-align: right;">3</td>
+<td>Patrol a sector</td>
+<td>any ships</td>
+<td>Cruise the deep space of a sector (not inside a solar system) and try to intercept enemies passing through. Reports anything seen.</td>
+</tr>
+<tr>
+<td style="text-align: right;">4</td>
+<td>Guard a starbase</td>
+<td>combat ships</td>
+<td>Escort one of your starbases and help it fight. A fleet with a high ROE may leave the base to attack an enemy fleet that comes close.</td>
+</tr>
+<tr>
+<td style="text-align: right;">5</td>
+<td>Guard/blockade a world</td>
+<td>combat ships</td>
+<td>Keep aliens away from a planet: guards your own planets, or blockades another empire's planet to catch its ships arriving and leaving.</td>
+</tr>
+<tr>
+<td style="text-align: right;">6</td>
+<td>Bombard a world</td>
+<td>combat ships</td>
+<td>Pound a planet: destroy its production and anything in orbit, including new ships in its stardock.</td>
+</tr>
+<tr>
+<td style="text-align: right;">7</td>
+<td>Invade a world</td>
+<td>combat ships and loaded troop transports</td>
+<td>Destroy the planet's ground batteries, soften up its armies, then land your armies. Succeeds if all batteries are destroyed and your armies then beat theirs. Costlier for the planet (its people have time to sabotage factories) but better odds for your armies.</td>
+</tr>
+<tr>
+<td style="text-align: right;">8</td>
+<td>Blitz a world</td>
+<td>loaded troop transports (combat ships recommended)</td>
+<td>Rush the armies down past the ground batteries. Succeeds if your armies beat theirs. Less damage to the planet, but your armies are more exposed: bring twice as many as the defenders, or more.</td>
+</tr>
+<tr>
+<td style="text-align: right;">9</td>
+<td>View a world</td>
+<td>any ships</td>
+<td>Scan a planet from the edge of its system: learn its owner and potential, then back off into deep space.</td>
+</tr>
+<tr>
+<td style="text-align: right;">10</td>
+<td>Scout a sector</td>
+<td>at least one scout</td>
+<td>Watch the deep space of a sector for alien fleets without engaging. Less thorough than Patrol, but a lone scout is unlikely to be noticed.</td>
+</tr>
+<tr>
+<td style="text-align: right;">11</td>
+<td>Scout a solar system</td>
+<td>at least one scout</td>
+<td>Get close to a world and count its ground batteries and armies, estimate its production and stardock, and scan the system for fleets. A lone scout is least likely to be detected.</td>
+</tr>
+<tr>
+<td style="text-align: right;">12</td>
+<td>Colonize a world</td>
+<td>at least one ETAC</td>
+<td>Terraform and settle an unowned planet. If the planet is owned when you arrive, report its owner and potential and leave the system.</td>
+</tr>
+<tr>
+<td style="text-align: right;">13</td>
+<td>Join another fleet</td>
+<td>any ships</td>
+<td>Find the given fleet and merge into it. If that fleet is destroyed, the mission is abandoned.</td>
+</tr>
+<tr>
+<td style="text-align: right;">14</td>
+<td>Rendezvous</td>
+<td>any ships</td>
+<td>Go to a sector and merge with every other fleet ordered to rendezvous there; the lowest-numbered fleet becomes the host. Good for gathering a large fleet near an enemy.</td>
+</tr>
+<tr>
+<td style="text-align: right;">15</td>
+<td>Salvage</td>
+<td>any ships</td>
+<td>Go to the nearest planet you own and scrap the fleet there for about half of what its ships cost, in production points.</td>
+</tr>
+</tbody>
+</table>
+<p>The order screen shows the year the fleet will arrive. In EC 2.0 this is worked out
+with the same movement rules the turn uses, so it is the year the fleet really gets
+there (see <a href="#part-3-what-is-different-from-v15">Part 3</a>).</p>
+<h2 id="strategy-hints">Strategy hints</h2>
+<h3 id="early-game">Early game</h3>
+<ul>
+<li><strong>Keep a starmap.</strong> <code>M</code> on the GENERAL menu shows the whole galaxy, and <code>V</code> on most
+  menus shows a 17 x 17 part of it with what your database knows. Capture it to a
+  file and keep it up to date as you learn more; it is the best planning tool you
+  have.</li>
+<li><strong>Build ETACs.</strong> Everyone starts with one planet and there are five times as many
+  planets as players. The early game is about colonizing. ETACs also tell you when a
+  planet has already been taken, and the database marks it for later.</li>
+<li><strong>Set the tax rate.</strong> One rate applies to all your planets. You can set 0% to
+  100%, but above 65% production starts to fall each year (a planet with a starbase
+  can bear up to about 70%). Low taxes let new colonies grow towards their potential
+  much faster, so you trade money now for production later.</li>
+<li><strong>Build defences.</strong> Spend a fair share on ground batteries, armies, combat ships
+  and starbases. After a few rounds your neighbours will find you.</li>
+<li><strong>Build combat fleets.</strong> They guard your planets now and take other planets later.</li>
+<li><strong>Build starbases.</strong> More spending, better defence, faster growth.</li>
+<li><strong>Explore cheaply.</strong> A single destroyer costs 5 points and moves fast. Send them to
+  view nearby planets and fill your database.</li>
+</ul>
+<h3 id="middle-and-end-game">Middle and end game</h3>
+<ul>
+<li><strong>Get tough.</strong> Once the unowned planets are gone, the only way to grow is to take
+  planets from others, and they are thinking the same about you. Build for attack and
+  defence. Diplomacy can neutralize threats, but expect betrayal.</li>
+<li><strong>Defend your planets.</strong> Keep armies on every planet or a blitz will overrun it.
+  Ground batteries fire on invading ships and on troop transports trying to land.</li>
+<li><strong>Build strike fleets</strong> with plenty of troop transports carrying armies. For a
+  blitz, bring at least twice the defenders' armies.</li>
+<li><strong>Scout before you strike.</strong> A scout's report on a planet's defences tells you
+  whether your fleet is strong enough, which beats finding out the hard way.</li>
+</ul>
+<h2 id="reference">Reference</h2>
+<h3 id="the-menus">The menus</h3>
+<p>You give commands by choosing from menus: type the option letter and press Enter.
+Every menu is listed in <a href="#appendix-c-the-menus">Appendix C</a>.</p>
+<p><strong>Options on every menu:</strong></p>
+<ul>
+<li><code>Q</code> quit: back to the previous menu. From the main menu, leaves the game.</li>
+<li><code>H</code> help: describes the menu's options. In EC 2.0 it then asks "Details on which
+  command?": type a letter for more about that command, <code>?</code> for the tutorial, or
+  Enter to go back.</li>
+<li><code>X</code> expert mode on/off: skips the option list and shows only the prompt. Type <code>X</code>
+  again to see the full menus.</li>
+<li><code>V</code> view partial starmap: a 17 x 17 part of the map around the coordinates you give,
+  with the owners and potential production your database knows. Number keys slide the
+  map; <code>5</code> toggles the potential production display.</li>
+<li><code>I</code> information database: everything your fleets have found out about a planet.</li>
+</ul>
+<p><strong>Main menu:</strong> <code>G</code>, <code>P</code> and <code>F</code> go to the GENERAL, PLANET and FLEET menus. <code>A</code> turns
+ANSI colour on or off. <code>D</code> is a detailed empire summary (laid out for capturing to a
+file) and <code>B</code> a brief one. <code>T</code> lists your whole planet database: first choose which
+planets (all, enemy-owned, neutral-owned, one empire, unowned or unexplored), then how
+to sort them (location, range from a point, empire or potential production).</p>
+<p><strong>GENERAL menu:</strong></p>
+<ol>
+<li><code>A</code> autopilot on/off. While you are away the computer plays your empire, mostly
+   building planetary defences. Turn it off when you are back.</li>
+<li>Information: <code>O</code> other empires (rankings), <code>P</code> your empire's profile, <code>S</code> status,
+   <code>M</code> the full galaxy map, <code>R</code> review your reports and messages, <code>D</code> delete all of
+   them.</li>
+<li><code>E</code> declare other empires enemies or neutral. Your fleets attack enemies' fleets
+   when they meet, as their ROE allows.</li>
+<li><code>C</code> communicate: the message editor.</li>
+</ol>
+<p><strong>Messages.</strong> <code>C</code> asks for the addressee: an empire number, <code>L</code> for a list of empires,
+<code>S</code> for the sysop, or <code>*</code> for every empire at once. Then type the message, up to 50
+lines; a blank line ends it. The MESSAGE COMMAND menu lets you list it, continue it,
+edit, delete or move lines, pick a new addressee (<code>N</code>), remove it, or send it (<code>S</code>).
+Messages to empires arrive at once and appear with the recipient's reports; messages
+to the sysop are kept for the sysop to read outside the game.</p>
+<p><strong>PLANET menu:</strong> <code>P</code> brief and <code>D</code> detailed planet lists; <code>T</code> the empire tax rate;
+<code>S</code> scorched earth (destroy a planet's factories and stored points so an invader
+cannot use them); <code>L</code> and <code>U</code> load and unload armies to and from troop transports;
+<code>B</code> the build menu; <code>C</code> the commission menu; and <code>A</code> auto-commission, which turns
+every ship in every stardock into fleets.</p>
+<ul>
+<li><strong>Build menu.</strong> Works on one planet at a time. <code>S</code> specify builds shows the points
+  you can spend and what each unit costs; <code>R</code> reviews the planet, <code>L</code> lists its builds,
+  <code>A</code> cancels them, <code>N</code> moves to the next planet with points to spend and <code>C</code> picks a
+  planet from a list. Everything takes one year to build.</li>
+<li><strong>Commission menu.</strong> Gives new ships in a planet's stardock a fleet number and lifts
+  them out (<code>F</code>), commissions starbases (<code>B</code>), and lists the stardock (<code>L</code>). <code>N</code> and <code>C</code>
+  move between planets.</li>
+</ul>
+<p><strong>FLEET menu:</strong> <code>B</code> brief and <code>F</code> full fleet lists; <code>R</code> review one fleet; <code>E</code> ETA to
+any sector; <code>C</code> change a fleet's ROE, ID number or speed; <code>D</code> detach ships into a new
+fleet; <code>T</code> transfer ships between fleets; <code>O</code> order a fleet on a mission; <code>G</code> give a
+group of fleets the same order; <code>M</code> merge two fleets; <code>L</code> and <code>U</code> load and unload
+armies; and <code>S</code> the STARBASE menu: list (<code>S</code>), review (<code>R</code>) and move or halt (<code>M</code>)
+starbases.</p>
+<p><strong>Typing ahead.</strong> Once you know which prompts come next, you can type several answers
+on one line, separated by spaces, semicolons or commas. For example <code>P;B</code> at the main
+menu goes straight to the build menu.</p>
+<h3 id="planning-offline">Planning offline</h3>
+<p>Capture the galaxy map (GENERAL menu, <code>M</code>) and the detailed empire report (main menu,
+<code>D</code>) to a file, log off, and plan your moves at leisure.</p>
+<h3 id="how-to-colonize-a-planet">How to colonize a planet</h3>
+<p>You need a fleet with at least one ETAC. On the FLEET menu, order it on mission 12
+(colonize) and give the planet's coordinates. When it arrives it terraforms the planet
+if it is unowned, or reports the owner and potential if it is not. ETACs draw their
+materials from the planet itself, so one ETAC can found colony after colony. You name
+each new colony the next time you log in.</p>
+<h3 id="how-to-defend-your-planets">How to defend your planets</h3>
+<ol>
+<li>Build armies, so the planet cannot easily be invaded.</li>
+<li>Build ground batteries to shoot at attacking ships and landing transports.</li>
+<li>Keep fleets guarding or blockading the planet.</li>
+<li>Build a starbase; if a fleet and a starbase are both at a planet, order the fleet
+   to guard the starbase.</li>
+<li>Destroy your enemies before they reach you.</li>
+</ol>
+<p>Guarding from space keeps enemy ships off the planet and stops them firing on it, but
+fast ships may slip through. Armies and batteries are the last line: enemy ships fire
+on them, and landed armies fight yours, with the planet going to whoever wins. Combine
+both, and always keep armies on your planets, because a blitz lands its armies past
+your guns. If an unstoppable fleet is coming, scorched earth (PLANET menu, <code>S</code>)
+destroys your factories so the enemy gains nothing.</p>
+<h3 id="building-and-commissioning-fleets">Building and commissioning fleets</h3>
+<p>Spend production points on the build menu. Everything takes one year. New ships wait
+in the planet's stardock until you commission them into fleets: all at once with
+auto-commission (PLANET menu, <code>A</code>), or one planet at a time from the commission menu.</p>
+<p>Troop transports are commissioned empty. Load them with armies from the planet (<code>L</code> on
+the PLANET or FLEET menu); only loaded transports can capture planets, so build spare
+armies.</p>
+<p>To add new ships to an existing fleet, merge them (<code>M</code>) if they are in the same
+sector, or order the new fleet to join the other (mission 13).</p>
+<p>Set each combat fleet's ROE to suit its job (<code>C</code> on the FLEET menu). A high ROE
+fights stronger fleets; a low ROE flees sooner, though a fleeing fleet can still be
+shot at.</p>
+<p>Match the ships to the mission: colonizing needs an ETAC, scouting a planet needs a
+scout, blockading needs firepower, invading needs combat ships and loaded transports.
+Mixed fleets can do more and their combat ships protect the others, and a mix of
+destroyers, cruisers and battleships fights better than one type alone. But a fleet
+moves at the speed of its slowest ship, and a few large fleets cover less ground than
+many medium ones. Many players keep one or two big fleets and send them where smaller
+scouting and guard fleets find targets.</p>
+<h3 id="spying-on-your-rivals">Spying on your rivals</h3>
+<p>Once the unowned planets are gone you must take planets by force, so you need
+intelligence. Any ship can view a planet and learn its owner and potential. A scout
+learns much more: ground batteries, armies, stardock contents, and fleets or starbases
+in orbit.</p>
+<h3 id="taking-an-enemy-planet">Taking an enemy planet</h3>
+<p>There are three ways to attack a planet. Blitz and invade try to capture it; bombard
+only wrecks it. After a capture, guard the planet against a counter-attack. A
+conquered planet's factories take two years to convert before they pay you taxes.</p>
+<ul>
+<li><strong>Blitz:</strong> needs loaded troop transports, far more armies than the planet has
+  (defenders know their ground), and preferably combat ships as escort. Your fleet
+  distracts the ground batteries while the armies land. Little damage to the planet.</li>
+<li><strong>Invade:</strong> needs enough combat ships to destroy the ground batteries, then enough
+  loaded transports to beat the remaining armies. Your bombardment also kills
+  defending armies, which improves the odds, but the planet suffers more damage and
+  its people have time for sabotage.</li>
+<li><strong>Bombard:</strong> needs enough combat ships to damage the planet. Cuts its production and
+  makes it useless to its owner, when you cannot take it or simply want to weaken a
+  rival.</li>
+</ul>
+<h3 id="help-and-the-tutorial">Help and the tutorial</h3>
+<p>New in EC 2.0: after <code>H</code> lists a menu's commands, the game asks "Details on which
+command?". Type a command letter for a paragraph on what it does, <code>?</code> for the
+tutorial, or Enter to go back. New players also get <code>T&gt;utorial for new players</code> on the
+FIRST TIME MENU: seven short pages on the goal, points and taxes, building, fleets and
+orders, the map, war, and what to do each turn.</p>
+<p><img alt="Help details on the main menu" src="shots/ours-help.png"></p>
+<p><img alt="The tutorial for new players" src="shots/ours-tutorial.png"></p>
+<h2 id="conclusions">Conclusions</h2>
+<p>This guide gets you started. As in chess, the moves are learned quickly and mastery
+takes much longer. Coordinating your forces is up to you, and elaborate campaigns,
+bluffs and betrayals are all possible.</p>
+<p>Now stop reading and play. There is a galaxy to conquer.</p>
+<hr>
+<h1 id="part-2-sysops-guide">Part 2. Sysop's Guide</h1>
+<h2 id="installing-ec-20">Installing EC 2.0</h2>
+<p>EC 2.0 needs <strong>Python 3.11 or newer</strong> and nothing else: it uses only Python's
+standard library. Download a release from GitHub
+(<a href="https://github.com/cnystrom/estcon/releases">https://github.com/cnystrom/estcon/releases</a>).</p>
+<h3 id="windows">Windows</h3>
+<ol>
+<li>Install Python 3.11 or newer from <a href="https://www.python.org/downloads/windows/">https://www.python.org/downloads/windows/</a>. In
+   the installer, tick "Add python.exe to PATH".</li>
+<li>Unzip <code>estcon-2.0.0-windows.zip</code>, for example to <code>C:\estcon</code>.</li>
+<li>Double-click <code>run.bat</code>. The first time, it creates a 4-player game in
+   <code>games\default</code> and starts it.</li>
+</ol>
+<p>From a Command Prompt in that folder, <code>run.bat</code> takes the same commands as
+<code>python -m estcon</code> (see <a href="#command-reference">Command reference</a>):</p>
+<pre><code>run.bat new games\mygame --players 9 --difficulty normal
+run.bat play games\mygame
+run.bat maint games\mygame
+</code></pre>
+<p><code>run.bat</code> uses the <code>py</code> launcher if there is one, otherwise <code>python</code>, and checks the
+Python version first.</p>
+<h3 id="linux-bsd-and-macos">Linux, BSD and macOS</h3>
+<p>Unpack the source release and install it with pip, which gives you an <code>estcon</code>
+command:</p>
+<pre><code>tar xzf estcon-2.0.0.tar.gz
+cd estcon-2.0.0
+pip install .
+estcon new games/one --players 4
+estcon play games/one
+</code></pre>
+<p>Or run it without installing, from the unpacked directory: <code>python3 -m estcon ...</code>.
+(On systems that protect the system Python, install into a virtual environment
+first: <code>python3 -m venv ~/estcon-venv &amp;&amp; ~/estcon-venv/bin/pip install .</code>.)</p>
+<p>To check the installation, run the tests from the source directory:
+<code>python3 -m unittest discover -s tests</code>.</p>
+<h2 id="running-a-game">Running a game</h2>
+<ol>
+<li><strong>Create the game</strong> in its own directory:
+   <code>estcon new games/one --players 4|9|16|25 [--seed N] [--difficulty LEVEL]</code>.
+   This writes the data files and <code>GALAXY.MAP</code>. Use a separate directory for each
+   game you run.</li>
+<li><strong>Announce it</strong> and let players join. Each player joins with <code>J</code> on the FIRST TIME
+   MENU the first time they play.</li>
+<li><strong>Close sign-ups</strong> when you are ready: <code>estcon maint games/one --close</code> turns every
+   empire nobody claimed into a computer-run "rogue" empire. This is optional.</li>
+<li><strong>Run maintenance</strong> once per round, typically once a day from a scheduled task
+   (cron on Unix, Task Scheduler on Windows, or your BBS's daily event):
+   <code>estcon maint games/one</code>. Each run plays one year (<code>--years N</code> plays several),
+   backs up the data files to <code>*.SAV</code> first (unless <code>--no-backup</code>), and writes the
+   player rankings to <code>RANKINGS.TXT</code>, which you can copy to a bulletin.</li>
+</ol>
+<p>Adding maintenance to the schedule starts the game, so give players a few days to
+join first.</p>
+<p><strong>Computer-run empires.</strong> Rogue empires, and players' empires on autopilot, are played
+by the computer. The sysop chooses how well:</p>
+<table>
+<thead>
+<tr>
+<th>Level</th>
+<th>What the computer does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>classic</code> (default)</td>
+<td>Exactly v1.5's behaviour: random builds, defends home only. The weakest.</td>
+</tr>
+<tr>
+<td><code>easy</code></td>
+<td>Also settles one nearby free world at a time.</td>
+</tr>
+<tr>
+<td><code>normal</code></td>
+<td>Settles further and several at once, scouts unknown worlds, builds colony ships and scouts, taxes for growth.</td>
+</tr>
+<tr>
+<td><code>hard</code></td>
+<td>Settles anywhere; rogue empires declare war on every empire, build troop transports and invade worlds they can beat. A player's empire on autopilot fights only the enemies its owner declared.</td>
+</tr>
+</tbody>
+</table>
+<p>Set it at creation with <code>estcon new ... --difficulty LEVEL</code>, or at any time with
+<code>estcon config games/one --difficulty LEVEL</code>. <code>estcon config games/one</code> shows the
+current setting. It is stored in <code>EC2.CFG</code>; without that file a game is classic.</p>
+<h2 id="playing-local-bbs-door-and-telnet">Playing: local, BBS door and telnet</h2>
+<h3 id="local-play">Local play</h3>
+<p><code>estcon play GAMEDIR [--user NAME] [--plain] [--modern-term]</code> plays in the current
+console. <code>--user</code> is the player's name (default: your login name, in capitals);
+<code>--plain</code> turns ANSI colour off.</p>
+<h3 id="bbs-door">BBS door</h3>
+<p><code>estcon door GAMEDIR DROPFILE [--modern-term]</code> runs EC 2.0 as a door: it reads the
+drop file your BBS writes, then plays over standard input and output. <code>DROPFILE</code> is
+either the drop file itself or the node directory that holds it. EC 2.0 reads, in
+this order of preference:</p>
+<ul>
+<li><code>DOOR32.SYS</code>: user (alias), time left, ANSI or not, node number, and the
+  connection type and handle;</li>
+<li><code>DOOR.SYS</code>;</li>
+<li><code>CHAIN.TXT</code> (WWIV): alias, ANSI and seconds left;</li>
+<li><code>DORINFOx.DEF</code>.</li>
+</ul>
+<p>From the drop file it takes the player's name, whether to use ANSI colour, the time
+left (shown at login), and the node number. When a DOOR32.SYS says the caller is on a
+telnet socket (connection type 2) and passes its handle, EC 2.0 talks on that socket
+directly. This socket hand-over works on Linux, BSD and macOS; on Windows, have the
+BBS redirect the door's standard input and output instead.</p>
+<p>A typical door command line on Windows:</p>
+<pre><code>C:\estcon\run.bat door C:\estcon\games\mygame C:\BBS\NODE%1
+</code></pre>
+<p>and on Unix:</p>
+<pre><code>estcon door /srv/estcon/games/mygame /srv/bbs/node$NODE/DOOR32.SYS
+</code></pre>
+<h3 id="telnet">Telnet</h3>
+<p><code>estcon telnet GAMEDIR [--host H] [--port P] [--modern-term]</code> serves the game over
+telnet (default <code>127.0.0.1</code>, port 2323). Each caller is asked for a name and whether
+they want ANSI colour. <strong>There are no passwords:</strong> a caller can give any name, so
+serve on the open internet only if you trust your players, or put it behind your BBS
+or a private network.</p>
+<h3 id="multi-node-play-and-the-lock-file">Multi-node play and the lock file</h3>
+<p>Several nodes can share one game safely. While a player is in a game, EC 2.0 holds
+an operating-system lock on <code>EC2.LCK</code> in the game directory, so one player is in a
+game at a time. A caller on another node is told who is playing and since when, and
+can wait up to five minutes for them to leave. Maintenance will not run while a
+player is in the game: it stops with a message, or waits if you give <code>--wait
+SECONDS</code>. The lock is released automatically if a node crashes; a leftover <code>EC2.LCK</code>
+file does no harm.</p>
+<p>Turns are taken one session at a time, not simultaneously. (v1.5 let several players
+in at once, using temporary token files.)</p>
+<h3 id="modern-terminals-modern-term">Modern terminals: <code>--modern-term</code></h3>
+<p>Off by default: EC 2.0 sends the same CP437 text as the original. With
+<code>--modern-term</code> on <code>play</code>, <code>door</code> or <code>telnet</code>, the output is UTF-8, and the starmap
+and divider lines use box-drawing characters. Over telnet it also turns on line
+editing: Backspace and Delete, the left and right arrows, Home and End, Ctrl-A,
+Ctrl-E and Ctrl-U, and up and down for the history of lines typed. It does not depend
+on any other option.</p>
+<h2 id="sysop-tools">Sysop tools</h2>
+<h3 id="messages-to-and-from-the-sysop">Messages to and from the sysop</h3>
+<p>Players write to the sysop by typing <code>S</code> at the message prompt; those messages are
+kept in <code>EC2SYSOP.MSG</code>, a plain text file. Read them with:</p>
+<pre><code>estcon sysop GAMEDIR
+</code></pre>
+<p>Write to one empire, or to all of them:</p>
+<pre><code>estcon sysop GAMEDIR --to 3 --message &quot;Maintenance is late tonight.&quot; --message &quot;Sorry!&quot;
+estcon sysop GAMEDIR --to all --message &quot;Game ends in year 3050.&quot;
+</code></pre>
+<p>Repeat <code>--message</code> for each line. The messages arrive in the game like any other,
+from "the Sysop".</p>
+<h3 id="the-turn-log-and-replays">The turn log and replays</h3>
+<p>Every maintenance run is seeded and logged. Before each turn EC 2.0 copies the data
+files to <code>EC2TURNS/&lt;year&gt;/</code> and adds a line to <code>EC2TURNS/MAINT.LOG</code> with the seed,
+the time, the version and a SHA-256 of every file before and after.</p>
+<ul>
+<li><code>estcon turns GAMEDIR</code> lists the logged runs.</li>
+<li><code>estcon maint GAMEDIR --replay YEAR [--out DIR]</code> reruns the turn that started in
+  YEAR from the saved copies, with the same seed, in a scratch directory (or <code>DIR</code>),
+  and checks that the result matches the game byte for byte. Use it to settle a
+  disputed result.</li>
+<li><code>estcon maint GAMEDIR --seed N</code> runs a turn with a seed of your choosing (for tests
+  and demonstrations).</li>
+</ul>
+<p>The <code>EC2TURNS</code> directory grows by one copy of the game files per turn; delete old
+year directories if space matters (replays of those years will then not be possible).</p>
+<h2 id="command-reference">Command reference</h2>
+<p>Run <code>estcon --help</code>, or <code>estcon COMMAND --help</code>, for the same list. Without installing,
+use <code>python3 -m estcon</code> (or <code>run.bat</code> on Windows) in place of <code>estcon</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>estcon new DIR [--players {4,9,16,25}] [--seed N] [--difficulty LEVEL]</code></td>
+<td>Create a game in DIR (default 4 players, classic).</td>
+</tr>
+<tr>
+<td><code>estcon config DIR [--difficulty {classic,easy,normal,hard}]</code></td>
+<td>Show or change the game's sysop options.</td>
+</tr>
+<tr>
+<td><code>estcon play DIR [--user NAME] [--plain] [--modern-term]</code></td>
+<td>Play in this console.</td>
+</tr>
+<tr>
+<td><code>estcon maint DIR [--years N] [--seed N] [--no-backup] [--wait SECONDS]</code></td>
+<td>Run the yearly turn (v1.5's ECMAINT).</td>
+</tr>
+<tr>
+<td><code>estcon maint DIR --close [--no-backup]</code></td>
+<td>Close the game: unclaimed empires become rogues (v1.5's ECMAINT /C). No year is played.</td>
+</tr>
+<tr>
+<td><code>estcon maint DIR --replay YEAR [--out DIR2]</code></td>
+<td>Rerun a logged turn and check it matches.</td>
+</tr>
+<tr>
+<td><code>estcon turns DIR</code></td>
+<td>List the logged maintenance runs.</td>
+</tr>
+<tr>
+<td><code>estcon sysop DIR</code></td>
+<td>Read players' messages to the sysop.</td>
+</tr>
+<tr>
+<td><code>estcon sysop DIR --to {EMPIRE,all} --message LINE [--message LINE ...]</code></td>
+<td>Write to one empire or all.</td>
+</tr>
+<tr>
+<td><code>estcon door DIR DROPFILE [--modern-term]</code></td>
+<td>Run as a BBS door on standard input and output.</td>
+</tr>
+<tr>
+<td><code>estcon telnet DIR [--host H] [--port P] [--modern-term]</code></td>
+<td>Serve the game over telnet (default 127.0.0.1:2323).</td>
+</tr>
+</tbody>
+</table>
+<p>For v1.5 sysops: <code>ECUTIL</code>'s "initialize a game" is <code>estcon new</code>; <code>ECGAME</code> is <code>estcon
+play</code> / <code>door</code> / <code>telnet</code>; <code>ECMAINT</code> is <code>estcon maint</code>, where <code>/B</code> is <code>--no-backup</code>,
+<code>/C</code> is <code>--close</code>, <code>/Y=n</code> is <code>--years n</code>, and <code>/R</code> is not needed because the rankings
+are always written.</p>
+<h2 id="files-in-the-game-directory">Files in the game directory</h2>
+<p>The game's own data files are the same as v1.5's, and games move between EC 2.0 and
+v1.5 in both directions:</p>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Contents</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>PLANETS.DAT</code></td>
+<td>Every planet: position, owner, production, defences, stardock.</td>
+</tr>
+<tr>
+<td><code>PLAYER.DAT</code></td>
+<td>Every empire.</td>
+</tr>
+<tr>
+<td><code>FLEETS.DAT</code></td>
+<td>Every fleet.</td>
+</tr>
+<tr>
+<td><code>BASES.DAT</code></td>
+<td>Every starbase.</td>
+</tr>
+<tr>
+<td><code>DATABASE.DAT</code></td>
+<td>What each empire knows about each planet.</td>
+</tr>
+<tr>
+<td><code>MESSAGES.DAT</code></td>
+<td>Messages between players (and from the sysop).</td>
+</tr>
+<tr>
+<td><code>RESULTS.DAT</code></td>
+<td>Fleet, planet and combat reports.</td>
+</tr>
+<tr>
+<td><code>CONQUEST.DAT</code>, <code>SETUP.DAT</code></td>
+<td>General game information.</td>
+</tr>
+<tr>
+<td><code>IPBM.DAT</code></td>
+<td>Reserved (as in v1.5).</td>
+</tr>
+<tr>
+<td><code>GALAXY.MAP</code></td>
+<td>The galaxy as a text map, for players to download.</td>
+</tr>
+<tr>
+<td><code>*.SAV</code></td>
+<td>Backups of the <code>.DAT</code> files from before the last turn.</td>
+</tr>
+<tr>
+<td><code>RANKINGS.TXT</code></td>
+<td>Player rankings, written by each turn.</td>
+</tr>
+</tbody>
+</table>
+<p>EC 2.0's own files, which v1.5 ignores:</p>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Contents</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>EC2TURNS/</code></td>
+<td>Turn log: data files before each turn, and <code>MAINT.LOG</code>.</td>
+</tr>
+<tr>
+<td><code>EC2SYSOP.MSG</code></td>
+<td>Players' messages to the sysop (text).</td>
+</tr>
+<tr>
+<td><code>EC2.LCK</code></td>
+<td>Game lock (may be left behind harmlessly).</td>
+</tr>
+<tr>
+<td><code>EC2.CFG</code></td>
+<td>Sysop options (difficulty), JSON.</td>
+</tr>
+</tbody>
+</table>
+<p>The byte layouts are in <code>FORMATS.md</code>.</p>
+<h2 id="troubleshooting">Troubleshooting</h2>
+<ul>
+<li><strong>"The game is in use ... turn not run."</strong> A player was in the game when
+  maintenance ran. Run it again later, or schedule it with <code>--wait SECONDS</code>.</li>
+<li><strong>A player is told someone else is playing.</strong> One player is in a game at a time;
+  they can wait up to five minutes or call back.</li>
+<li><strong>Something went wrong in a turn.</strong> Every turn keeps the files from before it: the
+  <code>*.SAV</code> files (last turn) and <code>EC2TURNS/&lt;year&gt;/</code> (every logged turn). Copy them back
+  to restore the game to that point. <code>estcon maint DIR --replay YEAR</code> shows whether a
+  turn reproduces exactly.</li>
+<li><strong>Garbled lines or boxes on screen.</strong> Use <code>--modern-term</code> for UTF-8 terminals, and
+  leave it off for CP437 (DOS/ANSI-BBS) terminals.</li>
+<li><strong>"No DOOR32.SYS, DOOR.SYS, CHAIN.TXT or DORINFOx.DEF in ..."</strong>. The door was given a
+  directory without a drop file; check the node path the BBS passes.</li>
+</ul>
+<hr>
+<h1 id="part-3-what-is-different-from-v15">Part 3. What is different from v1.5</h1>
+<p>EC 2.0 aims to be v1.5 exactly: the same rules, screens and data files. These are the
+differences, all deliberate. The game files stay compatible with v1.5 in both
+directions.</p>
+<h3 id="spelling-and-typo-fixes">Spelling and typo fixes</h3>
+<p>EC 2.0 corrects the original's typos on screens and in reports:</p>
+<table>
+<thead>
+<tr>
+<th>v1.5</th>
+<th>EC 2.0</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>conquored</td>
+<td>conquered</td>
+</tr>
+<tr>
+<td>transfered</td>
+<td>transferred</td>
+</tr>
+<tr>
+<td>seek to safety of</td>
+<td>seek the safety of</td>
+</tr>
+<tr>
+<td>In accordance to our ROE</td>
+<td>In accordance with our ROE</td>
+</tr>
+<tr>
+<td>alien crafts</td>
+<td>alien craft</td>
+</tr>
+<tr>
+<td>1 ground battery .</td>
+<td>1 ground battery.</td>
+</tr>
+<tr>
+<td>reports(s)?</td>
+<td>reports?</td>
+</tr>
+<tr>
+<td>5=show max produx</td>
+<td>5=show max prod.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="bug-fixes">Bug fixes</h3>
+<ul>
+<li><strong>Bombardment reports.</strong> v1.5 reported a bombarding fleet "lost with all hands" (and
+  told the planet "The attackers were totally destroyed") while the fleet survived
+  unharmed. EC 2.0's fleet sends a bombardment report of what it destroyed, and the
+  planet's report no longer claims the attackers were destroyed.</li>
+<li><strong>Failed blitz reports.</strong> The same false "lost with all hands" report after a failed
+  blitz, though the fleet survived with its armies aboard. EC 2.0 reports that the
+  attempt failed and the fleet pulled back.</li>
+<li><strong>Arrival estimate (ETA).</strong> v1.5's order screen divided the straight-line distance
+  by the fleet's speed, which was often a year early. EC 2.0 runs the turn's own
+  movement rules, so the order screen and the ETA command show the year the fleet
+  really arrives.</li>
+<li><strong>Rankings title.</strong> <code>RANKINGS.TXT</code> is headed "EC 2.0: Player Rankings".</li>
+</ul>
+<h3 id="new-features">New features</h3>
+<ul>
+<li><strong>Help and tutorial:</strong> details on every menu command after <code>H</code>, and a seven-page
+  tutorial (<code>T</code> on the first-time menu, <code>?</code> after <code>H</code>).</li>
+<li><strong>Messages to the sysop and to every empire:</strong> <code>S</code> and <code>*</code> at the message prompt;
+  <code>estcon sysop</code> to read and reply.</li>
+<li><strong>Logged, replayable turns:</strong> <code>EC2TURNS/</code>, <code>estcon turns</code>, <code>maint --replay</code>.</li>
+<li><strong>Drop files and nodes:</strong> DOOR32.SYS (with socket hand-over on Unix) and CHAIN.TXT,
+  and the <code>EC2.LCK</code> game lock.</li>
+<li><strong><code>--modern-term</code>:</strong> UTF-8 box drawing and telnet line editing, off by default.</li>
+<li><strong>Difficulty levels</strong> for computer-run empires: classic (v1.5), easy, normal, hard.</li>
+<li><strong>Telnet server</strong> built in, and local console play.</li>
+</ul>
+<h3 id="not-carried-over">Not carried over</h3>
+<ul>
+<li><strong>ECUTIL.</strong> There is no separate setup program. Creating a game is <code>estcon new</code>;
+  closing sign-ups is <code>maint --close</code>. v1.5's ECUTIL options are not in EC 2.0: the
+  maintenance schedule (use your system's scheduler instead), reserving empires for
+  particular users, editing the player file, auto-purging old messages, automatic
+  autopilot for inactive players, snoop, keyboard time-outs, minimum daily time, and
+  COM-port settings (EC 2.0 leaves the line to the BBS or uses telnet).</li>
+<li><strong>ECMAINT <code>/F</code>, <code>/I</code>, <code>/S=n</code></strong> have no equivalent; maintenance always runs when
+  called.</li>
+<li><strong>Simultaneous players.</strong> v1.5 let several nodes play the same game at once; EC 2.0
+  lets one player in at a time (see <a href="#multi-node-play-and-the-lock-file">Multi-node play</a>).</li>
+<li><strong>Time limits.</strong> The time left from the drop file is shown at login, but EC 2.0 does
+  not end the session when it runs out; leave that to the BBS.</li>
+<li><strong>Registration screens</strong> and the original's credits and story screens are not
+  reproduced.</li>
+</ul>
+<h3 id="not-yet-matched-exactly">Not yet matched exactly</h3>
+<p>Some of the original's random draws (combat losses, contact chances, colony growth and
+so on) are fitted from observation rather than known exactly, so a given turn will not
+always come out the same as v1.5 would have played it. The details are under "Not yet
+matched" in <code>FORMATS.md</code>.</p>
+<hr>
+<h1 id="appendix-a-quick-reference">Appendix A. Quick reference</h1>
+<p><strong>What you can build:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th style="text-align: right;">Cost</th>
+<th style="text-align: center;">Size</th>
+<th style="text-align: center;">Speed</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Destroyer</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: center;">S</td>
+<td style="text-align: center;">6</td>
+<td>Combat, defence</td>
+</tr>
+<tr>
+<td>Cruiser</td>
+<td style="text-align: right;">15</td>
+<td style="text-align: center;">M</td>
+<td style="text-align: center;">5</td>
+<td>Combat, defence</td>
+</tr>
+<tr>
+<td>Battleship</td>
+<td style="text-align: right;">45</td>
+<td style="text-align: center;">L</td>
+<td style="text-align: center;">4</td>
+<td>Combat, defence</td>
+</tr>
+<tr>
+<td>Scout</td>
+<td style="text-align: right;">15</td>
+<td style="text-align: center;">S</td>
+<td style="text-align: center;">6</td>
+<td>Spy on a planet or sector</td>
+</tr>
+<tr>
+<td>Troop transport</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: center;">M</td>
+<td style="text-align: center;">5</td>
+<td>Land armies on a planet</td>
+</tr>
+<tr>
+<td>ETAC</td>
+<td style="text-align: right;">20</td>
+<td style="text-align: center;">L</td>
+<td style="text-align: center;">3</td>
+<td>Colonize an unowned planet</td>
+</tr>
+<tr>
+<td>Ground battery</td>
+<td style="text-align: right;">20</td>
+<td style="text-align: center;">L</td>
+<td style="text-align: center;">-</td>
+<td>Defend a planet</td>
+</tr>
+<tr>
+<td>Army</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: center;">S</td>
+<td style="text-align: center;">-</td>
+<td>Defend a planet's surface</td>
+</tr>
+<tr>
+<td>Starbase</td>
+<td style="text-align: right;">50</td>
+<td style="text-align: center;">L</td>
+<td style="text-align: center;">1</td>
+<td>Enhance and defend a planet</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Fleet missions by number:</strong></p>
+<table>
+<thead>
+<tr>
+<th style="text-align: right;">No.</th>
+<th>Mission</th>
+<th>Needs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">0</td>
+<td>None (hold position)</td>
+<td>-</td>
+</tr>
+<tr>
+<td style="text-align: right;">1</td>
+<td>Move fleet</td>
+<td>-</td>
+</tr>
+<tr>
+<td style="text-align: right;">2</td>
+<td>Seek home</td>
+<td>-</td>
+</tr>
+<tr>
+<td style="text-align: right;">3</td>
+<td>Patrol a sector</td>
+<td>-</td>
+</tr>
+<tr>
+<td style="text-align: right;">4</td>
+<td>Guard a starbase</td>
+<td>Combat ships</td>
+</tr>
+<tr>
+<td style="text-align: right;">5</td>
+<td>Guard/blockade a world</td>
+<td>Combat ships</td>
+</tr>
+<tr>
+<td style="text-align: right;">6</td>
+<td>Bombard a world</td>
+<td>Combat ships</td>
+</tr>
+<tr>
+<td style="text-align: right;">7</td>
+<td>Invade a world</td>
+<td>Combat ships and loaded troop transports</td>
+</tr>
+<tr>
+<td style="text-align: right;">8</td>
+<td>Blitz a world</td>
+<td>Loaded troop transports</td>
+</tr>
+<tr>
+<td style="text-align: right;">9</td>
+<td>View a world</td>
+<td>-</td>
+</tr>
+<tr>
+<td style="text-align: right;">10</td>
+<td>Scout a sector</td>
+<td>At least one scout</td>
+</tr>
+<tr>
+<td style="text-align: right;">11</td>
+<td>Scout a solar system</td>
+<td>At least one scout</td>
+</tr>
+<tr>
+<td style="text-align: right;">12</td>
+<td>Colonize a world</td>
+<td>At least one ETAC</td>
+</tr>
+<tr>
+<td style="text-align: right;">13</td>
+<td>Join another fleet</td>
+<td>-</td>
+</tr>
+<tr>
+<td style="text-align: right;">14</td>
+<td>Rendezvous at a sector</td>
+<td>-</td>
+</tr>
+<tr>
+<td style="text-align: right;">15</td>
+<td>Salvage</td>
+<td>-</td>
+</tr>
+</tbody>
+</table>
+<p>The order screen lists only the missions the chosen fleet can carry out.</p>
+<h1 id="appendix-b-rules-of-engagement-roe">Appendix B. Rules of engagement (ROE)</h1>
+<p>You set an ROE only for fleets with combat ships; a fleet without them always has ROE
+0, so it avoids armed enemies.</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: right;">ROE</th>
+<th>Engage hostile fleets when...</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">0</td>
+<td>Never: avoid all hostile fleets (non-combat fleets).</td>
+</tr>
+<tr>
+<td style="text-align: right;">1</td>
+<td>Only if they are defenceless.</td>
+</tr>
+<tr>
+<td style="text-align: right;">2</td>
+<td>Only with an advantage of 4:1 or better.</td>
+</tr>
+<tr>
+<td style="text-align: right;">3</td>
+<td>Only with an advantage of 3:1 or better.</td>
+</tr>
+<tr>
+<td style="text-align: right;">4</td>
+<td>Only with an advantage of 2:1 or better.</td>
+</tr>
+<tr>
+<td style="text-align: right;">5</td>
+<td>Only with an advantage of 3:2 or better.</td>
+</tr>
+<tr>
+<td style="text-align: right;">6</td>
+<td>When they are of equal or lesser strength.</td>
+</tr>
+<tr>
+<td style="text-align: right;">7</td>
+<td>Even when outgunned 3:2.</td>
+</tr>
+<tr>
+<td style="text-align: right;">8</td>
+<td>Even when outgunned 2:1.</td>
+</tr>
+<tr>
+<td style="text-align: right;">9</td>
+<td>Even when outgunned 3:1.</td>
+</tr>
+<tr>
+<td style="text-align: right;">10</td>
+<td>Whatever their size.</td>
+</tr>
+</tbody>
+</table>
+<h1 id="appendix-c-the-menus">Appendix C. The menus</h1>
+<p>These are EC 2.0's menus as the game shows them (captured from version 2.0.0, ANSI
+off). Every menu also accepts <code>H</code>, <code>Q</code>, <code>X</code>, and on most menus <code>V</code> and <code>I</code>.</p>
+<pre><code class="language-text">FIRST TIME MENU:
+  H&gt;elp with commands     L&gt;ist current empires     A&gt;nsi color ON/OFF
+  Q&gt;uit back to BBS       J&gt;oin this game           V&gt;iew Game Introduction
+  T&gt;utorial for new players
+FIRST TIME COMMAND &lt;-H,Q,L,J,A,V,T-&gt;
+</code></pre>
+<pre><code class="language-text">MAIN MENU:
+  H&gt;elp with commands   A&gt;nsi color ON/OFF         T&gt;otal Planet Database
+  Q&gt;uit back to BBS     G&gt;ENERAL COMMAND MENU...   I&gt;nfo about a Planet
+  X&gt;pert mode ON/OFF    P&gt;LANET COMMAND MENU...    B&gt;rief Empire Report
+  V&gt;iew Partial Map     F&gt;LEET COMMAND MENU...     D&gt;etailed Empire Report
+
+MAIN COMMAND &lt;-H,Q,X,V,A,G,P,F,T,I,B,D-&gt;
+</code></pre>
+<pre><code class="language-text">GENERAL COMMAND CENTER:   I&gt;nfo about a Planet     C&gt;ommunicate (send message)
+  H&gt;elp with commands     A&gt;utopilot ON/OFF        R&gt;eview messages/results
+  Q&gt;uit to main menu      S&gt;tatus, your            D&gt;elete ALL messages/results
+  X&gt;pert mode ON/OFF      P&gt;rofile of your empire  O&gt;ther empires (rankings)
+  V&gt;iew Partial Starmap   M&gt;ap of the galaxy       E&gt;nemies, declare or list
+
+GENERAL COMMAND &lt;-H,Q,X,V,I,A,S,P,M,C,R,D,O,E-&gt;
+</code></pre>
+<pre><code class="language-text">MESSAGE COMMAND CENTER:
+H&gt;elp with commands       L&gt;ist message             R&gt;emove message from memory
+Q&gt;uit to previous menu    S&gt;end (transmit) message  V&gt;iew Partial Starmap
+X&gt;pert mode ON/OFF        E&gt;dit a line              I&gt;nfo about a Planet
+N&gt;ew addressee for message D&gt;elete a line
+C&gt;ontinue message         M&gt;ove a line
+
+MESSAGE COMMAND &lt;-H,Q,X,N,C,L,S,I,E,D,M,R-&gt;
+</code></pre>
+<pre><code class="language-text">PLANET COMMANDS:    V&gt;iew Partial Map                       T&gt;ax rate: Empire
+  H&gt;elp on Options  C&gt;OMMISSION MENU   D&gt;etail Planet List  S&gt;corch planets
+  Q&gt;uit: Main Menu  A&gt;UTO-COMMISSION   P&gt;lanet: Brief List  L&gt;oad TTs w/Armies
+  X&gt;pert mode       B&gt;UILD MENU...     I&gt;nfo about Planet   U&gt;nload TT Armies
+
+PLANET COMMAND &lt;-H,Q,X,V,C,A,B,I,D,P,T,S,L,U-&gt;
+</code></pre>
+<pre><code class="language-text">BUILD ON CURRENT PLANET: &quot;Home&quot; IN SYSTEM (9,12):
+H&gt;elp with commands       R&gt;eview current planet    A&gt;bort planet's builds
+Q&gt;uit to previous menu    C&gt;hange current planet    L&gt;ist builds
+X&gt;pert mode ON/OFF        N&gt;ext planet              V&gt;iew Partial Starmap
+P&gt;lanets, List your       S&gt;pecify Build Orders     I&gt;nfo about a Planet
+
+BUILD COMMAND &lt;-H,Q,X,V,P,R,C,N,S,A,L,I-&gt;
+</code></pre>
+<pre><code class="language-text">COMMISSION FROM PLANET: &quot;Home&quot; IN SYSTEM (9,12):
+H&gt;elp with commands       R&gt;eview current planet    F&gt;leet, commission
+Q&gt;uit to previous menu    C&gt;hange current planet    L&gt;ist stardock contents
+X&gt;pert mode ON/OFF        N&gt;ext planet              V&gt;iew Partial Starmap
+P&gt;lanets, List your       B&gt;ases, commission        I&gt;nfo about a Planet
+
+COMMISSION COMMAND &lt;-H,Q,X,V,P,R,C,N,B,F,L-&gt;
+</code></pre>
+<pre><code class="language-text">FLEET COMMAND CENTER:                    E&gt;TA Calculation    O&gt;rder a Fleet
+  H&gt;elp on Options   S&gt;TARBASE MENU...   C&gt;hg ROE,ID,Speed   G&gt;ROUP FLEET ORDER
+  Q&gt;uit: Main Menu   B&gt;rief Fleet List   I&gt;nfo about Planet  M&gt;erge a Fleet
+  X&gt;pert Mode        F&gt;ull Fleet List    D&gt;etach Ships       L&gt;oad TTs w/Armies
+  V&gt;iew Partial Map  R&gt;eview a Fleet     T&gt;ransfer Ships     U&gt;nload TT Armies
+
+FLEET COMMAND &lt;-H,Q,X,V,S,B,F,R,E,C,I,D,T,O,G,M,L,U-&gt;
+</code></pre>
+<pre><code class="language-text">STARBASE COMMAND:
+H&gt;elp with commands       S&gt;tarbases-List           V&gt;iew Partial Starmap
+Q&gt;uit to previous menu    R&gt;eview a Starbase        I&gt;nfo about a Planet
+X&gt;pert mode ON/OFF        M&gt;ove/Halt Starbase
+
+STARBASE COMMAND &lt;-H,Q,X,V,I,S,R,M-&gt;
+</code></pre>
+<p>Messages to every empire, from the message prompt:</p>
+<p><img alt="Writing to every empire with &quot;*&quot;" src="shots/ours-message-all.png"></p>
+<footer>Esterian Conquest 2.0. Public domain (Unlicense). Generated from manual.md.</footer>
+</body>
+</html>
