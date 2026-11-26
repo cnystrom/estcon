@@ -397,7 +397,8 @@ class Session:
             t.nl()
             t.line(f" Map Center at Sector ({cx},{cy})")
             border = "    +" + "-" * (3 * w + 1) + "+"
-            t.line(border)
+            # [IMPROVEMENTS 10] box drawing with --modern-term
+            t.line(t.boxed(border, top=True))
             for i, yy in enumerate(range(y0 + w - 1, y0 - 1, -1)):
                 row = f"{yy:>2} -|"
                 for xx in range(x0, x0 + w):
@@ -427,10 +428,11 @@ class Session:
                     fill = "-" if yy == y else " "
                     row += (fill + sym.rjust(2, fill)) if len(sym) < 3 else sym[:3]
                 row += " |" if y != yy else "-|"
+                row = t.boxed(row)
                 if i < len(legend):
                     row += " " + legend[i]
                 t.line(row)
-            t.line(border)
+            t.line(t.boxed(border, top=False))
             t.nl()
             t.line("     " + "".join(f"{xx:>3}" for xx in range(x0, x0 + w)))
             t.nl()
@@ -504,14 +506,14 @@ class Session:
                "N": lambda r: -r[1].planets}[by]
         t.nl()
         t.line("NOTE: Previous Year's Information is Parenthesized.")
-        t.line("-" * 79)
+        t.line(t.rule(79))
         t.line("Empire Name                  ID     Planets Owned     Current Production    Status")
-        t.line("-" * 79)
+        t.line(t.rule(79))
         for e, pl in sorted(rows, key=key):
             mark = "*" if e == self.emp else ""   # [OURS] meaning of '*' not yet observed
             t.line(f"{pl.name[:24]:<26}{e:>5}{pl.planets:>12}  ({pl.planets:>3})"
                    f"{pl.total_prod:>14}  ({pl.total_prod:>5})      {mark:>5}")
-        t.line("-" * 79)
+        t.line(t.rule(79))
         t.nl()
 
     TO_SYSOP, TO_ALL = -1, -2
@@ -1173,7 +1175,7 @@ class Session:
                f"{'Solar System at' if g.planet_at(f.x, f.y) else 'Sector'} ({f.x},{f.y})")
         t.nl()
         t.line(f"Possible missions for the {ordinal(f.number)} Fleet:")
-        t.line("-" * 79)
+        t.line(t.rule(79))
         half = math.ceil(len(ms) / 2)
         for i in range(half):
             a = ms[i]
@@ -1184,7 +1186,7 @@ class Session:
                 r = f"{'<%d>' % b:>4} {R.MISSION_NAMES[b]}"
             # [OBS ui1, uS1 screens] right column numbers right-aligned at col 41
             t.line(f"      {l:<35}{r}".rstrip())
-        t.line("-" * 79)
+        t.line(t.rule(79))
         t.nl()
         while True:
             v = t.token("Enter the number corresponding to the mission or [A]bort. -> ")

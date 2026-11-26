@@ -20,6 +20,8 @@ def main(argv=None):
     a.add_argument("dir")
     a.add_argument("--user", default=os.environ.get("USER", "SYSOP").upper())
     a.add_argument("--plain", action="store_true", help="no ANSI colour")
+    a.add_argument("--modern-term", action="store_true",
+                   help="UTF-8 box drawing (and line editing over telnet); default off: CP437 as the original")
     a = sub.add_parser("maint", help="run the yearly turn")
     a.add_argument("dir")
     a.add_argument("--years", type=int, default=1)
@@ -41,12 +43,16 @@ def main(argv=None):
     a.add_argument("dir")
     a = sub.add_parser("door", help="run as a BBS door on stdin/stdout")
     a.add_argument("dir")
+    a.add_argument("--modern-term", action="store_true",
+                   help="UTF-8 box drawing (and line editing over telnet); default off: CP437 as the original")
     a.add_argument("dropfile", help="DOOR32.SYS, DOOR.SYS, CHAIN.TXT or DORINFOx.DEF "
                                     "(or a directory holding one)")
     a = sub.add_parser("telnet", help="serve the game over telnet")
     a.add_argument("dir")
     a.add_argument("--host", default="127.0.0.1")
     a.add_argument("--port", type=int, default=2323)
+    a.add_argument("--modern-term", action="store_true",
+                   help="UTF-8 box drawing (and line editing over telnet); default off: CP437 as the original")
     args = ap.parse_args(argv)
 
     if args.cmd == "new":
@@ -57,6 +63,7 @@ def main(argv=None):
         from .term import Term
         from .game import play
         t = Term(sys.stdin, sys.stdout, ansi=not args.plain)
+        t.modern = args.modern_term
         play(args.dir, t, args.user)
     elif args.cmd == "maint":
         from . import maint
@@ -105,16 +112,19 @@ def main(argv=None):
             # DOOR32.SYS telnet: talk on the socket the BBS handed over
             import socket
             from .telnet import SockIO
-            io = SockIO(socket.socket(fileno=info.handle))
+            io = SockIO(socket.socket(fileno=info.handle), modern=args.modern_term)
             t = Term(io, io, ansi=info.ansi)
         else:
+            if args.modern_term and hasattr(sys.stdout, "reconfigure"):
+                sys.stdout.reconfigure(encoding="utf-8")
             t = Term(sys.stdin, sys.stdout, ansi=info.ansi)
             t.crlf = True
+        t.modern = args.modern_term
         t.minutes = info.minutes
         play(args.dir, t, info.user, node=info.node)
     elif args.cmd == "telnet":
         from .telnet import serve
-        serve(args.dir, args.host, args.port)
+        serve(args.dir, args.host, args.port, modern=args.modern_term)
     return 0
 
 

@@ -33,6 +33,24 @@ class Term:
         self.expert = False
         self.transcript: list[str] = []
 
+    # [IMPROVEMENTS 10] --modern-term: UTF-8 box drawing (and, over telnet,
+    # line editing). Off by default: plain CP437/ASCII as the original.
+    modern = False
+    _BOX = str.maketrans({"|": "\u2502", "-": "\u2500", "+": "\u253c"})
+
+    def rule(self, width: int = 79) -> str:
+        return ("\u2500" if self.modern else "-") * width
+
+    def boxed(self, s: str, top: bool | None = None) -> str:
+        """A map line in box-drawing characters when modern (unchanged otherwise)."""
+        if not self.modern:
+            return s
+        if top is None:
+            return s.translate(self._BOX)
+        a, b = ("\u250c", "\u2510") if top else ("\u2514", "\u2518")
+        inner = s.strip()[1:-1]
+        return s[: len(s) - len(s.lstrip())] + a + "\u2500" * len(inner) + b
+
     # ------------------------------------------------------------ output
     def write(self, s: str = ""):
         self.out.write(s)
