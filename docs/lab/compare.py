@@ -5,9 +5,9 @@ import sys, os, shutil
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, '/workspace/esterian-conquest/estcon')
 from dos import diff_dirs, RS, SNAPS
-from estcon import maint, spelling
-# EC 2.0 fixes the original's typos; compare in the original's spelling
-maint.TEXT_HOOK = spelling.to_original
+from estcon import maint, compat
+# EC 2.0 fixes some of the original's typos and bugs; compare with v1.5's text
+compat.ORIGINAL = True
 PAIRS = [("e03c-joined-exited", "e08-maint-noorders"), ("e10-order-f3-view", "e11-maint-view"),
          ("e05-build-1dd", "e12-maint-build-dd"), ("e13-build-mix", "e14-maint-mix"),
          ("e16-build-BB", "e17-maint-BB"), ("e24-build-SB", "e24b-maint-SB"),

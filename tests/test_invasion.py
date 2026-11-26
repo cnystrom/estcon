@@ -6,7 +6,7 @@ import random
 import unittest
 
 from helpers import ec2, fresh
-from estcon import maint, rules as R
+from estcon import compat, maint, rules as R
 from estcon.formats import BB, CA, TT
 from estcon.state import Game
 
@@ -107,6 +107,46 @@ BLITZ_FAIL_DEF = [
     '<end of transmission>',
 ]
 
+# EC 2.0 [IMPROVEMENTS 15, done]: the fleet's real fate
+BLITZ_FAIL_EC2 = [
+    'From your 3rd Fleet, located in System(5,15)           Stardate: 21/3000',
+    'Blitz mission report: Our blitz attempt against planet "Janeworld" in ',
+    'System(5,15), owned by "Beta", (Empire #2), has failed. The target ',
+    'world was defended by 4 ground batteries and 40 armies. We were unable ',
+    'to inflict any casualties. Our fleet of 5 troop transports carrying 5 ',
+    'armies pulled back without losses, with the armies still aboard. Our ',
+    'ROE is now 0.',
+    '<end of transmission>',
+]
+BLITZ_FAIL_DEF_EC2 = [
+    'From planet "Janeworld" in System(5,15):               Stardate: 21/3000',
+    'We have just repelled a blitz attack by the 3rd Fleet of empire ',
+    '"Alpha", (Empire #1). The blitzing fleet contained 5 troop transports ',
+    'carrying 5 armies. Our defensive force consisted of 4 ground batteries ',
+    'and 40 armies. In the attack, we lost none of the factories and no ',
+    'stored goods worth mentioning. ',
+    '<end of transmission>',
+]
+# EC 2.0 [IMPROVEMENTS 13, done]; the damage numbers as in oD1-t2-a
+BOMBARD_EC2 = [
+    'From your 3rd Fleet, located in System(5,15)           Stardate: 21/3000',
+    'Bombardment mission report: We have bombarded planet "Janeworld" in ',
+    'System(5,15), owned by "Beta", (Empire #2). The target world was ',
+    'defended by 4 ground batteries and 10 armies. We destroyed 1 army, 1% ',
+    'of the factories and 15% of the stored goods (production points). Our ',
+    'fleet of 5 cruisers suffered no losses.',
+    '<end of transmission>',
+]
+BOMBARD_DEF_EC2 = [
+    'From planet "Janeworld" in System(5,15):               Stardate: 21/3000',
+    'We have been bombarded by the 3rd Fleet of empire "Alpha", (Empire #1). ',
+    'The bombarding fleet contained 5 cruisers. Our defensive force ',
+    'consisted of 4 ground batteries and 10 armies. In the attack, we lost 1 ',
+    'army, 1% of the factories and 15% of the stored goods (production ',
+    'points). ',
+    '<end of transmission>',
+]
+
 
 def setup():
     g = Game.load(fresh(seed=11))
@@ -186,15 +226,38 @@ class InvasionTest(unittest.TestCase):
         self.assertEqual((p.owner, p.batteries, p.armies), (2, 10, 10))
         self.assertEqual((f.dd, f.tt_loaded, f.mission, f.roe), (0, 5, R.NONE, 0))
 
-    def test_failed_blitz_reports_the_fleet_lost_but_keeps_its_record(self):
+    def failed_blitz(self):
         # [OBS oK1-t1-a] 5 TT/5 armies against 4 batteries and 40 armies
         g, p, f = setup()
         p.armies = 40
         f.bb, f.tt_loaded, f.mission = 0, 5, R.BLITZ
         self.run_assault(g, p, f, tt_lost=5, inside=0, lost_arm=5)
+        self.assertEqual((f.tt_loaded, f.mission, f.roe), (5, R.BLITZ, 0))
+        return g
+
+    def test_failed_blitz_reports_the_fleet_intact(self):
+        g = self.failed_blitz()
+        self.assertEqual(lines(g, 1), BLITZ_FAIL_EC2)
+        self.assertEqual(lines(g, 2), BLITZ_FAIL_DEF_EC2)
+
+    def test_failed_blitz_v15_text_for_the_lab(self):
+        # the original reported the fleet lost with all hands (lab only)
+        compat.ORIGINAL = True
+        try:
+            g = self.failed_blitz()
+        finally:
+            compat.ORIGINAL = False
         self.assertEqual(lines(g, 1), BLITZ_FAIL)
         self.assertEqual(lines(g, 2), BLITZ_FAIL_DEF)
-        self.assertEqual((f.tt_loaded, f.mission, f.roe), (5, R.BLITZ, 0))
+
+    def test_bombardment_reports_the_fleet_intact(self):
+        g, p, f = setup()
+        f.bb, f.tt_loaded, f.ca, f.mission = 0, 0, 5, R.BOMBARD
+        self.run_assault(g, p, f, production=98.7)
+        self.assertEqual(lines(g, 1), BOMBARD_EC2)
+        self.assertEqual(lines(g, 2), BOMBARD_DEF_EC2)
+        self.assertEqual((f.ca, f.mission, p.armies), (5, R.BOMBARD, 9))
+        self.assertNotIn("all hands", " ".join(lines(g, 1)))
 
     def test_conquest_intel_byte_32(self):
         # [OBS oJ1, oN1] old owner's number in the old owner's record; the

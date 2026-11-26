@@ -14,6 +14,7 @@ from .formats import (DD, CA, BB, SC, TT, ET, SB, ARMY, GB, UNIT_COST,
                       SHIP_SPEED, Fleet, Planet)
 from .state import Game, fill_intel, view_intel, ordinal
 from .formats import write_text
+from . import compat, spelling
 
 # result kinds [OBS e11, e25b]: 4 fleet movement, 5 colonize, 6 view.
 # Others are [OURS].
@@ -46,11 +47,6 @@ def wrap(text: str) -> list[str]:
     # [OBS c-series] a text that ends in a space keeps it on its last line
     out.append(cur if text.endswith(" ") else cur.rstrip())
     return out
-
-
-# Lab comparisons set this to spelling.to_original so our reports can be
-# compared byte for byte with the original's (see estcon/spelling.py).
-TEXT_HOOK = None
 
 
 MOVE_TEXT = ("Move mission report: We have arrived at our destination and are "
@@ -88,8 +84,9 @@ class Turn:
         # a body is a text to wrap, or a list of texts to wrap and literal
         # lines given as 1-tuples [OBS tA: the scouting data lines]
         for part in ([body] if isinstance(body, str) else body):
-            if TEXT_HOOK:
-                part = (TEXT_HOOK(part[0]),) if isinstance(part, tuple) else TEXT_HOOK(part)
+            if compat.ORIGINAL:     # lab comparisons: the original's spelling
+                part = ((spelling.to_original(part[0]),) if isinstance(part, tuple)
+                        else spelling.to_original(part))
             lines += [part[0]] if isinstance(part, tuple) else wrap(part)
         g.add_result(emp, kind, [head] + lines + ["<end of transmission>"])
 
@@ -1020,6 +1017,23 @@ class Turn:
             self.assault_intel(f.owner, p, view=False)
             fac = f"{pct}% of the factories" if pct else "none of the factories"
             dmg = f"{self.armies_word(karm)}, {fac} and 15% of the stored goods (production points)"
+            if not compat.ORIGINAL:
+                # [IMPROVEMENTS 13, done] the fleet survives unchanged, so it
+                # reports that, and the world does not claim it was destroyed
+                self.report(f.owner, 0, self.where(f.x, f.y, f.tick),
+                            f"{self.prefix_for(m)}We have bombarded planet \"{p.name}\" in "
+                            f"System({p.x},{p.y}), owned by {self.empire_label(old)}. The target "
+                            f"world was defended by {self.defence_text(bat0, arm0)}. We destroyed "
+                            f"{dmg}. Our fleet of {self.ship_list(ships0)} suffered no losses.",
+                            self.fleet_who(f))
+                self.report(old, 0, "",
+                            f"We have been bombarded by the {ordinal(f.number)} Fleet of empire "
+                            f"{self.empire_label(f.owner)}. The bombarding fleet contained "
+                            f"{self.ship_list(ships0)}. Our defensive force consisted of "
+                            f"{self.defence_text(bat0, arm0)}. In the attack, we lost {dmg}. ",
+                            planet_who)
+                return
+            # v1.5's text (lab comparisons only, compat.ORIGINAL)
             self.report(f.owner, 0, "",
                         f"We have lost all contact with the {ordinal(f.number)} Fleet shortly "
                         f"after it began its bombing run against planet \"{p.name}\" in "
@@ -1169,6 +1183,26 @@ class Turn:
             dmg = self.damage_text(karm, 0, 0)
             got = (f"We have confirmed that they managed to destroy {dmg}." if karm else
                    "We have been unable to confirm any alien casualties.")
+            if not compat.ORIGINAL:
+                # [IMPROVEMENTS 15, done] the fleet is intact with its armies
+                # still aboard (only its ROE is now 0), so it says so
+                did = (f"We managed to destroy {dmg}." if karm else
+                       "We were unable to inflict any casualties.")
+                self.report(f.owner, 0, self.where(f.x, f.y, f.tick),
+                            f"{self.prefix_for(m)}Our blitz attempt against planet \"{p.name}\" "
+                            f"in System({p.x},{p.y}), owned by {self.empire_label(old)}, has "
+                            f"failed. The target world was defended by "
+                            f"{self.defence_text(bat0, arm0)}. {did} Our fleet of {fleet_txt} "
+                            f"pulled back without losses, with the armies still aboard. Our ROE "
+                            f"is now 0.", self.fleet_who(f))
+                self.report(old, 0, "",
+                            f"We have just repelled a blitz attack by the {ordinal(f.number)} Fleet "
+                            f"of empire {self.empire_label(f.owner)}. The blitzing fleet "
+                            f"contained {fleet_txt}. Our defensive force consisted of "
+                            f"{self.defence_text(bat0, arm0)}. In the attack, we lost {dmg}. ",
+                            planet_who)
+                return
+            # v1.5's text (lab comparisons only, compat.ORIGINAL)
             self.report(f.owner, 0, "",
                         f"We have lost all contact with the {ordinal(f.number)} Fleet shortly "
                         f"after it began its blitz attempt against planet \"{p.name}\" in "

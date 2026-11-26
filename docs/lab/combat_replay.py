@@ -7,9 +7,9 @@ import os, sys, shutil
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, '/workspace/esterian-conquest/estcon')
 from dos import diff_dirs, RS, SNAPS
-from estcon import maint, spelling
-# EC 2.0 fixes the original's typos; compare in the original's spelling
-maint.TEXT_HOOK = spelling.to_original
+from estcon import maint, compat
+# EC 2.0 fixes some of the original's typos and bugs; compare with v1.5's text
+compat.ORIGINAL = True
 from estcon.formats import DD, CA, BB
 
 # name: (base, [events], pins).  An event is
