@@ -7,6 +7,8 @@ sys.path.insert(0, '/workspace/esterian-conquest/estcon')
 from dos import diff_dirs, RS, SNAPS
 from estcon.term import Term
 from estcon.game import play
+from estcon import compat
+compat.ORIGINAL = True   # v1.5's text for the fixes in IMPROVEMENTS
 SKIP = {"DORINFO1.DEF"}
 def parse(log):
     base = keys = None

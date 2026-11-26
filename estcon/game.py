@@ -5,6 +5,7 @@ from __future__ import annotations
 import math
 
 from . import rules as R
+from . import compat, maint
 from . import SHORT, PRODUCT, __version__
 from .formats import (DD, CA, BB, SC, TT, ET, SB, ARMY, GB, UNIT_NAMES,
                       UNIT_COST, SHIP_SPEED, Fleet, Planet)
@@ -1082,10 +1083,24 @@ class Session:
         if f.tt_loaded:
             t.line(f"Armies aboard: {f.tt_loaded}")
 
-    def show_eta(self, f: Fleet, x: int, y: int, into: int | None = None):
+    def show_eta(self, f: Fleet, x: int, y: int, into: int | None = None,
+                 mission: int = R.MOVE):
         d = R.distance(f.x, f.y, x, y)
         sp = max(1, f.max_speed)
-        yrs = max(1, math.ceil(d / sp - 1e-9)) if d > 0 else 0
+        yrs = max(1, math.ceil(d / sp - 1e-9)) if d > 0 else 0   # v1.5: straight line
+        if not compat.ORIGINAL:
+            # [IMPROVEMENTS 4, done] the turn's own movement rules, so the
+            # ETA is the year the fleet really arrives
+            if mission == R.MOVE:
+                flag = into or 0
+            elif mission in (R.VIEW, R.COLONIZE, R.BOMBARD, R.INVADE, R.BLITZ,
+                             R.SCOUT_SYSTEM, R.GUARD_WORLD, R.SALVAGE):
+                flag = 1
+            else:
+                flag = f.flag34
+            real = maint.travel_years(self.g, f, mission, x, y, flag)
+            if real is not None:
+                yrs = real
         p = self.g.planet_at(x, y)
         kind = "System" if p and into != 0 else "Sector"   # [OBS ui1]
         self.t.nl()
@@ -1221,7 +1236,7 @@ class Session:
         if m != R.MOVE:
             into = None
         if m not in (R.NONE,):
-            self.show_eta(f, tx, ty, into)
+            self.show_eta(f, tx, ty, into, m)
             slow = min(x.max_speed for x in fleets)
             t.nl()
             t.line(f"The {ordinal(f.number)} Fleet's maximum speed is {slow}.")

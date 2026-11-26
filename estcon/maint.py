@@ -53,6 +53,24 @@ MOVE_TEXT = ("Move mission report: We have arrived at our destination and are "
              "awaiting new orders.")   # [OBS e11/e31]
 
 
+def travel_years(g: Game, f: Fleet, mission: int, tx: int, ty: int, flag34: int,
+                 speed: int | None = None, limit: int = 100) -> int | None:
+    """Years until the fleet would arrive, by the turn's own movement rules
+    (Turn.move_tick on a copy of the fleet). [IMPROVEMENTS 4, done] the
+    order screen's ETA. None if it would never arrive."""
+    sim = Fleet(bytes(f.raw))
+    sim.mission, sim.tx, sim.ty, sim.flag34 = mission, tx, ty, flag34
+    sim.speed = f.max_speed if speed is None else speed
+    if sim.speed <= 0:
+        return None
+    t = Turn(g, random.Random(0))
+    for i in range(limit * 52):
+        t.stardate = i % 52 + 1
+        if t.move_tick(sim):
+            return i // 52 + 1
+    return None
+
+
 class Turn:
     # lab replays pin random draws by name (see docs/lab/combat_replay.py)
     pins: dict = {}

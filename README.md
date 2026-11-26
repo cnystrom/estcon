@@ -21,7 +21,9 @@ No original files are in this repository.
 EC 2.0 uses the original v1.5 wording on screens and in reports, with the original's
 spelling mistakes and typos corrected (the list is in `estcon/spelling.py`). The
 compatibility checks map these corrections back before comparing, so they count as
-intended differences.
+intended differences. The same holds for the original's bugs that EC 2.0 fixes
+(bombardment and failed-blitz reports, the order screen's ETA): see IMPROVEMENTS.md,
+items marked Done. The data files stay compatible with v1.5.
 
 The rankings file's title line reads "EC 2.0: Player Rankings" on purpose. It is the one
 deliberate difference from the original's output, and the compatibility checks allow for it.

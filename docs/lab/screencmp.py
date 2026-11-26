@@ -9,7 +9,9 @@ import screen
 from dos import SNAPS
 from estcon.term import Term
 from estcon.game import play
-from estcon import spelling
+from estcon import spelling, compat
+# v1.5's straight-line ETA and report texts (EC 2.0 fixes, IMPROVEMENTS)
+compat.ORIGINAL = True
 
 class Out(Exception):
     pass
@@ -37,7 +39,13 @@ def compare(png, base, keys):
     mine = [l.rstrip() for l in ours(base, keys)]
     mine = [""] * (24 - len(mine)) + mine
     # the original's cursor may sit after the prompt; compare row by row
-    bad = [(i, o, m) for i, (o, m) in enumerate(zip(orig, mine)) if o.replace("\u00bf", "").rstrip() != m.rstrip()]
+    # "\u00bf" is a glyph screen.py could not decode: it matches any one character
+    def same(o, m):
+        o, m = o.rstrip(), m.rstrip()
+        if o.endswith("\u00bf") and len(o) > len(m):
+            o = o[:-1].rstrip()          # the blinking cursor after a prompt
+        return len(o) == len(m) and all(a == b or a == "\u00bf" for a, b in zip(o, m))
+    bad = [(i, o, m) for i, (o, m) in enumerate(zip(orig, mine)) if not same(o, m)]
     return bad
 
 if __name__ == "__main__":
