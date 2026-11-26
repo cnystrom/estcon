@@ -49,6 +49,7 @@ if __name__ == "__main__":
     new_game(g, 4, seed=5)
     J = ["", "", "j", "y", "Alpha", "y", "", "Homeworld", "y"]
     shot(g, ["", "", "<SNAP>"], f"{dest}/ours-first-time.png")
+    shot(g, ["t", "", "<SNAP>"], f"{dest}/ours-tutorial.png")
     shot(g, J + ["<SNAP>"], f"{dest}/ours-main-menu.png")
     shot(g, ["", "d", "y", "<SNAP>"], f"{dest}/ours-empire-report.png")
     shot(g, ["", "p", "b", "s", "<SNAP>"], f"{dest}/ours-build.png")
@@ -56,5 +57,8 @@ if __name__ == "__main__":
     shot(g, ["", "f", "b", "<SNAP>"], f"{dest}/ours-fleets.png")
     shot(g, ["", "f", "o", "3", "1", "10", "10", "", "<SNAP>"], f"{dest}/ours-order.png")
     shot(g, ["", "g", "c", "2", "<SNAP>"], f"{dest}/ours-message-to.png")
+    shot(g, ["", "h", "f", "<SNAP>"], f"{dest}/ours-help.png")
+    shot(g, ["", "g", "c", "*", "Treaty talks at 3010, all welcome.", "", "<SNAP>"],
+         f"{dest}/ours-message-all.png")
     maint.run(g, seed=1)
     shot(g, ["", "v", "", "", "<SNAP>"], f"{dest}/ours-starmap.png")
