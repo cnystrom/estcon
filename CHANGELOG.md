@@ -2,7 +2,7 @@
 
 All notable changes to Esterian Conquest 2.0. Dates are in America/Denver time.
 
-## Unreleased
+## 2.0.1 - 2026-11-26
 
 ### Fixed
 - Unit plurals: the build prompt said "How many Ground Batterys" and "How many Armys".

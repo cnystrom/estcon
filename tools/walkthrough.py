@@ -159,8 +159,7 @@ first battle and the capture of an enemy world. Chris Nystrom plays the empire
 Chris settles new worlds, sends a scout, builds a strike fleet, and takes one of
 Barb's colonies.
 
-**Every screen below is real output from the current code (v2.0.0 plus the
-post-release fixes listed in the [CHANGELOG](../CHANGELOG.md)).** The script
+**Every screen below is real output from the current code (v2.0.1).** The script
 `tools/walkthrough.py` played this game and wrote this page. Screens are cut
 between two lines of a session; nothing inside a screen has been retyped or edited.
 Sessions were captured with ANSI colour off (as with `estcon play --plain`), with

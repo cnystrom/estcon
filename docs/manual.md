@@ -1,6 +1,6 @@
 # Esterian Conquest 2.0 Manual
 
-Version 2.0.0. Esterian Conquest 2.0 (EC 2.0) is a clean-room re-creation, in Python,
+Version 2.0.1. Esterian Conquest 2.0 (EC 2.0) is a clean-room re-creation, in Python,
 of the 1992 BBS door game *Esterian Conquest* v1.5. It plays by the same rules and
 reads and writes the same game files.
 
@@ -489,7 +489,7 @@ standard library. Download a release from GitHub
 
 1. Install Python 3.11 or newer from <https://www.python.org/downloads/windows/>. In
    the installer, tick "Add python.exe to PATH".
-2. Unzip `estcon-2.0.0-windows.zip`, for example to `C:\estcon`.
+2. Unzip `estcon-2.0.1-windows.zip`, for example to `C:\estcon`.
 3. Double-click `run.bat`. The first time, it creates a 4-player game in
    `games\default` and starts it.
 
@@ -511,8 +511,8 @@ Unpack the source release and install it with pip, which gives you an `estcon`
 command:
 
 ```
-tar xzf estcon-2.0.0.tar.gz
-cd estcon-2.0.0
+tar xzf estcon-2.0.1.tar.gz
+cd estcon-2.0.1
 pip install .
 estcon new games/one --players 4
 estcon play games/one

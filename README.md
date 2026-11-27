@@ -3,7 +3,7 @@
 A clean-room re-creation, in Python, of the BBS door game *Esterian Conquest* v1.5.
 Author: Chris Nystrom. License: public domain (Unlicense). See `LICENSE`.
 
-Current version: **2.0.0**. Downloads (source `.tar.gz` and Windows `.zip`):
+Current version: **2.0.1**. Downloads (source `.tar.gz` and Windows `.zip`):
 <https://github.com/cnystrom/estcon/releases>
 
 ## Documentation
@@ -60,11 +60,11 @@ Python 3.11 or newer. Standard library only; nothing to install.
 
 ## Install
 
-From a source release (`estcon-2.0.0.tar.gz`) or a clone:
+From a source release (`estcon-2.0.1.tar.gz`) or a clone:
 
 ```
-tar xzf estcon-2.0.0.tar.gz
-cd estcon-2.0.0
+tar xzf estcon-2.0.1.tar.gz
+cd estcon-2.0.1
 python3 -m estcon new games/one --players 4
 python3 -m estcon play games/one
 ```
@@ -72,7 +72,7 @@ python3 -m estcon play games/one
 Or install it as a command with `pip install .` (then use `estcon ...` in place of
 `python -m estcon ...`).
 
-On Windows, unzip `estcon-2.0.0-windows.zip`, install Python 3.11 or newer from
+On Windows, unzip `estcon-2.0.1-windows.zip`, install Python 3.11 or newer from
 python.org (tick "Add python.exe to PATH"), and run `run.bat` (see `WINDOWS.txt`; in the
 source tree both are in `packaging/windows/`).
 
@@ -190,7 +190,7 @@ Rules sit in `rules.py`/`maint.py`, and screens sit in `game.py`/`term.py`.
 
 ## Status
 
-Version 2.0.0. Movement, combat, invasion, bombardment, scouting, salvage and computer
+Version 2.0.1. Movement, combat, invasion, bombardment, scouting, salvage and computer
 play are fitted to the original's observed behaviour, and its data files load in EC 2.0
 and the reverse. What is still not matched (mostly the original's exact random
 distributions) is listed under "Not yet matched" in `FORMATS.md`.
