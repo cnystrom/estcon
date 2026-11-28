@@ -324,27 +324,51 @@ class Wording(unittest.TestCase):
 
 class Starmap(unittest.TestCase):
     def test_col_row_readout_follows_the_crosshair(self):
-        # [OBS ui2] the original shows "Map Center at Sector (10,9)" and
-        # "Col: 16, Row: 6" for a crosshair at (16,6) in an 18 x 18 galaxy; the
-        # window cannot scroll past the edge, so only Col/Row moves
+        # [OBS ui2] Col/Row is the crosshair. Map Center is the sector the
+        # player set (same place), and updates on every move even at the edge
+        # of an 18 x 18 galaxy, where the 17 x 17 window cannot scroll.
         d = fresh()
         out = session(d, JOIN + ["v", "16", "6", "6", "8", "4", "", "q", "y"])
         lines = [l for l in out.splitlines() if "Map Center at Sector" in l]
         self.assertEqual(len(lines), 4)
-        self.assertIn("Map Center at Sector (10,9)", lines[0])
+        self.assertIn("Map Center at Sector (16,6)", lines[0])
         self.assertTrue(lines[0].rstrip().endswith("Col: 16, Row: 6"), lines[0])
+        self.assertIn("Map Center at Sector (17,6)", lines[1])
         self.assertTrue(lines[1].rstrip().endswith("Col: 17, Row: 6"), lines[1])
+        self.assertIn("Map Center at Sector (17,7)", lines[2])
         self.assertTrue(lines[2].rstrip().endswith("Col: 17, Row: 7"), lines[2])
+        self.assertIn("Map Center at Sector (16,7)", lines[3])
         self.assertTrue(lines[3].rstrip().endswith("Col: 16, Row: 7"), lines[3])
 
     def test_map_center_moves_when_the_window_can_scroll(self):
         d = fresh(players=9)                      # 27 x 27: room to scroll
         out = session(d, JOIN + ["v", "12", "12", "6", "6", "", "q", "y"])
         lines = [l for l in out.splitlines() if "Map Center at Sector" in l]
-        self.assertIn("(12,12)", lines[0])
-        self.assertIn("(13,12)", lines[1])
-        self.assertIn("(14,12)", lines[2])
+        self.assertIn("Map Center at Sector (12,12)", lines[0])
+        self.assertIn("Map Center at Sector (13,12)", lines[1])
+        self.assertIn("Map Center at Sector (14,12)", lines[2])
         self.assertTrue(lines[2].rstrip().endswith("Col: 14, Row: 12"))
+
+    def test_header_uses_the_requested_center_at_the_edge_of_a_27_map(self):
+        # Chris entered 22, 25 in the live 9-empire (27 x 27) game. The
+        # 17 x 17 window sits on 11-27 (geometric centre 19,19) and cannot
+        # scroll further out, so a header that printed the window centre
+        # stayed on (19,19) when he moved. It must show (22,25) and change.
+        d = fresh(players=9)
+        out = session(d, JOIN + ["v", "22", "25", "6", "8", "2", "", "q", "y"])
+        lines = [l for l in out.splitlines() if "Map Center at Sector" in l]
+        self.assertEqual(len(lines), 4, lines)
+        self.assertIn("Map Center at Sector (22,25)", lines[0])
+        self.assertNotIn("(19,19)", lines[0])
+        self.assertTrue(lines[0].rstrip().endswith("Col: 22, Row: 25"), lines[0])
+        self.assertIn("Map Center at Sector (23,25)", lines[1])
+        self.assertIn("Map Center at Sector (23,26)", lines[2])
+        self.assertIn("Map Center at Sector (23,25)", lines[3])
+        # the window itself is still clamped to the galaxy
+        first = out.split("Map Center at Sector (22,25)")[1].split("Map Command:")[0]
+        labels = [int(l.split()[0]) for l in first.splitlines() if l.strip()[:2].strip().isdigit() and " -|" in l]
+        self.assertEqual(labels[0], 27)
+        self.assertEqual(labels[-1], 11)
 
 
 if __name__ == "__main__":

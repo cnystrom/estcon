@@ -433,7 +433,9 @@ class Session:
         """[OBS] partial map: 17 x 17 window centred (clamped) on the asked
         sector, crosshair through the asked sector, legend at the right.
         The number keys move the crosshair one sector; the window follows it
-        until it reaches the edge of the galaxy."""
+        until it reaches the edge of the galaxy. The header shows the sector
+        the player set (the crosshair), so it updates on every move even when
+        the window is already hard against the edge."""
         t, g = self.t, self.g
         hp = g.planets[self.me.home - 1]
         t.nl()
@@ -455,11 +457,12 @@ class Session:
             cy = min(max(y, (w + 1) // 2), g.size - w // 2)
             x0, y0 = cx - (w - 1) // 2, cy - (w - 1) // 2
             t.nl()
-            # [OBS ui2] the original's top line shows the window centre and,
-            # at the right, the crosshair sector ("Col: 16, Row: 6"); the
-            # window stops at the galaxy edge, so near an edge only the
-            # crosshair moves and Col/Row is what changes
-            t.line(f"{' Map Center at Sector (' + str(cx) + ',' + str(cy) + ')':<44}Col: {x}, Row: {y}")
+            # The 17 x 17 window is clamped to the galaxy (so at the edge of
+            # a 27 x 27 map it sits on 11-27 and its geometric centre is
+            # (19,19)). The header names the sector the player asked for,
+            # which is also the crosshair; Col/Row repeats it as the original
+            # does ([OBS ui2]).
+            t.line(f"{' Map Center at Sector (' + str(x) + ',' + str(y) + ')':<44}Col: {x}, Row: {y}")
             border = "    +" + "-" * (3 * w + 1) + "+"
             # [IMPROVEMENTS 10] box drawing with --modern-term
             t.line(t.boxed(border, top=True))

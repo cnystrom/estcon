@@ -226,7 +226,7 @@ Enter X coordinate for center of partial map or &lt;A&gt;bort: [4] -&gt;
 
 Enter Y coordinate for center of partial map or &lt;A&gt;bort: [11] -&gt;
 
- Map Center at Sector (9,10)                Col: 4, Row: 11
+ Map Center at Sector (4,11)                Col: 4, Row: 11
     +----------------------------------------------------+
 18 -|  .  .  ?  |  .  .  .  .  .  .  .  .  ?  .  .  .  . | &quot;.&quot;= Empty Sector
 17 -|  .  .  .  |  .  .  .  .  .  .  .  .  ?  .  .  .  ? | &quot;*&quot;= Unowned Planet
@@ -353,7 +353,7 @@ Enter X coordinate for center of partial map or &lt;A&gt;bort: [17] -&gt;
 
 Enter Y coordinate for center of partial map or &lt;A&gt;bort: [17] -&gt;
 
- Map Center at Sector (10,10)               Col: 17, Row: 17
+ Map Center at Sector (17,17)               Col: 17, Row: 17
     +----------------------------------------------------+
 18 -|  .  ?  .  .  .  .  .  .  .  .  .  ?  .  .  .  |  . | &quot;.&quot;= Empty Sector
 17 -|-----------------------------------?-----------O----| &quot;*&quot;= Unowned Planet
@@ -463,7 +463,7 @@ Enter X coordinate for center of partial map or &lt;A&gt;bort: [4] -&gt;
 
 Enter Y coordinate for center of partial map or &lt;A&gt;bort: [11] -&gt;
 
- Map Center at Sector (9,10)                Col: 4, Row: 11
+ Map Center at Sector (4,11)                Col: 4, Row: 11
     +----------------------------------------------------+
 18 -|  .  .  ?  |  .  .  .  .  .  .  .  .  ?  .  .  .  . | &quot;.&quot;= Empty Sector
 17 -|  .  .  .  |  .  .  .  .  .  .  .  .  ?  .  .  .  ? | &quot;*&quot;= Unowned Planet
@@ -709,7 +709,7 @@ Enter X coordinate for center of partial map or &lt;A&gt;bort: [4] -&gt; 12
 
 Enter Y coordinate for center of partial map or &lt;A&gt;bort: [11] -&gt; 12
 
- Map Center at Sector (10,10)               Col: 12, Row: 12
+ Map Center at Sector (12,12)               Col: 12, Row: 12
     +----------------------------------------------------+
 18 -|  .  ?  .  .  .  .  .  .  .  .  |  ?  .  .  .  .  . | &quot;.&quot;= Empty Sector
 17 -|  .  .  .  .  .  .  .  .  .  .  |  ?  .  .  .  ?  . | &quot;*&quot;= Unowned Planet
@@ -1062,7 +1062,7 @@ Enter X coordinate for center of partial map or &lt;A&gt;bort: [4] -&gt; 13
 
 Enter Y coordinate for center of partial map or &lt;A&gt;bort: [11] -&gt; 17
 
- Map Center at Sector (10,10)               Col: 13, Row: 17
+ Map Center at Sector (13,17)               Col: 13, Row: 17
     +----------------------------------------------------+
 18 -|  .  ?  .  .  .  .  .  .  .  .  .  ?  .  .  .  .  . | &quot;.&quot;= Empty Sector
 17 -|-----------------------------------O-----------?----| &quot;*&quot;= Unowned Planet
@@ -1112,14 +1112,14 @@ Ground Batteries: 5
 <h2 id="15-the-turn-log">15. The turn log</h2>
 <p>Every turn EC 2.0 runs is logged with its seed, so the sysop can list and replay them:</p>
 <pre><code class="language-text">$ python -m estcon turns game
-3000 A.D.  turn   years 1  seed 1           2026-11-28T14:00:54  EC 2.0 2.2.0
-3001 A.D.  turn   years 1  seed 2           2026-11-28T14:00:54  EC 2.0 2.2.0
-3002 A.D.  turn   years 1  seed 3           2026-11-28T14:00:54  EC 2.0 2.2.0
-3003 A.D.  turn   years 1  seed 4           2026-11-28T14:00:54  EC 2.0 2.2.0
-3004 A.D.  turn   years 1  seed 5           2026-11-28T14:00:54  EC 2.0 2.2.0
-3005 A.D.  turn   years 1  seed 6           2026-11-28T14:00:54  EC 2.0 2.2.0
-3006 A.D.  turn   years 1  seed 7           2026-11-28T14:00:55  EC 2.0 2.2.0
-3007 A.D.  turn   years 1  seed 1           2026-11-28T14:00:55  EC 2.0 2.2.0
+3000 A.D.  turn   years 1  seed 1           2026-11-28T14:18:15  EC 2.0 2.2.0
+3001 A.D.  turn   years 1  seed 2           2026-11-28T14:18:15  EC 2.0 2.2.0
+3002 A.D.  turn   years 1  seed 3           2026-11-28T14:18:15  EC 2.0 2.2.0
+3003 A.D.  turn   years 1  seed 4           2026-11-28T14:18:15  EC 2.0 2.2.0
+3004 A.D.  turn   years 1  seed 5           2026-11-28T14:18:15  EC 2.0 2.2.0
+3005 A.D.  turn   years 1  seed 6           2026-11-28T14:18:15  EC 2.0 2.2.0
+3006 A.D.  turn   years 1  seed 7           2026-11-28T14:18:15  EC 2.0 2.2.0
+3007 A.D.  turn   years 1  seed 1           2026-11-28T14:18:15  EC 2.0 2.2.0
 </code></pre>
 <p><code>--replay</code> reruns a logged turn from the saved copies with the same seed, in a
 scratch directory, and checks the result against the game. Here is the turn that

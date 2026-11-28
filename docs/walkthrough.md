@@ -229,7 +229,7 @@ Enter X coordinate for center of partial map or <A>bort: [4] ->
 
 Enter Y coordinate for center of partial map or <A>bort: [11] ->
 
- Map Center at Sector (9,10)                Col: 4, Row: 11
+ Map Center at Sector (4,11)                Col: 4, Row: 11
     +----------------------------------------------------+
 18 -|  .  .  ?  |  .  .  .  .  .  .  .  .  ?  .  .  .  . | "."= Empty Sector
 17 -|  .  .  .  |  .  .  .  .  .  .  .  .  ?  .  .  .  ? | "*"= Unowned Planet
@@ -370,7 +370,7 @@ Enter X coordinate for center of partial map or <A>bort: [17] ->
 
 Enter Y coordinate for center of partial map or <A>bort: [17] ->
 
- Map Center at Sector (10,10)               Col: 17, Row: 17
+ Map Center at Sector (17,17)               Col: 17, Row: 17
     +----------------------------------------------------+
 18 -|  .  ?  .  .  .  .  .  .  .  .  .  ?  .  .  .  |  . | "."= Empty Sector
 17 -|-----------------------------------?-----------O----| "*"= Unowned Planet
@@ -501,7 +501,7 @@ Enter X coordinate for center of partial map or <A>bort: [4] ->
 
 Enter Y coordinate for center of partial map or <A>bort: [11] ->
 
- Map Center at Sector (9,10)                Col: 4, Row: 11
+ Map Center at Sector (4,11)                Col: 4, Row: 11
     +----------------------------------------------------+
 18 -|  .  .  ?  |  .  .  .  .  .  .  .  .  ?  .  .  .  . | "."= Empty Sector
 17 -|  .  .  .  |  .  .  .  .  .  .  .  .  ?  .  .  .  ? | "*"= Unowned Planet
@@ -776,7 +776,7 @@ Enter X coordinate for center of partial map or <A>bort: [4] -> 12
 
 Enter Y coordinate for center of partial map or <A>bort: [11] -> 12
 
- Map Center at Sector (10,10)               Col: 12, Row: 12
+ Map Center at Sector (12,12)               Col: 12, Row: 12
     +----------------------------------------------------+
 18 -|  .  ?  .  .  .  .  .  .  .  .  |  ?  .  .  .  .  . | "."= Empty Sector
 17 -|  .  .  .  .  .  .  .  .  .  .  |  ?  .  .  .  ?  . | "*"= Unowned Planet
@@ -1172,7 +1172,7 @@ Enter X coordinate for center of partial map or <A>bort: [4] -> 13
 
 Enter Y coordinate for center of partial map or <A>bort: [11] -> 17
 
- Map Center at Sector (10,10)               Col: 13, Row: 17
+ Map Center at Sector (13,17)               Col: 13, Row: 17
     +----------------------------------------------------+
 18 -|  .  ?  .  .  .  .  .  .  .  .  .  ?  .  .  .  .  . | "."= Empty Sector
 17 -|-----------------------------------O-----------?----| "*"= Unowned Planet
@@ -1229,14 +1229,14 @@ Every turn EC 2.0 runs is logged with its seed, so the sysop can list and replay
 
 ```text
 $ python -m estcon turns game
-3000 A.D.  turn   years 1  seed 1           2026-11-28T14:00:54  EC 2.0 2.2.0
-3001 A.D.  turn   years 1  seed 2           2026-11-28T14:00:54  EC 2.0 2.2.0
-3002 A.D.  turn   years 1  seed 3           2026-11-28T14:00:54  EC 2.0 2.2.0
-3003 A.D.  turn   years 1  seed 4           2026-11-28T14:00:54  EC 2.0 2.2.0
-3004 A.D.  turn   years 1  seed 5           2026-11-28T14:00:54  EC 2.0 2.2.0
-3005 A.D.  turn   years 1  seed 6           2026-11-28T14:00:54  EC 2.0 2.2.0
-3006 A.D.  turn   years 1  seed 7           2026-11-28T14:00:55  EC 2.0 2.2.0
-3007 A.D.  turn   years 1  seed 1           2026-11-28T14:00:55  EC 2.0 2.2.0
+3000 A.D.  turn   years 1  seed 1           2026-11-28T14:18:15  EC 2.0 2.2.0
+3001 A.D.  turn   years 1  seed 2           2026-11-28T14:18:15  EC 2.0 2.2.0
+3002 A.D.  turn   years 1  seed 3           2026-11-28T14:18:15  EC 2.0 2.2.0
+3003 A.D.  turn   years 1  seed 4           2026-11-28T14:18:15  EC 2.0 2.2.0
+3004 A.D.  turn   years 1  seed 5           2026-11-28T14:18:15  EC 2.0 2.2.0
+3005 A.D.  turn   years 1  seed 6           2026-11-28T14:18:15  EC 2.0 2.2.0
+3006 A.D.  turn   years 1  seed 7           2026-11-28T14:18:15  EC 2.0 2.2.0
+3007 A.D.  turn   years 1  seed 1           2026-11-28T14:18:15  EC 2.0 2.2.0
 ```
 
 `--replay` reruns a logged turn from the saved copies with the same seed, in a
