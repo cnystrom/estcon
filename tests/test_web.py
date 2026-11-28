@@ -130,6 +130,12 @@ class ScoreboardPage(unittest.TestCase):
                 self.assertIn("Next nightly turn:", page)
                 self.assertIn("Midnight", page)
                 self.assertEqual(page.count('class="run-by">computer</td>'), 9)
+                self.assertIn('href="scoreboard.css"', page)
+                self.assertNotIn("play.css", page)
+                self.assertNotIn("scores.css", page)
+                self.assertIn("theme-paperback", page)
+                self.assertIn('aria-current="page"', page)
+
                 self.assertEqual(page.count("<tr class="), 9)
                 for i in range(1, 10):
                     self.assertIn(f'class="id">{i}</td>', page)

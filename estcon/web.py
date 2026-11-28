@@ -511,6 +511,8 @@ def make_handler(app: App):
                 body = render_scores(app.scores(), pre)
                 return self.send_body(200, body, "text/html; charset=utf-8",
                                       {"Cache-Control": f"public, max-age={CACHE_SEC}"})
+            if rest in ("scores/scoreboard.css", "scoreboard/scoreboard.css"):
+                rest = "scoreboard.css"
             if rest.startswith("vendor/") and app.vendor_dir:
                 base, rel = app.vendor_dir, rest[len("vendor/"):]
             else:

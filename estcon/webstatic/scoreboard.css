@@ -1,0 +1,357 @@
+/* Esterian Conquest public scoreboard — paperback-cover styling.
+   Self-contained. Reuses the site's fonts, colors and header/nav.
+   Point the scoreboard page at this file (and you can drop play.css
+   on /play/scores/; this sheet already covers the page).
+
+   Classes taken from the live markup at /play/scores/ (28 Nov 2026):
+     body.scores, a.home, h1, p.lede, section.game-meta, p.game-year,
+     p.next-turn, p.game-mode, p.idle-note, table.scoreboard, caption,
+     th/td.rank .empire .id .run-by .planets .production .status,
+     tr.run-computer, p.generated, p.play-link, footer.
+   Also styled, from the same stable run-{run_by} pattern, when present:
+     tr.run-player, tr.run-open
+   (the live board today is all computer-run; player and open rows
+   appear when those empires exist).
+   Recommended site chrome (see header-snippet.html): .skip, .spine,
+   header.site, a.brand, nav.menu, body.theme-paperback, footer.site.
+*/
+
+@font-face{
+  font-family:"Playfair Display";
+  src:url("/fonts/playfair-display-700.woff2") format("woff2");
+  font-weight:700;font-style:normal;font-display:swap;
+}
+@font-face{
+  font-family:"Playfair Display";
+  src:url("/fonts/playfair-display-900.woff2") format("woff2");
+  font-weight:800 900;font-style:normal;font-display:swap;
+}
+@font-face{
+  font-family:"Playfair Display";
+  src:url("/fonts/playfair-display-700-italic.woff2") format("woff2");
+  font-weight:700;font-style:italic;font-display:swap;
+}
+@font-face{
+  font-family:"Libre Caslon Text";
+  src:url("/fonts/libre-caslon-text.woff2") format("woff2");
+  font-weight:400;font-style:normal;font-display:swap;
+}
+@font-face{
+  font-family:"Libre Caslon Text";
+  src:url("/fonts/libre-caslon-text-italic.woff2") format("woff2");
+  font-weight:400;font-style:italic;font-display:swap;
+}
+@font-face{
+  font-family:"Libre Caslon Text";
+  src:url("/fonts/libre-caslon-text-bold.woff2") format("woff2");
+  font-weight:700;font-style:normal;font-display:swap;
+}
+
+:root{
+  --ink:#1C140C;
+  --ink-soft:#3A2E22;
+  --muted:#5C4E3A;
+  --cream:#F3EAD6;
+  --cream-dark:#E8DCC0;
+  --paper:#F7F0E0;
+  --midnight:#0B1426;
+  --navy:#16304A;
+  --burnt:#9C321C;
+  --orange:#C45C26;
+  --gold:#E6C56A;
+  --gold-pale:#F3E2A8;
+  --spine:#5A1C14;
+  --spine-ink:#3D120C;
+  --rule:#C4A574;
+  --display:"Playfair Display", "Palatino Linotype", Palatino, "Times New Roman", serif;
+  --text:"Libre Caslon Text", "Palatino Linotype", Palatino, "Book Antiqua", "Times New Roman", serif;
+  --spine-w:36px;
+  --page:1080px;
+}
+
+*{box-sizing:border-box}
+
+html{background:var(--midnight);color-scheme:light}
+
+body.scores{
+  margin:0;
+  color:var(--ink);
+  font:18px/1.65 var(--text);
+  background:var(--cream);
+  min-height:100vh;
+}
+body.scores.theme-paperback,
+body.scores:has(.spine){padding-left:var(--spine-w)}
+
+body.scores a{color:var(--burnt);text-decoration-thickness:1px;text-underline-offset:.15em}
+body.scores a:hover{color:var(--orange)}
+
+.skip{position:absolute;left:-999px}
+.skip:focus{left:calc(var(--spine-w) + 8px);top:8px;background:var(--gold);color:var(--ink);padding:4px 10px;z-index:20}
+
+/* ----- paperback spine (only if the recommended chrome is present) ----- */
+.spine{
+  position:fixed;left:0;top:0;bottom:0;width:var(--spine-w);z-index:30;
+  background:
+    linear-gradient(90deg, rgba(0,0,0,.28), transparent 40%, rgba(255,220,140,.12) 50%, transparent 62%, rgba(0,0,0,.2)),
+    linear-gradient(180deg, #7A2818, var(--spine) 12%, var(--spine-ink) 88%, #4A160E);
+  color:var(--gold-pale);
+  display:flex;align-items:center;justify-content:center;
+  pointer-events:none;
+  box-shadow:2px 0 0 rgba(230,197,106,.35), 4px 0 18px rgba(0,0,0,.35);
+}
+.spine span{
+  font:700 11px/1 var(--display);
+  letter-spacing:.22em;
+  text-transform:uppercase;
+  white-space:nowrap;
+  transform:rotate(180deg);
+  writing-mode:vertical-rl;
+}
+
+/* ----- site header / nav (recommended snippet) ----- */
+body.scores header.site{
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;
+  gap:.6em 1.4em;
+  max-width:none;
+  margin:0;
+  padding:12px 28px 12px 24px;
+  background:var(--midnight);
+  color:var(--gold-pale);
+  border-bottom:3px solid var(--gold);
+  box-shadow:0 1px 0 var(--spine);
+}
+body.scores .brand{
+  font:900 22px/1 var(--display);
+  color:var(--gold-pale);
+  text-decoration:none;
+  letter-spacing:.02em;
+}
+body.scores .brand span{color:var(--gold);font-weight:700;font-style:italic;margin-left:.2em;font-size:.78em}
+body.scores .menu{display:flex;flex-wrap:wrap;gap:.15em .15em;font:400 15px/1.4 var(--text)}
+body.scores .menu a{
+  color:var(--cream-dark);text-decoration:none;
+  padding:.35em .7em;border-bottom:2px solid transparent;
+}
+body.scores .menu a:hover,
+body.scores .menu a[aria-current]{color:var(--gold-pale);border-bottom-color:var(--gold)}
+
+/* ----- current live header (no site nav yet): navy band ----- */
+body.scores header:not(.site){
+  max-width:none;
+  margin:0;
+  padding:22px 28px 20px;
+  background:var(--midnight);
+  color:var(--gold-pale);
+  border-bottom:3px solid var(--gold);
+  box-shadow:0 1px 0 var(--spine);
+}
+body.scores header:not(.site) .home{
+  color:var(--cream-dark);
+  text-decoration:none;
+  font:400 15px/1.4 var(--text);
+}
+body.scores header:not(.site) .home:hover{color:var(--gold-pale)}
+body.scores header:not(.site) h1{
+  font:900 clamp(32px, 6vw, 52px)/1.1 var(--display);
+  color:var(--gold-pale);
+  margin:.25em 0 .2em;
+  max-width:var(--page);
+}
+body.scores header:not(.site) .lede{
+  color:var(--cream-dark);
+  margin:0;
+  max-width:40em;
+  font-size:.95em;
+}
+
+/* If the title moves into main (with the recommended header) */
+body.scores main > h1,
+body.scores .page-title h1{
+  font:900 clamp(32px, 6vw, 52px)/1.1 var(--display);
+  color:var(--midnight);
+  margin:.9em 0 .25em;
+}
+body.scores main > .lede,
+body.scores .page-title .lede{
+  color:var(--muted);
+  margin:0 0 1.2em;
+  max-width:40em;
+}
+
+body.scores main{
+  max-width:var(--page);
+  margin:0 auto;
+  padding:8px 28px 48px;
+}
+
+/* ----- game year as a display number; next-turn / mode as small-caps meta ----- */
+.game-meta{
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  gap:.15em 2em;
+  margin:1.6em 0 1.8em;
+  padding-bottom:1.2em;
+  border-bottom:1px solid var(--rule);
+}
+.game-year{
+  margin:0 0 .35em;
+  font:700 11px/1.2 var(--text);
+  letter-spacing:.18em;
+  text-transform:uppercase;
+  color:var(--muted);
+}
+.game-year strong{
+  display:block;
+  margin-top:.12em;
+  font:900 clamp(52px, 11vw, 104px)/.95 var(--display);
+  letter-spacing:-.02em;
+  text-transform:none;
+  color:var(--midnight);
+}
+.next-turn,
+.game-mode{
+  margin:.15em 0;
+  font:400 .95em/1.45 var(--text);
+  font-variant:small-caps;
+  letter-spacing:.06em;
+  color:var(--muted);
+}
+.next-turn strong,
+.game-mode strong{
+  color:var(--ink);
+  font-weight:700;
+  font-variant:small-caps;
+  letter-spacing:.04em;
+}
+.idle-note{
+  margin:.7em 0 0;
+  font:italic 15px/1.5 var(--text);
+  color:var(--muted);
+  max-width:40em;
+}
+
+/* ----- paperback scoreboard table ----- */
+table.scoreboard{
+  width:100%;
+  border-collapse:collapse;
+  font-variant-numeric:tabular-nums;
+  background:var(--paper);
+  border:1px solid var(--rule);
+  box-shadow:0 1px 0 rgba(28,20,12,.06);
+}
+table.scoreboard caption{
+  caption-side:bottom;
+  text-align:left;
+  padding:10px 4px 0;
+  color:var(--muted);
+  font-size:14px;
+  font-style:italic;
+}
+table.scoreboard th,
+table.scoreboard td{
+  padding:.55em .75em;
+  text-align:left;
+  vertical-align:baseline;
+  border-bottom:1px solid var(--rule);
+}
+table.scoreboard thead th{
+  font:700 .95em/1.3 var(--display);
+  color:var(--midnight);
+  background:var(--cream-dark);
+  border-bottom:2px solid var(--navy);
+  white-space:nowrap;
+}
+table.scoreboard tbody tr:last-child td{border-bottom:0}
+table.scoreboard tbody tr:nth-child(even){background:rgba(232,220,192,.45)}
+table.scoreboard td.empire{font-weight:700;color:var(--ink)}
+table.scoreboard td.rank,
+table.scoreboard td.id,
+table.scoreboard td.planets,
+table.scoreboard td.production,
+table.scoreboard th.rank,
+table.scoreboard th.id,
+table.scoreboard th.planets,
+table.scoreboard th.production{text-align:right}
+
+/* Player-run vs computer-run vs open (stable tr.run-{run_by} classes). */
+table.scoreboard tr.run-player td.empire{color:var(--burnt)}
+table.scoreboard tr.run-player td.run-by{
+  font-weight:700;
+  color:var(--burnt);
+}
+table.scoreboard tr.run-computer td{
+  color:var(--ink-soft);
+}
+table.scoreboard tr.run-computer td.empire{font-weight:400;color:var(--ink-soft)}
+table.scoreboard tr.run-computer td.run-by{
+  font-style:italic;
+  color:var(--muted);
+}
+table.scoreboard tr.run-open td{color:var(--muted)}
+table.scoreboard tr.run-open td.empire{font-weight:400;font-style:italic}
+
+.generated,
+.play-link{
+  font-size:14px;
+  color:var(--muted);
+  margin:1em 0 0;
+}
+.play-link{margin-top:.4em}
+.play-link a{
+  font:700 1.05em var(--display);
+  color:var(--burnt);
+  text-decoration:none;
+  border-bottom:2px solid var(--gold);
+  padding-bottom:.05em;
+}
+.play-link a:hover{color:var(--orange);border-bottom-color:var(--orange)}
+
+body.scores footer,
+body.scores footer.site{
+  max-width:var(--page);
+  margin:36px auto 0;
+  padding:22px 28px 40px;
+  border-top:3px solid var(--gold);
+  font-size:.9em;
+  color:var(--ink-soft);
+  background:transparent;
+}
+body.scores footer p{margin:.4em 0}
+
+/* Horizontal scroll rather than squashing seven columns on a small screen. */
+.table-scroll,
+body.scores main{overflow-x:auto}
+
+@media (max-width:640px){
+  :root{--spine-w:16px}
+  body.scores{font-size:16px}
+  .spine span{font-size:8px;letter-spacing:.12em}
+  body.scores header.site,
+  body.scores header:not(.site){padding:8px 12px 10px}
+  .brand{font-size:18px}
+  .menu{gap:0;font-size:14px}
+  body.scores main,
+  body.scores footer,
+  body.scores footer.site{padding-left:14px;padding-right:14px}
+  .game-year strong{font-size:clamp(40px, 16vw, 72px)}
+  table.scoreboard{font-size:15px;min-width:36em}
+  table.scoreboard th,
+  table.scoreboard td{padding:.45em .5em}
+  /* ID is the least-needed column in a pocket-size view. */
+  table.scoreboard th.id,
+  table.scoreboard td.id{display:none}
+}
+
+@media (min-width:800px){
+  .game-meta{
+    grid-template-columns:auto 1fr;
+    align-items:end;
+  }
+  .game-year{grid-row:1 / span 3;margin:0 1.2em 0 0}
+  .idle-note{grid-column:2}
+}
+
+@media (prefers-reduced-motion:reduce){
+  *{animation:none !important;transition:none !important}
+}
