@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "estcon"
-version = "2.1.0"
+version = "2.2.0"
 description = "Esterian Conquest 2.0: a clean-room re-creation of the BBS door game Esterian Conquest v1.5"
 readme = "README.md"
 requires-python = ">=3.11"

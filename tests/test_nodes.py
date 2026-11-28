@@ -41,13 +41,16 @@ class DropFileTest(unittest.TestCase):
 
 
 class LockTest(unittest.TestCase):
-    def test_second_node_is_told_who_is_in(self):
+    def test_turn_program_holds_the_game(self):
+        # [IMPROVEMENTS 19] only the turn program holds the lock for long; a
+        # player arriving then is told to try again, and maint refuses while
+        # anyone holds it
         d = fresh()
         session(d, JOIN + ["q", "y"])
-        held = lock.GameLock(d, "CHRIS TEST on node 1").acquire()
+        held = lock.GameLock(d, "the turn program").acquire()
         try:
-            out = session(d, ["n"], user="JANE DOE")
-            self.assertIn("The game is in use right now: CHRIS TEST on node 1 since", out)
+            out = session(d, ["n"], user="JANE DOE", wait=0.2)
+            self.assertIn("The nightly turn is being run right now. Please try again in a minute.", out)
             with self.assertRaises(lock.Busy):
                 maint.run(d, seed=1)
             buf = io.StringIO()
@@ -64,26 +67,26 @@ class LockTest(unittest.TestCase):
         held = lock.GameLock(d, "the turn program").acquire()
         import threading
         threading.Timer(0.3, held.release).start()
-        out = session(d, ["", "y", "q"], user="JANE DOE")
-        self.assertIn("Waiting...", out)
+        out = session(d, ["q"], user="JANE DOE")
         self.assertIn("FIRST TIME", out)
 
-    def test_session_holds_the_lock_while_playing(self):
+    def test_session_does_not_hold_the_lock_between_commands(self):
+        # [IMPROVEMENTS 19] was: the session held the lock while playing
         d = fresh()
         seen = []
         from estcon import game
         real = game._play
 
-        def spy(path, t, user):
+        def spy(lv, t, user):
             try:
-                lock.GameLock(path).acquire()
+                lock.GameLock(lv.path).acquire().release()
                 seen.append("free")
             except lock.Busy as b:
                 seen.append(b.holder)
-            real(path, t, user)
+            real(lv, t, user)
         game._play = spy
         try:
             session(d, ["q"])
         finally:
             game._play = real
-        self.assertTrue(seen[0].startswith("CHRIS TEST on node 1"), seen)
+        self.assertEqual(seen, ["free"])

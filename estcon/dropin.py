@@ -269,8 +269,25 @@ def describe(g, t, e: int):
         t.line("  No fleets.")
 
 
-def join(g, t, user: str, rng=None) -> int | None:
-    """The J command in a drop-in game. Returns the empire taken, or None."""
+def join(g, t, user: str, rng=None, lv=None) -> int | None:
+    """The J command in a drop-in game. Returns the empire taken, or None.
+    [IMPROVEMENTS 19] With lv (live.Live over g), the list is re-read before
+    each choice and the takeover checks and claims in one locked step, so if
+    two newcomers pick the same empire at once exactly one gets it; the other
+    is told and picks again."""
+    while True:
+        e = _join(g, t, user, rng, lv)
+        if e != "again":
+            return e
+
+
+def _join(g, t, user, rng, lv):
+    if lv is not None:
+        from . import live
+        try:
+            lv.sync()
+        except live.Changed as c:
+            t.line(c.msg)
     cands = computer_empires(g)
     if not cands:
         t.line("Sorry, every empire in this game is taken by a player.")
@@ -309,8 +326,23 @@ def join(g, t, user: str, rng=None) -> int | None:
         name = t.text("Enter the name of your empire (up to 20 characters) --> ", 20).strip()
         if name and t.yesno(f'"{name}" <- Is this correct?', default=True):
             break
-    claim(g, e, user, name)
-    g.save()
+    if lv is None:
+        claim(g, e, user, name)
+        g.save()
+        return e
+    from . import live
+
+    def take(G):
+        if not takeable(G, e) or not any(c["e"] == e for c in computer_empires(G)):
+            raise live.Changed(f"Sorry, another player took over empire #{e} a moment ago.")
+        claim(G, e, user, name)
+    try:
+        lv.sync(take)
+    except live.Changed as c:
+        t.nl()
+        t.line(c.msg)
+        t.line("Pick another one.")
+        return "again"
     return e
 
 

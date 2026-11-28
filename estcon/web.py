@@ -16,8 +16,8 @@ What the web adds, because a web page has no BBS in front of it:
   day, the sysop gets one notice (ntfy push and/or e-mail), so the sysop can
   come and play too.  Names on the exclude list (the sysop's own) never send
   notices.
-* An idle timeout, so a player who walks away does not hold the game lock
-  (one player at a time, as on a BBS).
+* An idle timeout, so a session left open in a tab is closed.  Any number
+  of players can be in the game at once (IMPROVEMENTS 19, live.py).
 
 Settings come from the command line and these environment variables (keep
 secrets in a root-only EnvironmentFile, never in the repository):
@@ -161,7 +161,7 @@ class WSIO(SockIO):
             except socket.timeout:
                 try:
                     self._send("\r\n\r\nNo keys pressed for %d minutes, so you have been signed out "
-                               "to let others play.\r\n" % max(1, round(self.idle / 60)))
+                               "(your empire is saved).\r\n" % max(1, round(self.idle / 60)))
                 except OSError:
                     pass
                 return None
@@ -443,7 +443,9 @@ class App:
                 return self._scores["data"]
         data = None
         try:
-            with lock.GameLock(self.game_dir, "the scoreboard").acquire(wait=0):
+            # [IMPROVEMENTS 19] players hold the lock only for a moment, so
+            # a short wait gets in; only the nightly turn keeps it longer
+            with lock.GameLock(self.game_dir, "the scoreboard").acquire(wait=2, poll=0.02):
                 data = dropin.standings(Game.load(self.game_dir))
         except lock.Busy:
             with self.nlock:

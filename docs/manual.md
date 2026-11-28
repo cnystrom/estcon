@@ -645,16 +645,19 @@ A public always-on game is typically created with `--mode drop-in --difficulty e
 
 ### Multi-node play and the lock file
 
-Several nodes can share one game safely. While a player is in a game, EC 2.0 holds
-an operating-system lock on `EC2.LCK` in the game directory, so one player is in a
-game at a time. A caller on another node is told who is playing and since when, and
-can wait up to five minutes for them to leave. Maintenance will not run while a
-player is in the game: it stops with a message, or waits if you give `--wait
-SECONDS`. The lock is released automatically if a node crashes; a leftover `EC2.LCK`
-file does no harm.
+Several nodes can share one game, and any number of players can be in it at the same
+time (as in v1.5, which used temporary token files). EC 2.0 guards the files with an
+operating-system lock on `EC2.LCK` in the game directory, held only for the moment
+each command reads or writes them. Every menu key re-reads the game, so a player
+always sees the others' latest orders, and every order is merged into the files at
+once, so nobody's orders are lost. If two players change the very same thing at the
+same moment, the second is told the order was not recorded and sees the current game.
 
-Turns are taken one session at a time, not simultaneously. (v1.5 let several players
-in at once, using temporary token files.)
+Maintenance holds the lock for the whole turn. It waits a few seconds for a command in
+progress, or longer with `--wait SECONDS`. A player who gives a command during the
+turn is asked to try again in a minute; a player still in the game afterwards is told
+the new year. The lock is released automatically if a node crashes; a leftover
+`EC2.LCK` file does no harm.
 
 ### Modern terminals: `--modern-term`
 
@@ -763,10 +766,11 @@ The byte layouts are in `FORMATS.md`.
 
 ## Troubleshooting
 
-- **"The game is in use ... turn not run."** A player was in the game when
-  maintenance ran. Run it again later, or schedule it with `--wait SECONDS`.
-- **A player is told someone else is playing.** One player is in a game at a time;
-  they can wait up to five minutes or call back.
+- **"The game is in use ... turn not run."** The lock was held when maintenance ran
+  (another maintenance run, or a sysop command). Run it again later, or schedule it
+  with `--wait SECONDS`.
+- **A player is told the nightly turn is being run.** Commands wait while the turn
+  runs; try again in a minute.
 - **Something went wrong in a turn.** Every turn keeps the files from before it: the
   `*.SAV` files (last turn) and `EC2TURNS/<year>/` (every logged turn). Copy them back
   to restore the game to that point. `estcon maint DIR --replay YEAR` shows whether a
@@ -846,8 +850,8 @@ known for certain that v1.5 had this typo; the lab comparisons map it either way
   in classic mode; in drop-in mode `--idle-turns` does that job (default 3).
 - **ECMAINT `/F`, `/I`, `/S=n`** have no equivalent; maintenance always runs when
   called.
-- **Simultaneous players.** v1.5 let several nodes play the same game at once; EC 2.0
-  lets one player in at a time (see [Multi-node play](#multi-node-play-and-the-lock-file)).
+- **Simultaneous players.** As in v1.5, several players can be in the same game at
+  once (see [Multi-node play](#multi-node-play-and-the-lock-file)).
 - **Time limits.** The time left from the drop file is shown at login, but EC 2.0 does
   not end the session when it runs out; leave that to the BBS.
 - **Registration screens** and the original's credits and story screens are not
@@ -928,7 +932,7 @@ off). Every menu also accepts `H`, `Q`, `X`, and on most menus `V` and `I`.
 ```text
 FIRST TIME MENU:
   H>elp with commands     L>ist current empires     A>nsi color ON/OFF
-  Q>uit back to BBS       J>oin this game           V>iew Game Introduction
+  Q>uit the game          J>oin this game           V>iew Game Introduction
   T>utorial for new players
 FIRST TIME COMMAND <-H,Q,L,J,A,V,T->
 ```
@@ -936,7 +940,7 @@ FIRST TIME COMMAND <-H,Q,L,J,A,V,T->
 ```text
 MAIN MENU:
   H>elp with commands   A>nsi color ON/OFF         T>otal Planet Database
-  Q>uit back to BBS     G>ENERAL COMMAND MENU...   I>nfo about a Planet
+  Q>uit the game        G>ENERAL COMMAND MENU...   I>nfo about a Planet
   X>pert mode ON/OFF    P>LANET COMMAND MENU...    B>rief Empire Report
   V>iew Partial Map     F>LEET COMMAND MENU...     D>etailed Empire Report
 

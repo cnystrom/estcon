@@ -2,6 +2,15 @@
 
 All notable changes to Esterian Conquest 2.0. Dates are in America/Denver time.
 
+## 2.2.0 - 2026-11-28
+
+### Changed
+- **Simultaneous play.** Any number of players can now be in a game at the same time (web, telnet and BBS door nodes), as in v1.5. A session no longer holds the game lock (`EC2.LCK`) for the whole visit, only for the moment each command reads or writes the files. Every menu key re-reads the game, so each screen shows other players' latest orders; every order is merged into the files at once, field by field, so nobody's orders are lost. If another player changed the very same thing a moment earlier, the order is refused with a message and the current game is shown. Sending a message and taking over a drop-in empire check and write in one step: if two newcomers claim the same empire at once, exactly one gets it and the other is told and picks again. The nightly turn still has the game to itself; a command during it is asked to try again in a minute (it waits up to 10 seconds first), and a session open across the turn is told the new year (an unsaved order from the old year is dropped). The "game in use, wait up to 5 minutes?" prompt is gone. Classic and drop-in modes, lapse and return, and the scoreboard work as before; the scoreboard no longer falls back to a cached copy while someone plays. IMPROVEMENTS 19, `estcon/live.py`.
+- **Generic menu wording.** "Q>uit back to BBS" is now "Q>uit the game" and "Leave the game and return to the BBS?" is "Leave the game?", in every mode. The web idle sign-out says "(your empire is saved)" instead of "to let others play". IMPROVEMENTS 20.
+
+### Fixed
+- **Starmap: "Map Center at Sector" did not seem to follow the map.** The number keys move the crosshair one sector, but the 17 x 17 window stops at the edge of the galaxy (in an 18 x 18 galaxy it can only be centred on 9 or 10), so the centre readout often stayed the same. The original also shows the crosshair sector at the right of that line ("Col: 16, Row: 6"); EC 2.0 had left that out. It is back, and it changes with every move. IMPROVEMENTS 21.
+
 ## 2.1.0 - 2026-11-28
 
 ### Added

@@ -682,15 +682,18 @@ PINs or player sign-in names.</p>
 <p>A public always-on game is typically created with <code>--mode drop-in --difficulty easy</code>
 (see <a href="#running-a-game">Running a game</a>).</p>
 <h3 id="multi-node-play-and-the-lock-file">Multi-node play and the lock file</h3>
-<p>Several nodes can share one game safely. While a player is in a game, EC 2.0 holds
-an operating-system lock on <code>EC2.LCK</code> in the game directory, so one player is in a
-game at a time. A caller on another node is told who is playing and since when, and
-can wait up to five minutes for them to leave. Maintenance will not run while a
-player is in the game: it stops with a message, or waits if you give <code>--wait
-SECONDS</code>. The lock is released automatically if a node crashes; a leftover <code>EC2.LCK</code>
-file does no harm.</p>
-<p>Turns are taken one session at a time, not simultaneously. (v1.5 let several players
-in at once, using temporary token files.)</p>
+<p>Several nodes can share one game, and any number of players can be in it at the same
+time (as in v1.5, which used temporary token files). EC 2.0 guards the files with an
+operating-system lock on <code>EC2.LCK</code> in the game directory, held only for the moment
+each command reads or writes them. Every menu key re-reads the game, so a player
+always sees the others' latest orders, and every order is merged into the files at
+once, so nobody's orders are lost. If two players change the very same thing at the
+same moment, the second is told the order was not recorded and sees the current game.</p>
+<p>Maintenance holds the lock for the whole turn. It waits a few seconds for a command in
+progress, or longer with <code>--wait SECONDS</code>. A player who gives a command during the
+turn is asked to try again in a minute; a player still in the game afterwards is told
+the new year. The lock is released automatically if a node crashes; a leftover
+<code>EC2.LCK</code> file does no harm.</p>
 <h3 id="modern-terminals-modern-term">Modern terminals: <code>--modern-term</code></h3>
 <p>Off by default: EC 2.0 sends the same CP437 text as the original. With
 <code>--modern-term</code> on <code>play</code>, <code>door</code> or <code>telnet</code>, the output is UTF-8, and the starmap
@@ -889,10 +892,11 @@ v1.5 in both directions:</p>
 <p>The byte layouts are in <code>FORMATS.md</code>.</p>
 <h2 id="troubleshooting">Troubleshooting</h2>
 <ul>
-<li><strong>"The game is in use ... turn not run."</strong> A player was in the game when
-  maintenance ran. Run it again later, or schedule it with <code>--wait SECONDS</code>.</li>
-<li><strong>A player is told someone else is playing.</strong> One player is in a game at a time;
-  they can wait up to five minutes or call back.</li>
+<li><strong>"The game is in use ... turn not run."</strong> The lock was held when maintenance ran
+  (another maintenance run, or a sysop command). Run it again later, or schedule it
+  with <code>--wait SECONDS</code>.</li>
+<li><strong>A player is told the nightly turn is being run.</strong> Commands wait while the turn
+  runs; try again in a minute.</li>
 <li><strong>Something went wrong in a turn.</strong> Every turn keeps the files from before it: the
   <code>*.SAV</code> files (last turn) and <code>EC2TURNS/&lt;year&gt;/</code> (every logged turn). Copy them back
   to restore the game to that point. <code>estcon maint DIR --replay YEAR</code> shows whether a
@@ -1003,8 +1007,8 @@ known for certain that v1.5 had this typo; the lab comparisons map it either way
   in classic mode; in drop-in mode <code>--idle-turns</code> does that job (default 3).</li>
 <li><strong>ECMAINT <code>/F</code>, <code>/I</code>, <code>/S=n</code></strong> have no equivalent; maintenance always runs when
   called.</li>
-<li><strong>Simultaneous players.</strong> v1.5 let several nodes play the same game at once; EC 2.0
-  lets one player in at a time (see <a href="#multi-node-play-and-the-lock-file">Multi-node play</a>).</li>
+<li><strong>Simultaneous players.</strong> As in v1.5, several players can be in the same game at
+  once (see <a href="#multi-node-play-and-the-lock-file">Multi-node play</a>).</li>
 <li><strong>Time limits.</strong> The time left from the drop file is shown at login, but EC 2.0 does
   not end the session when it runs out; leave that to the BBS.</li>
 <li><strong>Registration screens</strong> and the original's credits and story screens are not
@@ -1249,13 +1253,13 @@ matched" in <code>FORMATS.md</code>.</p>
 off). Every menu also accepts <code>H</code>, <code>Q</code>, <code>X</code>, and on most menus <code>V</code> and <code>I</code>.</p>
 <pre><code class="language-text">FIRST TIME MENU:
   H&gt;elp with commands     L&gt;ist current empires     A&gt;nsi color ON/OFF
-  Q&gt;uit back to BBS       J&gt;oin this game           V&gt;iew Game Introduction
+  Q&gt;uit the game          J&gt;oin this game           V&gt;iew Game Introduction
   T&gt;utorial for new players
 FIRST TIME COMMAND &lt;-H,Q,L,J,A,V,T-&gt;
 </code></pre>
 <pre><code class="language-text">MAIN MENU:
   H&gt;elp with commands   A&gt;nsi color ON/OFF         T&gt;otal Planet Database
-  Q&gt;uit back to BBS     G&gt;ENERAL COMMAND MENU...   I&gt;nfo about a Planet
+  Q&gt;uit the game        G&gt;ENERAL COMMAND MENU...   I&gt;nfo about a Planet
   X&gt;pert mode ON/OFF    P&gt;LANET COMMAND MENU...    B&gt;rief Empire Report
   V&gt;iew Partial Map     F&gt;LEET COMMAND MENU...     D&gt;etailed Empire Report
 

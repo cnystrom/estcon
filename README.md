@@ -128,11 +128,11 @@ arrive like any other message, from "the Sysop".
 ### Multi-node play and locking
 
 The game directory is guarded by a lock file, `EC2.LCK` (an OS file lock, so it is
-released if a node crashes). One player is in a game at a time: a second node is told
-who is playing and since when, and can wait up to five minutes for them to leave.
-`maint` will not run while a player is in; `--wait SECONDS` makes it wait. Several
-nodes can therefore share one game safely, but turns are taken one session at a time,
-not simultaneously. DOOR32.SYS is read for the node number; when it passes a socket
+released if a node crashes). Any number of players can be in a game at once: each
+command holds the lock only for a moment, re-reads the game and merges its orders
+into the files, so nobody's orders are lost. `maint` holds the lock for the whole
+turn; `--wait SECONDS` makes it wait if the lock is busy. Several nodes can therefore
+share one game safely, with simultaneous play. DOOR32.SYS is read for the node number; when it passes a socket
 (comm type 2) EC 2.0 talks on that socket directly (POSIX only; on Windows use the
 BBS's stdio redirection).
 

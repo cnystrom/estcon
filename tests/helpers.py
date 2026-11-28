@@ -17,12 +17,12 @@ def fresh(seed=7, players=4):
     return d
 
 
-def session(path, lines, user="CHRIS TEST", ansi=False):
+def session(path, lines, user="CHRIS TEST", ansi=False, wait=None):
     """Play a scripted session; returns the screen text."""
     inp = io.StringIO("".join(l + "\n" for l in lines))
     out = io.StringIO()
     t = Term(inp, out, ansi=ansi)
-    play(path, t, user)
+    play(path, t, user, wait=wait)
     return out.getvalue()
 
 

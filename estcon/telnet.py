@@ -1,8 +1,9 @@
 # EC 2.0 - public domain (Unlicense). See LICENSE.
 """A small telnet server for playing without a BBS.
 
-The game lock (lock.py) lets one player at a time into a game; others are
-told who is in and may wait, and BBS door nodes share the same lock.  The client keeps its normal line mode
+Any number of players can be in a game at once; each command holds the game
+lock (lock.py) only for a moment (live.py, IMPROVEMENTS 19), and BBS door
+nodes share the same lock.  The client keeps its normal line mode
 and local echo; we only strip telnet command sequences from what it sends.
 """
 from __future__ import annotations

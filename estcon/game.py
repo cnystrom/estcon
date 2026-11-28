@@ -6,7 +6,7 @@ import math
 import textwrap
 
 from . import rules as R
-from . import compat, dropin, helptext, lock, maint, sysop
+from . import compat, dropin, helptext, live, maint, sysop
 from . import SHORT, PRODUCT, __version__
 from .formats import (DD, CA, BB, SC, TT, ET, SB, ARMY, GB, UNIT_NAMES, UNIT_PLURALS,
                       UNIT_COST, SHIP_SPEED, Fleet, Planet)
@@ -25,9 +25,14 @@ class Quit(Exception):
     pass
 
 
+class LostEmpire(Exception):
+    pass
+
+
 class Session:
-    def __init__(self, g: Game, t: Term, emp: int):
+    def __init__(self, g: Game, t: Term, emp: int, lv: "live.Live | None" = None):
         self.g, self.t, self.emp = g, t, emp
+        self.live = lv              # [IMPROVEMENTS 19] None = save straight to disk
 
     # ------------------------------------------------------------ basics
     @property
@@ -36,7 +41,31 @@ class Session:
 
     def save(self):
         self.me.last_year = self.g.year
-        self.g.save()
+        self.sync()
+
+    def sync(self, fn=None):
+        """[IMPROVEMENTS 19] write pending orders and re-read the game (one
+        short locked step); live.Changed if an order could not be recorded."""
+        if self.live is None:
+            if fn is not None:
+                fn(self.g)
+            self.g.save()
+            return
+        self.live.sync(fn)
+        pl = self.me
+        if not pl.active or pl.handle.strip().upper() != (self.t.user or "").upper().strip():
+            raise LostEmpire()
+
+    def refresh(self):
+        """Re-read the game before a command acts. A busy lock (the nightly
+        turn) is only reported; a new turn or a conflict goes back to the
+        main menu (live.Changed)."""
+        if self.live is None:
+            return
+        try:
+            self.sync()
+        except live.Busy as b:
+            self.t.line(b.msg)
 
     def menu(self, title: str, options: list[str], prompt: str, letters: str,
              help_text: dict[str, str], rows: list[list[str]] | None = None,
@@ -95,6 +124,7 @@ class Session:
                 t.expert = not t.expert
                 t.line(f"Expert mode is {'ON' if t.expert else 'OFF'}.")
                 return "X"
+            self.refresh()          # [IMPROVEMENTS 19] act on current data
             return k
 
     def more_help(self, prompt: str):
@@ -190,47 +220,75 @@ class Session:
     # ------------------------------------------------------------ main
     def run(self):
         try:
-            self.login()
+            try:
+                self.login()
+            except live.Changed as c:
+                self.t.nl()
+                self.t.line(c.msg)
             self.main_menu()
         except Quit:
             pass
-        self.save()
+        except LostEmpire:
+            self.t.nl()
+            self.t.line("Your empire is no longer yours in this game (it was taken over).")
+            return
+        try:
+            self.save()
+        except live.Changed as c:
+            self.t.nl()
+            self.t.line(c.msg)
+        except LostEmpire:
+            pass
+
+    def changed(self, c: "live.Changed"):
+        """[IMPROVEMENTS 19] an order was not recorded or a turn was run."""
+        t = self.t
+        t.nl()
+        t.line(c.msg)
+        if isinstance(c, live.NewTurn):
+            t.line("Your new reports are in the General menu (R>eview messages/results).")
 
     def main_menu(self):
         help_ = dict(self.COMMON_HELP, A="ANSI colour on or off", T="list your planet database",
                      G="general command menu", P="planet command menu", F="fleet command menu",
                      B="brief empire report", D="detailed empire report", Q="leave the game")
         while True:
-            k = self.menu("MAIN MENU:", ["A>nsi color ON/OFF", "G>ENERAL COMMAND MENU...",
-                                         "P>LANET COMMAND MENU...", "F>LEET COMMAND MENU...",
-                                         "T>otal Planet Database", "B>rief Empire Report",
-                                         "D>etailed Empire Report"],
-                          "MAIN COMMAND", "HQXVAGPFTIBD", help_, rows=[
-                              ["MAIN MENU:"],
-                              ["  H>elp with commands", "A>nsi color ON/OFF", "T>otal Planet Database"],
-                              ["  Q>uit back to BBS", "G>ENERAL COMMAND MENU...", "I>nfo about a Planet"],
-                              ["  X>pert mode ON/OFF", "P>LANET COMMAND MENU...", "B>rief Empire Report"],
-                              ["  V>iew Partial Map", "F>LEET COMMAND MENU...", "D>etailed Empire Report"]])
-            if self.common(k):
-                continue
-            if k == "Q":
-                if self.t.yesno("Leave the game and return to the BBS?", default=True):
-                    raise Quit()
-            elif k == "A":
-                self.t.ansi = not self.t.ansi
-                self.t.line(f"ANSI colour is {'ON' if self.t.ansi else 'OFF'}.")
-            elif k == "G":
-                self.general_menu()
-            elif k == "P":
-                self.planet_menu()
-            elif k == "F":
-                self.fleet_menu()
-            elif k == "T":
-                self.total_db()
-            elif k == "B":
-                self.brief_report()
-            elif k == "D":
-                self.detail_report()
+            try:
+                self.main_command(help_)
+            except live.Changed as c:
+                self.changed(c)
+
+    def main_command(self, help_):
+        k = self.menu("MAIN MENU:", ["A>nsi color ON/OFF", "G>ENERAL COMMAND MENU...",
+                                     "P>LANET COMMAND MENU...", "F>LEET COMMAND MENU...",
+                                     "T>otal Planet Database", "B>rief Empire Report",
+                                     "D>etailed Empire Report"],
+                      "MAIN COMMAND", "HQXVAGPFTIBD", help_, rows=[
+                          ["MAIN MENU:"],
+                          ["  H>elp with commands", "A>nsi color ON/OFF", "T>otal Planet Database"],
+                          ["  Q>uit the game", "G>ENERAL COMMAND MENU...", "I>nfo about a Planet"],
+                          ["  X>pert mode ON/OFF", "P>LANET COMMAND MENU...", "B>rief Empire Report"],
+                          ["  V>iew Partial Map", "F>LEET COMMAND MENU...", "D>etailed Empire Report"]])
+        if self.common(k):
+            return
+        if k == "Q":
+            if self.t.yesno("Leave the game?", default=True):
+                raise Quit()
+        elif k == "A":
+            self.t.ansi = not self.t.ansi
+            self.t.line(f"ANSI colour is {'ON' if self.t.ansi else 'OFF'}.")
+        elif k == "G":
+            self.general_menu()
+        elif k == "P":
+            self.planet_menu()
+        elif k == "F":
+            self.fleet_menu()
+        elif k == "T":
+            self.total_db()
+        elif k == "B":
+            self.brief_report()
+        elif k == "D":
+            self.detail_report()
 
     # ------------------------------------------------------------ reports
     def empire_numbers(self):
@@ -373,7 +431,9 @@ class Session:
 
     def starmap(self):
         """[OBS] partial map: 17 x 17 window centred (clamped) on the asked
-        sector, crosshair through the asked sector, legend at the right."""
+        sector, crosshair through the asked sector, legend at the right.
+        The number keys move the crosshair one sector; the window follows it
+        until it reaches the edge of the galaxy."""
         t, g = self.t, self.g
         hp = g.planets[self.me.home - 1]
         t.nl()
@@ -395,7 +455,11 @@ class Session:
             cy = min(max(y, (w + 1) // 2), g.size - w // 2)
             x0, y0 = cx - (w - 1) // 2, cy - (w - 1) // 2
             t.nl()
-            t.line(f" Map Center at Sector ({cx},{cy})")
+            # [OBS ui2] the original's top line shows the window centre and,
+            # at the right, the crosshair sector ("Col: 16, Row: 6"); the
+            # window stops at the galaxy edge, so near an edge only the
+            # crosshair moves and Col/Row is what changes
+            t.line(f"{' Map Center at Sector (' + str(cx) + ',' + str(cy) + ')':<44}Col: {x}, Row: {y}")
             border = "    +" + "-" * (3 * w + 1) + "+"
             # [IMPROVEMENTS 10] box drawing with --modern-term
             t.line(t.boxed(border, top=True))
@@ -700,11 +764,15 @@ class Session:
                     t.line("Nothing to send.")
                     continue
                 if t.yesno("Send the message now?", default=True):
-                    for e in self.recipients(to):
-                        g.add_message(self.emp, e, body)
-                    if self.TO_SYSOP in to:
-                        sysop.write(g.path, self.emp, self.me.name, t.user or "", g.year, body)
-                    self.save()
+                    lines = list(body)
+
+                    def send(G):            # [IMPROVEMENTS 19] on current data, under the lock
+                        G.player(self.emp).last_year = G.year
+                        for e in self.recipients(to):
+                            G.add_message(self.emp, e, lines)
+                        if self.TO_SYSOP in to:
+                            sysop.write(G.path, self.emp, G.player(self.emp).name, t.user or "", G.year, lines)
+                    self.sync(send)
                     t.line("Message sent.")
                     body, to = [], set()
 
@@ -1521,8 +1589,10 @@ def find_empire(g: Game, user: str) -> int | None:
     return None
 
 
-def first_time(g: Game, t: Term, user: str) -> int | None:
-    """FIRST TIME MENU for a caller with no empire [OBS e03]."""
+def first_time(g: Game, t: Term, user: str, lv: "live.Live | None" = None) -> int | None:
+    """FIRST TIME MENU for a caller with no empire [OBS e03]. [IMPROVEMENTS 19]
+    With lv, every key re-reads the game, and joining checks and claims the
+    empire in one locked step, so two newcomers never get the same one."""
     help_ = {"H": "show this help", "Q": "leave the game", "L": "list the empires in this game",
              "J": "join this game and take an empire", "A": "ANSI colour on or off",
              "V": "read the game introduction", "T": "a short tutorial for new players"}
@@ -1536,13 +1606,18 @@ def first_time(g: Game, t: Term, user: str) -> int | None:
             t.bar("FIRST TIME MENU:")
             t.line("  " + t.hotkey("H>elp with commands") + "     " + t.hotkey("L>ist current empires")
                    + "     " + t.hotkey("A>nsi color ON/OFF"))
-            t.line("  " + t.hotkey("Q>uit back to BBS") + "       " + t.hotkey("J>oin this game")
+            t.line("  " + t.hotkey("Q>uit the game") + "          " + t.hotkey("J>oin this game")
                    + "           " + t.hotkey("V>iew Game Introduction"))
             t.line("  " + t.hotkey("T>utorial for new players"))      # [IMPROVEMENTS 6]
         k = t.token(t.c(BLACK, "FIRST TIME COMMAND", LGRAY) + " " + t.c(YELLOW, "<-H,Q,L,J,A,V,T->") + " ").upper()[:1]
         show = k != ""          # an empty line only repeats the prompt
         if k == "Q":
             return None
+        if lv is not None and k:
+            try:
+                lv.sync()
+            except live.Changed as c:
+                t.line(c.msg)
         if k == "H":
             for kk, v in help_.items():
                 t.line(f"{kk} - {v}")
@@ -1560,7 +1635,7 @@ def first_time(g: Game, t: Term, user: str) -> int | None:
         elif k == "T":
             helptext.tutorial(t)
         elif k == "J" and dropin.mode(g.path) == dropin.DROPIN:
-            e = dropin.join(g, t, user)                             # [IMPROVEMENTS 18]
+            e = dropin.join(g, t, user, lv=lv)                      # [IMPROVEMENTS 18]
             if e is not None:
                 return e
         elif k == "J":
@@ -1574,16 +1649,32 @@ def first_time(g: Game, t: Term, user: str) -> int | None:
                 name = t.text("Enter the name of your empire (up to 20 characters) --> ", 20).strip()
                 if name and t.yesno(f'"{name}" <- Is this correct?', default=True):
                     break
-            e = free[0]
-            pl = g.player(e)
-            # [OBS e03] joining writes the handle, empire name, year and a 50% tax
-            pl.active = 1
-            pl.handle = user.upper()
-            pl.name = name
-            pl.last_year = g.year
-            pl.tax = 50
-            g.save()
-            return e
+            got = []
+
+            def take(G):
+                # [IMPROVEMENTS 19] the first open empire as the files are now
+                open_ = [e for e, pl in enumerate(G.players, 1) if not pl.active]
+                if not open_:
+                    raise live.Changed("Sorry, the last open empire was just taken by another player.")
+                e = open_[0]
+                pl = G.player(e)
+                # [OBS e03] joining writes the handle, empire name, year and a 50% tax
+                pl.active = 1
+                pl.handle = user.upper()
+                pl.name = name
+                pl.last_year = G.year
+                pl.tax = 50
+                got.append(e)
+            if lv is None:
+                take(g)
+                g.save()
+                return got[0]
+            try:
+                lv.sync(take)
+            except live.Changed as c:
+                t.line(c.msg)
+                continue
+            return got[0]
 
 
 INTRO = [
@@ -1598,53 +1689,59 @@ INTRO = [
 
 
 def play(path: str, t: Term, user: str, node: int = 1, wait: float | None = None):
-    """One player session. [IMPROVEMENTS 9] It holds the game lock (EC2.LCK)
-    so another node or the turn program never writes the files at the same
-    time; a second caller is told who is in the game and may wait."""
-    lk = lock.GameLock(path, f"{user} on node {node}")
+    """One player session. [IMPROVEMENTS 19] Players share the game: the
+    session holds the game lock (EC2.LCK) only for the moment each command
+    reads or writes the files (live.Live), so any number of players, on web,
+    telnet or BBS door nodes, can play at once.  The turn program still holds
+    the lock for its whole run; a player arriving then waits up to `wait`
+    seconds (default live.WAIT) and is told to try again in a minute."""
+    lv = live.Live(path, f"{user} on node {node}", live.WAIT if wait is None else wait)
     try:
-        lk.acquire(wait=0)
-    except lock.Busy as b:
+        lv.load()
+    except live.Busy as b:
         t.nl()
-        t.line("The game is in use right now:" + (f" {b.holder}." if b.holder else ""))
-        if wait is None and not t.yesno("Wait until it is free (up to 5 minutes)?", default=True):
-            return
-        t.line("Waiting...")
-        try:
-            lk.acquire(wait=300 if wait is None else wait)
-        except lock.Busy:
-            t.line("The game is still in use. Please try again later.")
-            return
-    try:
-        _play(path, t, user)
-    finally:
-        lk.release()
+        t.line(b.msg)
+        return
+    _play(lv, t, user)
 
 
-def _play(path: str, t: Term, user: str):
-    g = Game.load(path)
+def _play(lv: "live.Live", t: Term, user: str):
+    g = lv.g
     t.user = user
     emp = find_empire(g, user)
     returning = emp is not None
     try:
         if emp is not None and dropin.is_lapsed(g, emp):            # [IMPROVEMENTS 18]
             dropin.announce_return(g, t, emp)
-            dropin.restore(g, emp)
-            g.save()
+
+            def back(G):
+                if find_empire(G, user) != emp or not dropin.is_lapsed(G, emp):
+                    raise live.Changed("")
+                dropin.restore(G, emp)
+            try:
+                lv.sync(back)
+            except live.Changed:
+                pass
+            emp = find_empire(g, user)
         if emp is None:
             t.cls()
             t.line(t.c(LCYAN, f"{PRODUCT}  (version {__version__})"))
             lost = dropin.taken_record(g.path, user) if dropin.mode(g.path) == dropin.DROPIN else None
             if lost:
                 dropin.announce_taken(t, lost)
-            emp = first_time(g, t, user)
+            emp = first_time(g, t, user, lv)
             if emp is None:
                 return
             returning = False
-        s = Session(g, t, emp)
+        s = Session(g, t, emp, lv)
         s.returning = returning
         s.run()
     except Hangup:
-        if emp:
-            g.player(emp).last_year = g.year
-        g.save()
+        if emp and find_empire(g, user) == emp:
+            def seen(G):
+                if find_empire(G, user) == emp:
+                    G.player(emp).last_year = G.year
+            try:
+                lv.sync(seen)
+            except live.Changed:
+                pass

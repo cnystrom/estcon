@@ -89,6 +89,140 @@ class SessionTest(unittest.TestCase):
                 srv.server_close()
 
 
+class WSClient:
+    """A minimal browser: sign in, then answer prompts on the terminal."""
+
+    def __init__(self, addr):
+        import re
+        self.re = re
+        self.s = socket.create_connection(addr, timeout=20)
+        key = base64.b64encode(os.urandom(16)).decode()
+        self.s.sendall(("GET /play/ws HTTP/1.1\r\nHost: x\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
+                        f"Sec-WebSocket-Key: {key}\r\nSec-WebSocket-Version: 13\r\n\r\n").encode())
+        head = b""
+        while b"\r\n\r\n" not in head:
+            head += self.s.recv(1)
+        self.screen = ""
+
+    def send(self, text):
+        data, mask = text.encode(), os.urandom(4)
+        self.s.sendall(struct.pack("!BB", 0x81, 0x80 | len(data)) + mask
+                       + bytes(b ^ mask[i % 4] for i, b in enumerate(data)))
+
+    def recv(self):
+        def exact(n):
+            out = b""
+            while len(out) < n:
+                b = self.s.recv(n - len(out))
+                if not b:
+                    raise EOFError
+                out += b
+            return out
+        b1, b2 = exact(2)
+        n = b2 & 127
+        if n == 126:
+            n = struct.unpack("!H", exact(2))[0]
+        elif n == 127:
+            n = struct.unpack("!Q", exact(8))[0]
+        return exact(n)
+
+    def until(self, text):
+        while text not in self.screen:
+            self.screen += self.re.sub(r"\x1b\[[0-9;]*[A-Za-z]", "", self.recv().decode("utf-8", "replace"))
+        at = self.screen.index(text) + len(text)
+        seen, self.screen = self.screen[:at], self.screen[at:]
+        return seen
+
+    def answer(self, pairs, stop):
+        """Reply to each prompt in pairs (substring -> reply) until stop shows."""
+        while True:
+            for k, v in list(pairs.items()) + [(stop, None)]:
+                if k in self.screen:
+                    at = self.screen.index(k) + len(k)
+                    self.screen = self.screen[at:]
+                    if v is None:
+                        return
+                    self.send(v + "\r")
+                    break
+            else:
+                self.screen += self.re.sub(r"\x1b\[[0-9;]*[A-Za-z]", "", self.recv().decode("utf-8", "replace"))
+
+
+class Simultaneous(unittest.TestCase):
+    def test_two_browsers_play_at_the_same_time(self):
+        # [IMPROVEMENTS 19] two web sessions join a drop-in game and give
+        # orders at the same moment; neither is told the game is in use
+        with tempfile.TemporaryDirectory() as d:
+            game = os.path.join(d, "game")
+            new_game(game, 4, 1)
+            from estcon import dropin
+            from estcon.state import Game
+            dropin.set_mode(game, dropin.DROPIN)
+            app = web.App(game, os.path.join(d, "state"))
+            os.makedirs(app.state_dir)
+            app.notifier = FakeNotifier(app.state_dir, {})
+            srv = web.Server(("127.0.0.1", 0), web.make_handler(app))
+            threading.Thread(target=srv.serve_forever, daemon=True).start()
+            try:
+                bar = threading.Barrier(2, timeout=20)
+                errs, outs = [], {}
+
+                def player(name, emp, tax):
+                    try:
+                        c = WSClient(srv.server_address)
+                        c.send(json.dumps({"mode": "new", "name": name, "pin": "4321"}))
+                        assert json.loads(c.recv())["ok"]
+                        c.until("FIRST TIME COMMAND")
+                        bar.wait()                       # both in at once
+                        c.send("J\r")
+                        c.answer({"Which empire will you take over?": str(emp),
+                                  f"Take over empire #{emp}?": "y",
+                                  "Enter the name of your empire": name + "ia",
+                                  "<- Is this correct?": "y",
+                                  "(Press Return)": "",
+                                  "Name this world": name + "home",
+                                  "View them?": "n",
+                                  "delete ALL of your reports?": "n"}, "MAIN COMMAND")
+                        bar.wait()
+                        c.send("P\r")
+                        c.until("PLANET COMMAND")
+                        bar.wait()                       # same moment
+                        c.send("T\r")
+                        c.until("New rate")
+                        c.send(f"{tax}\r")
+                        c.until("PLANET COMMAND")
+                        c.send("Q\r")
+                        c.until("MAIN COMMAND")
+                        c.send("Q\r")
+                        c.until("Leave the game?")
+                        c.send("y\r")
+                        outs[name] = c.until("left the game")
+                        c.s.close()
+                    except BaseException as e:            # noqa: BLE001
+                        errs.append(e)
+                        try:
+                            bar.abort()
+                        except Exception:
+                            pass
+                ts = [threading.Thread(target=player, args=a) for a in (("Ann", 2, 21), ("Bob", 3, 34))]
+                for t in ts:
+                    t.start()
+                for t in ts:
+                    t.join(60)
+                self.assertEqual(errs, [])
+                g = Game.load(game)
+                self.assertEqual((g.player(2).handle.strip(), g.player(2).tax), ("ANN", 21))
+                self.assertEqual((g.player(3).handle.strip(), g.player(3).tax), ("BOB", 34))
+                for o in outs.values():
+                    self.assertNotIn("in use", o)
+                    self.assertNotIn("not recorded", o)
+                rows = app.scores()["rows"]
+                self.assertEqual(sorted(r["id"] for r in rows if r["run_by"] == "player"), [2, 3])
+            finally:
+                srv.shutdown()
+                srv.server_close()
+
+
 if __name__ == "__main__":
     unittest.main()
 

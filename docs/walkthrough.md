@@ -41,14 +41,14 @@ a short tutorial, `J` joins. He joins, names his empire, and names his home worl
 ```text
 FIRST TIME MENU:
   H>elp with commands     L>ist current empires     A>nsi color ON/OFF
-  Q>uit back to BBS       J>oin this game           V>iew Game Introduction
+  Q>uit the game          J>oin this game           V>iew Game Introduction
   T>utorial for new players
 FIRST TIME COMMAND <-H,Q,L,J,A,V,T-> j
 Would you like to join the current game? Y/N -> y
 Enter the name of your empire (up to 20 characters) --> Nystromia
 "Nystromia" <- Is this correct? [Y]/N -> y
 
-Esterian Conquest 2.0  (version 2.1.0)
+Esterian Conquest 2.0  (version 2.2.0)
 A clean-room re-creation, compatible with Esterian Conquest 1.5 game files.
 Public domain (Unlicense).
 
@@ -72,7 +72,7 @@ Name this world (20 characters or less) -> New Hope
 
 MAIN MENU:
   H>elp with commands   A>nsi color ON/OFF         T>otal Planet Database
-  Q>uit back to BBS     G>ENERAL COMMAND MENU...   I>nfo about a Planet
+  Q>uit the game        G>ENERAL COMMAND MENU...   I>nfo about a Planet
   X>pert mode ON/OFF    P>LANET COMMAND MENU...    B>rief Empire Report
   V>iew Partial Map     F>LEET COMMAND MENU...     D>etailed Empire Report
 
@@ -229,7 +229,7 @@ Enter X coordinate for center of partial map or <A>bort: [4] ->
 
 Enter Y coordinate for center of partial map or <A>bort: [11] ->
 
- Map Center at Sector (9,10)
+ Map Center at Sector (9,10)                Col: 4, Row: 11
     +----------------------------------------------------+
 18 -|  .  .  ?  |  .  .  .  .  .  .  .  .  ?  .  .  .  . | "."= Empty Sector
 17 -|  .  .  .  |  .  .  .  .  .  .  .  .  ?  .  .  .  ? | "*"= Unowned Planet
@@ -324,14 +324,14 @@ it Citadel:
 ```text
 FIRST TIME MENU:
   H>elp with commands     L>ist current empires     A>nsi color ON/OFF
-  Q>uit back to BBS       J>oin this game           V>iew Game Introduction
+  Q>uit the game          J>oin this game           V>iew Game Introduction
   T>utorial for new players
 FIRST TIME COMMAND <-H,Q,L,J,A,V,T-> j
 Would you like to join the current game? Y/N -> y
 Enter the name of your empire (up to 20 characters) --> Barbaria
 "Barbaria" <- Is this correct? [Y]/N -> y
 
-Esterian Conquest 2.0  (version 2.1.0)
+Esterian Conquest 2.0  (version 2.2.0)
 A clean-room re-creation, compatible with Esterian Conquest 1.5 game files.
 Public domain (Unlicense).
 
@@ -355,7 +355,7 @@ Name this world (20 characters or less) -> Citadel
 
 MAIN MENU:
   H>elp with commands   A>nsi color ON/OFF         T>otal Planet Database
-  Q>uit back to BBS     G>ENERAL COMMAND MENU...   I>nfo about a Planet
+  Q>uit the game        G>ENERAL COMMAND MENU...   I>nfo about a Planet
   X>pert mode ON/OFF    P>LANET COMMAND MENU...    B>rief Empire Report
   V>iew Partial Map     F>LEET COMMAND MENU...     D>etailed Empire Report
 ```
@@ -370,7 +370,7 @@ Enter X coordinate for center of partial map or <A>bort: [17] ->
 
 Enter Y coordinate for center of partial map or <A>bort: [17] ->
 
- Map Center at Sector (10,10)
+ Map Center at Sector (10,10)               Col: 17, Row: 17
     +----------------------------------------------------+
 18 -|  .  ?  .  .  .  .  .  .  .  .  .  ?  .  .  .  |  . | "."= Empty Sector
 17 -|-----------------------------------?-----------O----| "*"= Unowned Planet
@@ -501,7 +501,7 @@ Enter X coordinate for center of partial map or <A>bort: [4] ->
 
 Enter Y coordinate for center of partial map or <A>bort: [11] ->
 
- Map Center at Sector (9,10)
+ Map Center at Sector (9,10)                Col: 4, Row: 11
     +----------------------------------------------------+
 18 -|  .  .  ?  |  .  .  .  .  .  .  .  .  ?  .  .  .  . | "."= Empty Sector
 17 -|  .  .  .  |  .  .  .  .  .  .  .  .  ?  .  .  .  ? | "*"= Unowned Planet
@@ -776,7 +776,7 @@ Enter X coordinate for center of partial map or <A>bort: [4] -> 12
 
 Enter Y coordinate for center of partial map or <A>bort: [11] -> 12
 
- Map Center at Sector (10,10)
+ Map Center at Sector (10,10)               Col: 12, Row: 12
     +----------------------------------------------------+
 18 -|  .  ?  .  .  .  .  .  .  .  .  |  ?  .  .  .  .  . | "."= Empty Sector
 17 -|  .  .  .  .  .  .  .  .  .  .  |  ?  .  .  .  ?  . | "*"= Unowned Planet
@@ -1172,7 +1172,7 @@ Enter X coordinate for center of partial map or <A>bort: [4] -> 13
 
 Enter Y coordinate for center of partial map or <A>bort: [11] -> 17
 
- Map Center at Sector (10,10)
+ Map Center at Sector (10,10)               Col: 13, Row: 17
     +----------------------------------------------------+
 18 -|  .  ?  .  .  .  .  .  .  .  .  .  ?  .  .  .  .  . | "."= Empty Sector
 17 -|-----------------------------------O-----------?----| "*"= Unowned Planet
@@ -1229,14 +1229,14 @@ Every turn EC 2.0 runs is logged with its seed, so the sysop can list and replay
 
 ```text
 $ python -m estcon turns game
-3000 A.D.  turn   years 1  seed 1           2026-11-28T09:45:16  EC 2.0 2.1.0
-3001 A.D.  turn   years 1  seed 2           2026-11-28T09:45:16  EC 2.0 2.1.0
-3002 A.D.  turn   years 1  seed 3           2026-11-28T09:45:16  EC 2.0 2.1.0
-3003 A.D.  turn   years 1  seed 4           2026-11-28T09:45:16  EC 2.0 2.1.0
-3004 A.D.  turn   years 1  seed 5           2026-11-28T09:45:16  EC 2.0 2.1.0
-3005 A.D.  turn   years 1  seed 6           2026-11-28T09:45:16  EC 2.0 2.1.0
-3006 A.D.  turn   years 1  seed 7           2026-11-28T09:45:16  EC 2.0 2.1.0
-3007 A.D.  turn   years 1  seed 1           2026-11-28T09:45:16  EC 2.0 2.1.0
+3000 A.D.  turn   years 1  seed 1           2026-11-28T14:00:54  EC 2.0 2.2.0
+3001 A.D.  turn   years 1  seed 2           2026-11-28T14:00:54  EC 2.0 2.2.0
+3002 A.D.  turn   years 1  seed 3           2026-11-28T14:00:54  EC 2.0 2.2.0
+3003 A.D.  turn   years 1  seed 4           2026-11-28T14:00:54  EC 2.0 2.2.0
+3004 A.D.  turn   years 1  seed 5           2026-11-28T14:00:54  EC 2.0 2.2.0
+3005 A.D.  turn   years 1  seed 6           2026-11-28T14:00:54  EC 2.0 2.2.0
+3006 A.D.  turn   years 1  seed 7           2026-11-28T14:00:55  EC 2.0 2.2.0
+3007 A.D.  turn   years 1  seed 1           2026-11-28T14:00:55  EC 2.0 2.2.0
 ```
 
 `--replay` reruns a logged turn from the saved copies with the same seed, in a
