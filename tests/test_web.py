@@ -91,3 +91,50 @@ class SessionTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ScoreboardPage(unittest.TestCase):
+    def test_scores_page_lists_computer_empires(self):
+        with tempfile.TemporaryDirectory() as d:
+            game = os.path.join(d, "game")
+            new_game(game, 9, 1)
+            from estcon import dropin
+            dropin.set_mode(game, dropin.DROPIN)
+            app = web.App(game, os.path.join(d, "state"))
+            os.makedirs(app.state_dir)
+            srv = web.Server(("127.0.0.1", 0), web.make_handler(app))
+            threading.Thread(target=srv.serve_forever, daemon=True).start()
+            try:
+                host, port = srv.server_address
+                def get(path):
+                    s = socket.create_connection((host, port), timeout=5)
+                    s.sendall(f"GET {path} HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n".encode())
+                    chunks = b""
+                    while True:
+                        b = s.recv(65536)
+                        if not b:
+                            break
+                        chunks += b
+                    s.close()
+                    return chunks
+                raw = get("/play/scores").decode()
+                self.assertIn(" 301 ", raw.split("\r\n")[0])
+                self.assertIn("scores/", raw)
+                page = get("/play/scores/").decode()
+                self.assertIn(" 200 ", page.split("\r\n")[0])
+                self.assertIn("Game year:", page)
+                self.assertIn("3000 A.D.", page)
+                self.assertIn("Mode:", page)
+                self.assertIn("drop-in", page)
+                self.assertIn("classic", page)  # difficulty still classic in this test
+                self.assertIn("Next nightly turn:", page)
+                self.assertIn("Midnight", page)
+                self.assertEqual(page.count('class="run-by">computer</td>'), 9)
+                self.assertEqual(page.count("<tr class="), 9)
+                for i in range(1, 10):
+                    self.assertIn(f'class="id">{i}</td>', page)
+                self.assertNotIn("TEST", page)
+                self.assertNotIn("PIN", page)
+            finally:
+                srv.shutdown()
+                srv.server_close()

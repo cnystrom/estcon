@@ -21,6 +21,9 @@ def main(argv=None):
     a.add_argument("--mode", choices=("classic", "drop-in"), default="classic",
                    help="classic = the original rules (open empires idle until the game is closed); "
                         "drop-in = open empires are computer-run and newcomers take one over")
+    a.add_argument("--idle-turns", type=int, metavar="N",
+                   help="drop-in: computer takes over a player's empire after N nightly turns "
+                        "with no sign-in (0 = off; default 3 in drop-in)")
     a = sub.add_parser("config", help="show or change a game's sysop options (EC2.CFG)")
     a.add_argument("dir")
     a.add_argument("--difficulty", choices=("classic", "easy", "normal", "hard"),
@@ -28,6 +31,9 @@ def main(argv=None):
     a.add_argument("--mode", choices=("classic", "drop-in"), 
                    help="classic = the original rules (open empires idle until the game is closed); "
                         "drop-in = open empires are computer-run and newcomers take one over")
+    a.add_argument("--idle-turns", type=int, metavar="N",
+                   help="drop-in: computer takes over a player's empire after N nightly turns "
+                        "with no sign-in (0 = off; default 3 in drop-in)")
     a = sub.add_parser("play", help="play locally in this console")
     a.add_argument("dir")
     a.add_argument("--user", default=os.environ.get("USER", "SYSOP").upper())
@@ -89,6 +95,9 @@ def main(argv=None):
         if args.mode != "classic":
             from . import dropin
             dropin.set_mode(args.dir, args.mode)
+        if args.idle_turns is not None:
+            from . import config as _cfg
+            _cfg.save(args.dir, idle_turns=max(0, args.idle_turns))
         print(f"New {args.players}-player game created in {args.dir}"
               + (" (drop-in: open empires are computer-run)" if args.mode != "classic" else ""))
     elif args.cmd == "config":
@@ -97,6 +106,8 @@ def main(argv=None):
         if args.mode:
             from . import dropin
             cfg = dropin.set_mode(args.dir, args.mode)
+        if args.idle_turns is not None:
+            cfg = config.save(args.dir, idle_turns=max(0, args.idle_turns))
         for k, v in sorted(cfg.items()):
             print(f"{k}: {v}")
     elif args.cmd == "play":

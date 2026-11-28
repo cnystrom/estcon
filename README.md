@@ -79,8 +79,8 @@ source tree both are in `packaging/windows/`).
 ## Use
 
 ```
-python -m estcon new GAMEDIR [--players 4|9|16|25] [--seed N] [--difficulty LEVEL] [--mode classic|drop-in]
-python -m estcon config GAMEDIR [--difficulty classic|easy|normal|hard] [--mode classic|drop-in]
+python -m estcon new GAMEDIR [--players 4|9|16|25] [--seed N] [--difficulty LEVEL] [--mode classic|drop-in] [--idle-turns N]
+python -m estcon config GAMEDIR [--difficulty classic|easy|normal|hard] [--mode classic|drop-in] [--idle-turns N]
 python -m estcon play GAMEDIR [--user "CHRIS NYSTROM"] [--plain] [--modern-term]
 python -m estcon maint GAMEDIR [--years N] [--seed N] [--no-backup] [--close] [--wait SECONDS]
 python -m estcon maint GAMEDIR --replay YEAR [--out DIR]
@@ -92,7 +92,7 @@ python -m estcon web GAMEDIR --state DIR [--host H] [--port P] [--prefix /play] 
 ```
 
 - `new` writes the game files: PLANETS, PLAYER, FLEETS, BASES, DATABASE, CONQUEST, SETUP, MESSAGES, RESULTS, IPBM and GALAXY.MAP.
-- `--mode` (default `classic`, the original rules): `drop-in` makes every open empire computer-run and lets a newcomer take one over mid-game (IMPROVEMENTS 18).
+- `--mode` (default `classic`, the original rules): `drop-in` makes every open empire computer-run and lets a newcomer take one over mid-game; Enter picks a random one. `--idle-turns` (default 3 in drop-in) is how many missed nightly turns before the computer runs a player's empire (IMPROVEMENTS 18).
 - `play` is local console play. `--plain` turns ANSI colour off.
 - `maint` runs the yearly turn (the original's ECMAINT). It copies `*.DAT` to `*.SAV` first and writes `RANKINGS.TXT`. `--close` is ECMAINT /C.
 - `door` reads the drop file the BBS writes (DOOR32.SYS, DOOR.SYS, CHAIN.TXT or DORINFOx.DEF; give the file or the node directory) for the user's name, ANSI choice, time left and node, then plays over stdin/stdout.

@@ -5,7 +5,9 @@ difficulty: computer-run empires' level, "classic" (default, v1.5),
 "easy", "normal" or "hard" (ai.py).
 mode: "classic" (default, the original rules: open empires sit idle until
 the sysop closes the game) or "drop-in" (open empires are computer-run and
-newcomers take one over; dropin.py)."""
+newcomers take one over; dropin.py).
+idle_turns: missed nightly turns before a drop-in player's empire is run by
+the computer (0 = off). Default 3 in drop-in, 0 in classic."""
 from __future__ import annotations
 
 import json

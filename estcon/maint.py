@@ -1674,6 +1674,8 @@ def _run(path, years, seed, backup, write_rankings, turn_cls, log) -> Game:
         (turn_cls or Turn)(g, rng).run_year()
         g.compact_fleets()
         g.compact_bases()
+    from . import dropin
+    dropin.lapse_idle(g)                                           # [IMPROVEMENTS 18]
     stamp_setup(g, prev)
     g.save()
     if log:

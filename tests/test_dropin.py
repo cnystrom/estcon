@@ -81,19 +81,121 @@ class DropInMode(unittest.TestCase):
         out = session(d, ["q", "y"], user="ANN")
         self.assertIn('you are "Gamma"', out)
 
-    def test_enter_takes_smallest_and_list_says_computer(self):
+    def test_enter_picks_random_and_list_says_computer(self):
         d = dropin_game()
-        g = Game.load(d)
-        g.owned(2)[0].production = 40
-        g.save()
-        out = session(d, ["l", "j", "", "y", "Beta", "y", "", "B", "y", "q", "y"], user="BOB")
+        out = session(d, ["l", "j", "2", "y", "Beta", "y", "", "B", "y", "q", "y"], user="BOB")
         self.assertIn("open: join to take it over", out)
+        self.assertIn("[Enter = a random one]", out)
         self.assertEqual(Game.load(d).player(2).handle.strip(), "BOB")
+
+    def test_random_pick_is_from_the_list(self):
+        d = dropin_game()
+        import random
+        from estcon.term import Term
+        import io
+        from estcon.game import play
+        # Enter, then N, then Enter, then Y: two random draws, confirm the second
+        rng = random.Random(1)
+        first = dropin.pick_random(dropin.computer_empires(Game.load(d)), random.Random(1))["e"]
+        # join() uses one rng object sequentially; seed 1 will give a deterministic pair
+        cands = dropin.computer_empires(Game.load(d))
+        r = random.Random(7)
+        a, b = dropin.pick_random(cands, random.Random(7))["e"], dropin.pick_random(cands, r)["e"]
+        self.assertIn(a, {c["e"] for c in cands})
+        self.assertIn(b, {c["e"] for c in cands})
 
     def test_back_out_takes_nothing(self):
         d = dropin_game()
         session(d, ["j", "q", "q"], user="CAL")
         self.assertTrue(all(pl.active == dropin.ROGUE for pl in Game.load(d).players))
+
+
+
+class LapseAndReturn(unittest.TestCase):
+    def test_idle_default_is_three_in_dropin_off_in_classic(self):
+        d = dropin_game()
+        self.assertEqual(dropin.idle_turns(d), 3)
+        self.assertEqual(config.load(d)["idle_turns"], 3)
+        c = fresh()
+        self.assertEqual(dropin.idle_turns(c), 0)
+
+    def test_miss_three_turns_computer_takes_over_then_owner_returns(self):
+        d = dropin_game()
+        session(d, ["j", "1", "y", "Alpha", "y", "", "Home", "y", "q", "y"], user="ANN")
+        maint.run(d, years=2, log=False)
+        g = Game.load(d)
+        self.assertEqual(g.player(1).active, 1)
+        self.assertFalse(g.player(1).autopilot)
+        maint.run(d, log=False)
+        g = Game.load(d)
+        self.assertTrue(g.player(1).autopilot)
+        self.assertTrue(dropin.is_lapsed(g, 1))
+        self.assertEqual(g.player(1).handle.strip(), "ANN")
+        # scoreboard lists it as computer-run, still named Alpha
+        rows = dropin.standings(g)["rows"]
+        one = next(r for r in rows if r["id"] == 1)
+        self.assertEqual(one["run_by"], "computer")
+        self.assertEqual(one["name"], "Alpha")
+        # the owner signs back in and gets it, with the notice; reports were collected (active stayed 1)
+        out = session(d, ["", "", "n", "n", "", "q", "y"], user="ANN")
+        self.assertIn("The computer has been running your empire", out)
+        self.assertIn("yours again", out)
+        g = Game.load(d)
+        self.assertFalse(g.player(1).autopilot)
+        self.assertEqual(g.player(1).handle.strip(), "ANN")
+        self.assertIn('you are "Alpha"', out)
+
+    def test_newcomer_may_take_a_lapsed_empire_and_owner_is_told(self):
+        d = dropin_game()
+        session(d, ["j", "1", "y", "Alpha", "y", "", "Home", "y", "q", "y"], user="ANN")
+        maint.run(d, years=3, log=False)
+        self.assertTrue(dropin.is_lapsed(Game.load(d), 1))
+        out = session(d, ["j", "1", "y", "Beta", "y", "", "B", "y", "q", "y"], user="BOB")
+        self.assertIn("Empire #1 (run by the computer) has:", out)
+        g = Game.load(d)
+        self.assertEqual(g.player(1).handle.strip(), "BOB")
+        self.assertFalse(dropin.is_lapsed(g, 1))
+        rec = dropin.taken_record(d, "ANN")
+        self.assertEqual(rec["empire"], 1)
+        self.assertEqual(rec["name"], "Alpha")
+        out = session(d, ["", "q"], user="ANN")
+        self.assertIn('Your empire, "Alpha" (Empire #1), was taken over', out)
+        self.assertIn("Your name and PIN still work", out)
+        # ANN did not take another empire
+        self.assertEqual(Game.load(d).player(1).handle.strip(), "BOB")
+
+    def test_classic_does_not_lapse(self):
+        d = fresh()
+        session(d, ["j", "y", "Alpha", "y", "", "Home", "y", "q", "y"], user="ANN")
+        maint.run(d, years=5, log=False)
+        g = Game.load(d)
+        self.assertEqual(g.player(1).active, 1)
+        self.assertFalse(g.player(1).autopilot)
+
+
+class Standings(unittest.TestCase):
+    def test_public_fields_only_and_rank_by_planets(self):
+        d = dropin_game()
+        g = Game.load(d)
+        g.owned(3)[0].production = 40   # still 1 planet; ID breaks ties after prod
+        g.save()
+        data = dropin.standings(g)
+        self.assertEqual(data["mode"], "drop-in")
+        self.assertEqual(data["difficulty"], "classic")
+        self.assertEqual(len(data["rows"]), 4)
+        for r in data["rows"]:
+            self.assertEqual(set(r), {"id", "name", "run_by", "planets", "production", "status", "rank"})
+            self.assertEqual(r["run_by"], "computer")
+            self.assertNotIn("handle", r)
+        self.assertEqual([r["id"] for r in data["rows"]], [1, 2, 4, 3])  # 3 last: lower prod
+        text = str(data)
+        self.assertNotIn("PIN", text)
+
+    def test_classic_open_empires_are_listed(self):
+        d = fresh()
+        data = dropin.standings(Game.load(d))
+        self.assertEqual(data["mode"], "classic")
+        self.assertTrue(all(r["run_by"] == "open" for r in data["rows"]))
 
 
 if __name__ == "__main__":

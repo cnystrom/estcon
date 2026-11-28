@@ -33,6 +33,7 @@ from __future__ import annotations
 import base64
 import datetime
 import hashlib
+import html
 import hmac
 import http.server
 import json
@@ -53,6 +54,8 @@ from email.message import EmailMessage
 from .term import Term, Hangup
 from .telnet import SockIO
 from .game import play
+from . import dropin, lock
+from .state import Game
 
 WS_GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
 STATIC = os.path.join(os.path.dirname(__file__), "webstatic")
@@ -351,6 +354,67 @@ class Notifier:
         return ok
 
 
+
+# ------------------------------------------------------------------ scoreboard
+CACHE_SEC = 30
+
+
+def next_turn_text(tzname: str = "America/Denver") -> str:
+    """The next midnight in the given zone, in plain words."""
+    try:
+        from zoneinfo import ZoneInfo
+        tz = ZoneInfo(tzname)
+    except Exception:
+        tz = datetime.timezone(datetime.timedelta(hours=-7), "MT")
+    now = datetime.datetime.now(tz)
+    today_mid = now.replace(hour=0, minute=0, second=0, microsecond=0)
+    nxt = today_mid if now <= today_mid else today_mid + datetime.timedelta(days=1)
+    day = nxt.strftime("%d %B %Y").lstrip("0")
+    return f"Midnight, {day}, Mountain Time (America/Denver)"
+
+
+
+def render_scores(data: dict, prefix: str) -> bytes:
+    tmpl_path = os.path.join(STATIC, "scores.html")
+    with open(tmpl_path, encoding="utf-8") as fh:
+        tmpl = fh.read()
+    rows = []
+    for r in data["rows"]:
+        rows.append(
+            "<tr class=\"run-{run}\">"
+            "<td class=\"rank\">{rank}</td>"
+            "<td class=\"empire\">{name}</td>"
+            "<td class=\"id\">{id}</td>"
+            "<td class=\"run-by\">{run}</td>"
+            "<td class=\"planets\">{planets}</td>"
+            "<td class=\"production\">{prod}</td>"
+            "<td class=\"status\">{status}</td>"
+            "</tr>".format(
+                run=html.escape(r["run_by"]),
+                rank=r["rank"],
+                name=html.escape(r["name"]),
+                id=r["id"],
+                planets=r["planets"],
+                prod=r["production"],
+                status=html.escape(r["status"]),
+            )
+        )
+    idle = data["idle_turns"]
+    idle_note = (f"A player's empire is run by the computer after {idle} missed nightly turn"
+                 f"{'s' if idle != 1 else ''}." if data["mode"] == dropin.DROPIN and idle else
+                 "Idle empires are not taken over automatically.")
+    page = (tmpl
+            .replace("{{PREFIX}}", html.escape(prefix))
+            .replace("{{YEAR}}", str(data["year"]))
+            .replace("{{NEXT_TURN}}", html.escape(data["next_turn"]))
+            .replace("{{MODE}}", html.escape(data["mode"]))
+            .replace("{{DIFFICULTY}}", html.escape(data["difficulty"]))
+            .replace("{{IDLE_NOTE}}", html.escape(idle_note))
+            .replace("{{ROWS}}", "\n".join(rows))
+            .replace("{{UPDATED}}", html.escape(data["updated"])))
+    return page.encode("utf-8")
+
+
 # ------------------------------------------------------------------ server
 class App:
     def __init__(self, game_dir: str, state_dir: str, prefix: str = "/play", idle: float = 600,
@@ -365,11 +429,38 @@ class App:
         self.sessions = threading.BoundedSemaphore(max_sessions)
         self.nodes = 0
         self.nlock = threading.Lock()
+        self._scores = {"at": 0.0, "data": None}
 
     def next_node(self) -> int:
         with self.nlock:
             self.nodes += 1
             return self.nodes
+
+    def scores(self) -> dict:
+        now = time.time()
+        with self.nlock:
+            if self._scores["data"] and now - self._scores["at"] < CACHE_SEC:
+                return self._scores["data"]
+        data = None
+        try:
+            with lock.GameLock(self.game_dir, "the scoreboard").acquire(wait=0):
+                data = dropin.standings(Game.load(self.game_dir))
+        except lock.Busy:
+            with self.nlock:
+                if self._scores["data"]:
+                    return self._scores["data"]
+            data = dropin.standings(Game.load(self.game_dir))
+        try:
+            from zoneinfo import ZoneInfo
+            stamp = datetime.datetime.now(ZoneInfo("America/Denver"))
+        except Exception:
+            stamp = datetime.datetime.now()
+        hour = stamp.strftime("%I:%M %p").lstrip("0")
+        data["next_turn"] = next_turn_text()
+        data["updated"] = f"{stamp.strftime('%d %B %Y').lstrip('0')}, {hour} Mountain Time"
+        with self.nlock:
+            self._scores = {"at": now, "data": data}
+        return data
 
 
 def make_handler(app: App):
@@ -389,8 +480,9 @@ def make_handler(app: App):
             self.send_header("Content-Type", ctype)
             self.send_header("Content-Length", str(len(body)))
             self.send_header("X-Content-Type-Options", "nosniff")
-            self.send_header("Cache-Control", "no-cache")
-            for k, v in (extra or {}).items():
+            extra = dict(extra or {})
+            self.send_header("Cache-Control", extra.pop("Cache-Control", "no-cache"))
+            for k, v in extra.items():
                 self.send_header(k, v)
             self.end_headers()
             if self.command != "HEAD":
@@ -413,6 +505,12 @@ def make_handler(app: App):
                 return self.send_body(200, json.dumps({"ok": True}).encode(), "application/json")
             if rest == "ws":
                 return self.websocket()
+            if rest in ("scores", "scoreboard"):
+                return self.send_body(301, b"", "text/plain", {"Location": pre + "/" + rest + "/"})
+            if rest in ("scores/", "scoreboard/"):
+                body = render_scores(app.scores(), pre)
+                return self.send_body(200, body, "text/html; charset=utf-8",
+                                      {"Cache-Control": f"public, max-age={CACHE_SEC}"})
             if rest.startswith("vendor/") and app.vendor_dir:
                 base, rel = app.vendor_dir, rest[len("vendor/"):]
             else:

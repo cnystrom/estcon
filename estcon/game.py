@@ -1527,7 +1527,7 @@ def first_time(g: Game, t: Term, user: str) -> int | None:
              "J": "join this game and take an empire", "A": "ANSI colour on or off",
              "V": "read the game introduction", "T": "a short tutorial for new players"}
     if dropin.mode(g.path) == dropin.DROPIN:                       # [IMPROVEMENTS 18]
-        help_["J"] = "join this game by taking over an empire the computer runs"
+        help_["J"] = "join this game by taking over an empire the computer runs (Enter picks a random one)"
         help_["L"] = "list the empires in this game (computer-run ones can be taken over)"
     show = True
     while True:
@@ -1549,10 +1549,10 @@ def first_time(g: Game, t: Term, user: str) -> int | None:
         elif k == "A":
             t.ansi = not t.ansi
         elif k == "L":
-            dropin_game = dropin.mode(g.path) == dropin.DROPIN     # [IMPROVEMENTS 18]
             for e, pl in enumerate(g.players, 1):
-                if dropin_game and pl.active == dropin.ROGUE:
-                    t.line(f"{e:>3}  {'(run by the computer)':<22} open: join to take it over")
+                if dropin.takeable(g, e):                          # [IMPROVEMENTS 18]
+                    label = "(run by the computer)" if pl.active == dropin.ROGUE else pl.name
+                    t.line(f"{e:>3}  {label:<22} open: join to take it over")
                     continue
                 t.line(f"{e:>3}  {pl.name:<22} {'taken' if pl.active else 'open'}")
         elif k == "V":
@@ -1627,14 +1627,24 @@ def _play(path: str, t: Term, user: str):
     emp = find_empire(g, user)
     returning = emp is not None
     try:
+        if emp is not None and dropin.is_lapsed(g, emp):            # [IMPROVEMENTS 18]
+            dropin.announce_return(g, t, emp)
+            dropin.restore(g, emp)
+            g.save()
         if emp is None:
             t.cls()
             t.line(t.c(LCYAN, f"{PRODUCT}  (version {__version__})"))
+            lost = dropin.taken_record(g.path, user) if dropin.mode(g.path) == dropin.DROPIN else None
+            if lost:
+                dropin.announce_taken(t, lost)
             emp = first_time(g, t, user)
             if emp is None:
                 return
+            returning = False
         s = Session(g, t, emp)
         s.returning = returning
         s.run()
     except Hangup:
+        if emp:
+            g.player(emp).last_year = g.year
         g.save()

@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scoreboard — Esterian Conquest 2.0</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="{{PREFIX}}/play.css">
+<link rel="stylesheet" href="{{PREFIX}}/scores.css">
+</head>
+<body class="scores">
+<header>
+  <a class="home" href="{{PREFIX}}/">&larr; Play Esterian Conquest</a>
+  <h1>Scoreboard</h1>
+  <p class="lede">A public listing of every empire in this galaxy. Nothing hidden is shown here: no fleet positions, planet locations, or player sign-in names.</p>
+</header>
+
+<main>
+<section class="game-meta">
+  <p class="game-year">Game year: <strong>{{YEAR}} A.D.</strong></p>
+  <p class="next-turn">Next nightly turn: <strong>{{NEXT_TURN}}</strong></p>
+  <p class="game-mode">Mode: <strong>{{MODE}}</strong>. Computer empires play at the <strong>{{DIFFICULTY}}</strong> setting.</p>
+  <p class="idle-note">{{IDLE_NOTE}}</p>
+</section>
+
+<table class="scoreboard">
+  <caption>Empires ranked by planets owned, then by current production — the same figures the game writes to its public rankings.</caption>
+  <thead>
+    <tr>
+      <th class="rank" scope="col">Rank</th>
+      <th class="empire" scope="col">Empire</th>
+      <th class="id" scope="col">ID</th>
+      <th class="run-by" scope="col">Run by</th>
+      <th class="planets" scope="col">Planets</th>
+      <th class="production" scope="col">Production</th>
+      <th class="status" scope="col">Status</th>
+    </tr>
+  </thead>
+  <tbody>
+{{ROWS}}
+  </tbody>
+</table>
+
+<p class="generated">Updated {{UPDATED}}. Refreshes on its own about every 30 seconds.</p>
+<p class="play-link"><a href="{{PREFIX}}/">Play the game</a></p>
+</main>
+
+<footer><p>Esterian Conquest 2.0 is a public-domain re-creation of the 1990s BBS door game by
+Bentley C. Griffith. <a href="/credits/">Credits</a></p></footer>
+</body>
+</html>

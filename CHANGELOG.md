@@ -5,7 +5,9 @@ All notable changes to Esterian Conquest 2.0. Dates are in America/Denver time.
 ## Unreleased
 
 - Web play: `estcon web` serves the game to browsers (sign-in with player name and PIN, terminal over a WebSocket, idle sign-out, sysop notices by ntfy or e-mail with one notice per new player and per player per day). `estcon webadmin` lists or deletes web sign-ins and sends a test notice. systemd units, a Caddy snippet and install notes in `packaging/web/`. xterm.js is not bundled.
-- Game modes: `--mode classic|drop-in` on `new` and `config` (EC2.CFG). Classic, the default, is the original. In drop-in games every open empire is computer-run and a newcomer takes one over (chooses from a list; Enter takes the smallest). IMPROVEMENTS 18.
+- Game modes: `--mode classic|drop-in` on `new` and `config` (EC2.CFG). Classic, the default, is the original. In drop-in games every open empire is computer-run and a newcomer takes one over (chooses from a list; Enter picks a random one). IMPROVEMENTS 18.
+- Public scoreboard at `/play/scores/`: game year, next nightly turn, mode, computer difficulty, and each empire's name, who runs it (player, computer, or open), planets and production, ranked the same way as RANKINGS.TXT (planets, then production).
+- Drop-in: Enter at the join prompt picks a random computer empire (still confirmed); a player who misses `--idle-turns` nightly turns (default 3) has their empire run by the computer and gets it back on sign-in, unless a newcomer took it.
 
 ## 2.0.1 - 2026-11-26
 

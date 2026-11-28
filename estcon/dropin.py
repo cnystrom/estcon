@@ -12,13 +12,28 @@ Two modes, set per game in EC2.CFG ("mode"):
   its worlds, fleets, bases and points in store, as they are.
 
 Taking over: the newcomer sees the computer empires (worlds, production,
-ships) and chooses one; Enter takes the smallest, the fairest place to start
-in a running game.  The chosen empire's stale computer state is cleared:
-the "Rogues" name, the rogues' ROE 10 on its fleets (back to 6, the starting
-ROE), its enemy declarations, and any old reports and messages; its
-intelligence on its own worlds is refreshed to this year.  From then on it
-is a normal player empire and gets reports at every turn."""
+ships) and chooses one; Enter picks a random one.  They always see its
+worlds and fleets and must confirm; no sends them back to choose again
+(another random pick, or a number from the list).
+
+A player who misses idle_turns nightly turns in a row (default 3 in
+drop-in, off in classic; EC2.CFG) has their empire run by the computer
+at the game's difficulty.  It stays tied to their name and PIN.  Signing
+in again returns it as it stands, with the reports collected in the
+meantime.  Newcomers may take a lapsed empire (so the galaxy stays
+alive); the previous owner is told, and can take over a different
+computer-run empire.  Their name and PIN still work.
+
+The chosen empire's stale computer state is cleared on a newcomer's
+takeover: the "Rogues" name, the rogues' ROE 10 on its fleets (back to 6,
+the starting ROE), its enemy declarations, and any old reports and
+messages; its intelligence on its own worlds is refreshed to this year.
+From then on it is a normal player empire and gets reports at every turn."""
 from __future__ import annotations
+
+import json
+import os
+import random
 
 from . import config
 
@@ -26,11 +41,28 @@ CLASSIC, DROPIN = "classic", "drop-in"
 MODES = (CLASSIC, DROPIN)
 ROGUE = 255                 # maint.Turn.ROGUE
 START_ROE = 6               # state.new_game's fleets
+STATE = "EC2DROPIN.JSON"    # taken-empire notes; the original ignores it
 
 
 def mode(path: str) -> str:
     m = str(config.load(path).get("mode", CLASSIC)).lower()
     return m if m in MODES else CLASSIC
+
+
+def idle_turns(path: str) -> int:
+    """How many missed nightly turns before a player's empire lapses.
+    0 means off. Default 3 in drop-in, 0 in classic, unless the file sets it."""
+    p = os.path.join(path, config.FILENAME)
+    raw = {}
+    if os.path.exists(p):
+        with open(p, encoding="utf-8") as fh:
+            raw = json.load(fh)
+    if "idle_turns" in raw:
+        try:
+            return max(0, int(raw["idle_turns"]))
+        except (TypeError, ValueError):
+            return 0
+    return 3 if mode(path) == DROPIN else 0
 
 
 def computerize(g) -> int:
@@ -50,8 +82,18 @@ def computerize(g) -> int:
 
 
 def set_mode(path: str, new: str) -> dict:
-    """Store the mode; switching to drop-in computerizes the open empires now."""
-    cfg = config.save(path, mode=new)
+    """Store the mode; switching to drop-in computerizes the open empires now
+    and, if idle_turns is not already set, stores the drop-in default of 3."""
+    changes = {"mode": new}
+    if new == DROPIN:
+        p = os.path.join(path, config.FILENAME)
+        raw = {}
+        if os.path.exists(p):
+            with open(p, encoding="utf-8") as fh:
+                raw = json.load(fh)
+        if "idle_turns" not in raw:
+            changes["idle_turns"] = 3
+    cfg = config.save(path, **changes)
     if new == DROPIN:
         from .state import Game
         from . import lock
@@ -62,27 +104,140 @@ def set_mode(path: str, new: str) -> dict:
     return cfg
 
 
+def _state(path: str) -> dict:
+    p = os.path.join(path, STATE)
+    try:
+        with open(p, encoding="utf-8") as fh:
+            return json.load(fh)
+    except FileNotFoundError:
+        return {}
+
+
+def _save_state(path: str, d: dict):
+    p = os.path.join(path, STATE)
+    tmp = p + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as fh:
+        json.dump(d, fh, indent=1, sort_keys=True)
+        fh.write("\n")
+    os.replace(tmp, p)
+
+
+def taken_record(path: str, user: str) -> dict | None:
+    return _state(path).get("taken", {}).get(user.upper().strip())
+
+
+def clear_taken(path: str, user: str):
+    d = _state(path)
+    taken = d.get("taken", {})
+    if taken.pop(user.upper().strip(), None) is not None:
+        d["taken"] = taken
+        _save_state(path, d)
+
+
+def note_taken(path: str, user: str, e: int, name: str, year: int):
+    d = _state(path)
+    d.setdefault("taken", {})[user.upper().strip()] = {
+        "empire": e, "name": name, "year": year,
+    }
+    _save_state(path, d)
+
+
+def is_lapsed(g, e: int) -> bool:
+    """A player empire the computer is running because of missed turns."""
+    n = idle_turns(g.path)
+    if mode(g.path) != DROPIN or n <= 0:
+        return False
+    pl = g.player(e)
+    return pl.active == 1 and bool(pl.autopilot) and (g.year - pl.last_year) >= n
+
+
+def takeable(g, e: int) -> bool:
+    """A newcomer may take this empire over."""
+    pl = g.player(e)
+    return pl.active == ROGUE or is_lapsed(g, e)
+
+
+def lapse_idle(g) -> int:
+    """After a turn: computer-run any player empire that missed idle_turns.
+    Caller saves. Returns how many newly set to autopilot."""
+    n = idle_turns(g.path)
+    if mode(g.path) != DROPIN or n <= 0:
+        return 0
+    count = 0
+    for e, pl in enumerate(g.players, 1):
+        if pl.active == 1 and (g.year - pl.last_year) >= n and not pl.autopilot:
+            pl.autopilot = 1
+            count += 1
+    return count
+
+
+def restore(g, e: int):
+    """Hand a lapsed empire back to its owner. Leaves reports and name. Caller saves."""
+    pl = g.player(e)
+    pl.autopilot = 0
+    if pl.active == ROGUE:
+        pl.active = 1
+    for f in g.fleets_of(e):
+        if f.roe == 10:
+            f.roe = START_ROE
+
+
+def announce_return(g, t, e: int):
+    pl = g.player(e)
+    away = max(0, g.year - pl.last_year)
+    t.cls()
+    t.line("The computer has been running your empire since you were last here "
+           f"(year {pl.last_year} A.D.).")
+    t.line(f"{away} nightly turn{'s' if away != 1 else ''} passed with no sign-in, so the "
+           "computer took over")
+    t.line(f"at this game's {config.difficulty(g.path)} setting. Your empire is yours again, "
+           "as it stands now.")
+    t.line("The reports it collected while you were away are waiting on the next screen.")
+    t.nl()
+    t.pause()
+
+
+def announce_taken(t, rec: dict):
+    name = rec.get("name") or "your empire"
+    e = rec.get("empire", "?")
+    year = rec.get("year", "?")
+    t.nl()
+    t.line(f'Your empire, "{name}" (Empire #{e}), was taken over by another player')
+    t.line(f"in {year}, after the computer had been running it (you missed "
+           "enough nightly turns).")
+    t.line("Your name and PIN still work. You can join again by taking over a")
+    t.line("computer-run empire: press Enter for a random one, or pick a number from the list.")
+    t.nl()
+    t.pause()
+
+
 def computer_empires(g) -> list[dict]:
     out = []
     for e, pl in enumerate(g.players, 1):
-        if pl.active != ROGUE:
+        if not takeable(g, e):
             continue
         own = g.owned(e)
         fleets = [f for f in g.fleets_of(e) if f.total_ships()]
-        out.append({"e": e, "worlds": len(own), "prod": int(sum(p.production for p in own)),
+        out.append({"e": e, "name": pl.name.strip() or "(unnamed)",
+                    "worlds": len(own), "prod": int(sum(p.production for p in own)),
                     "stored": int(sum(p.stored for p in own)),
-                    "ships": sum(f.total_ships() for f in fleets), "fleets": len(fleets)})
+                    "ships": sum(f.total_ships() for f in fleets), "fleets": len(fleets),
+                    "lapsed": is_lapsed(g, e)})
     return [c for c in out if c["worlds"]]
 
 
-def smallest(cands: list[dict]) -> dict:
-    return min(cands, key=lambda c: (c["prod"], c["worlds"], c["ships"], c["e"]))
+def pick_random(cands: list[dict], rng=None) -> dict:
+    return (rng or random.Random()).choice(cands)
 
 
 def claim(g, e: int, user: str, name: str):
-    """Hand computer empire e to a player. Caller saves."""
+    """Hand a computer (or lapsed) empire e to a player. Caller saves."""
     from .state import fill_intel
     pl = g.player(e)
+    prev = pl.handle.strip()
+    if prev and pl.active == 1 and prev.upper() != user.upper().strip():
+        note_taken(g.path, prev, e, pl.name.strip(), g.year)
+    clear_taken(g.path, user)
     pl.active = 1
     pl.handle = user.upper()
     pl.name = name
@@ -114,7 +269,7 @@ def describe(g, t, e: int):
         t.line("  No fleets.")
 
 
-def join(g, t, user: str) -> int | None:
+def join(g, t, user: str, rng=None) -> int | None:
     """The J command in a drop-in game. Returns the empire taken, or None."""
     cands = computer_empires(g)
     if not cands:
@@ -123,19 +278,22 @@ def join(g, t, user: str) -> int | None:
     t.nl()
     t.line("In this game every empire nobody plays is run by the computer. Joining")
     t.line("means taking one over as it is now: its worlds, fleets and points.")
-    t.line("Smaller empires are easier to start with; Enter takes the smallest.")
+    t.line("Press Enter to be given a random one; you will see it and can say no.")
     t.nl()
-    t.line("Empire  Worlds  Production  Points  Fleets  Ships")
+    t.line("Empire  Name                    Worlds  Production  Points  Fleets  Ships")
     for c in cands:
-        t.line(f"{c['e']:>6}  {c['worlds']:>6}  {c['prod']:>10}  {c['stored']:>6}  {c['fleets']:>6}  {c['ships']:>5}")
+        label = (c["name"][:22] if c["name"] != "Rogues" else "(computer)")
+        t.line(f"{c['e']:>6}  {label:<22}  {c['worlds']:>6}  {c['prod']:>10}  "
+               f"{c['stored']:>6}  {c['fleets']:>6}  {c['ships']:>5}")
     t.nl()
     ids = {c["e"]: c for c in cands}
     while True:
-        s = t.token(f"Which empire will you take over? [{smallest(cands)['e']}] or Q to go back -> ").upper()
+        s = t.token("Which empire will you take over? [Enter = a random one] or Q to go back -> ").upper()
         if s == "Q":
             return None
         if s == "":
-            e = smallest(cands)["e"]
+            e = pick_random(cands, rng)["e"]
+            t.line(f"(Randomly picked empire #{e}.)")
         elif s.isdigit() and int(s) in ids:
             e = int(s)
         else:
@@ -145,6 +303,8 @@ def join(g, t, user: str) -> int | None:
         describe(g, t, e)
         if t.yesno(f"Take over empire #{e}?", default=None):
             break
+        t.nl()
+        t.line("Then pick again: a number from the list, Enter for another random one, or Q.")
     while True:
         name = t.text("Enter the name of your empire (up to 20 characters) --> ", 20).strip()
         if name and t.yesno(f'"{name}" <- Is this correct?', default=True):
@@ -152,3 +312,30 @@ def join(g, t, user: str) -> int | None:
     claim(g, e, user, name)
     g.save()
     return e
+
+
+def standings(g) -> dict:
+    """Public scoreboard rows: no handles, locations, fleets or PINs.
+    Ranked by planets, then production, then empire ID — the same figures
+    the original RANKINGS.TXT lists under Planets Owned and Current Production."""
+    rows = []
+    for e, pl in enumerate(g.players, 1):
+        own = g.owned(e)
+        planets = len(own)
+        prod = int(sum(p.production for p in own)) or int(pl.total_prod)
+        if pl.active == 0:
+            run = "open"
+        elif pl.active == ROGUE or is_lapsed(g, e) or pl.autopilot:
+            run = "computer"
+        else:
+            run = "player"
+        status = "Alive" if planets or g.fleets_of(e) else "Dead"
+        name = pl.name.strip() or ("(open)" if not pl.active else "(unnamed)")
+        rows.append({"id": e, "name": name, "run_by": run, "planets": planets,
+                     "production": prod, "status": status})
+    rows.sort(key=lambda r: (-r["planets"], -r["production"], r["id"]))
+    for i, r in enumerate(rows, 1):
+        r["rank"] = i
+    return {"year": g.year, "mode": mode(g.path),
+            "difficulty": config.difficulty(g.path),
+            "idle_turns": idle_turns(g.path), "rows": rows}
