@@ -1,0 +1,19 @@
+[Unit]
+Description=Esterian Conquest 2.0 daily turn (ECMAINT) for the web game
+
+[Service]
+Type=oneshot
+User=estcon
+Group=estcon
+WorkingDirectory=/var/lib/estcon
+Environment=PYTHONPATH=/opt/estcon
+Environment=PYTHONDONTWRITEBYTECODE=1
+# Waits up to 15 minutes for a player to leave (web sessions sign out after 10 idle minutes).
+ExecStart=/usr/bin/python3 -m estcon maint /var/lib/estcon/game --wait 900
+UMask=0027
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/estcon
+MemoryDenyWriteExecute=true

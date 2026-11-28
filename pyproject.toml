@@ -22,3 +22,6 @@ estcon = "estcon.__main__:main"
 
 [tool.setuptools]
 packages = ["estcon"]
+
+[tool.setuptools.package-data]
+estcon = ["webstatic/*"]

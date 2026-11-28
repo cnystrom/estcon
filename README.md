@@ -88,6 +88,7 @@ python -m estcon turns GAMEDIR
 python -m estcon sysop GAMEDIR [--to EMPIRE|all --message LINE [--message LINE ...]]
 python -m estcon door GAMEDIR DROPFILE [--modern-term]
 python -m estcon telnet GAMEDIR [--host H] [--port P] [--modern-term]
+python -m estcon web GAMEDIR --state DIR [--host H] [--port P] [--prefix /play] [--idle SECONDS] [--vendor DIR]
 ```
 
 - `new` writes the game files: PLANETS, PLAYER, FLEETS, BASES, DATABASE, CONQUEST, SETUP, MESSAGES, RESULTS, IPBM and GALAXY.MAP.
@@ -95,6 +96,7 @@ python -m estcon telnet GAMEDIR [--host H] [--port P] [--modern-term]
 - `maint` runs the yearly turn (the original's ECMAINT). It copies `*.DAT` to `*.SAV` first and writes `RANKINGS.TXT`. `--close` is ECMAINT /C.
 - `door` reads the drop file the BBS writes (DOOR32.SYS, DOOR.SYS, CHAIN.TXT or DORINFOx.DEF; give the file or the node directory) for the user's name, ANSI choice, time left and node, then plays over stdin/stdout.
 - `telnet` serves the game on a TCP port.
+- `web` serves the game to web browsers: a sign-in page (player name and PIN) and a terminal (xterm.js) on a WebSocket running the same session as telnet. It can notify the sysop (ntfy push or e-mail) when a player joins or first plays each day. Install notes: `packaging/web/INSTALL.md`.
 
 ### Logged, replayable turns
 

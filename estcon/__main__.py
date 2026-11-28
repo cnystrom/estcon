@@ -1,5 +1,5 @@
 # EC 2.0 - public domain (Unlicense). See LICENSE.
-"""Command line: estcon new | play | maint | door | telnet"""
+"""Command line: estcon new | play | maint | door | telnet | web"""
 from __future__ import annotations
 
 import argparse
@@ -59,6 +59,19 @@ def main(argv=None):
     a.add_argument("--port", type=int, default=2323)
     a.add_argument("--modern-term", action="store_true",
                    help="UTF-8 box drawing (and line editing over telnet); default off: CP437 as the original")
+    a = sub.add_parser("web", help="serve the game to web browsers (WebSocket terminal)")
+    a.add_argument("dir")
+    a.add_argument("--state", required=True, help="directory for web accounts and notice state")
+    a.add_argument("--host", default="127.0.0.1")
+    a.add_argument("--port", type=int, default=18090)
+    a.add_argument("--prefix", default="/play", help="URL path the page is served under")
+    a.add_argument("--idle", type=int, default=600, help="sign out after this many idle seconds")
+    a.add_argument("--vendor", default="", help="directory holding xterm.js (served as PREFIX/vendor/)")
+    a = sub.add_parser("webadmin", help="web accounts: delete a player's sign-in, or send a test notice")
+    a.add_argument("--state", required=True)
+    a.add_argument("--delete", metavar="NAME", help="delete this web account (not the empire)")
+    a.add_argument("--list", action="store_true", help="list web account names")
+    a.add_argument("--test-notice", action="store_true", help="send one test notice on the set channels")
     args = ap.parse_args(argv)
 
     if args.cmd == "new":
@@ -139,6 +152,23 @@ def main(argv=None):
     elif args.cmd == "telnet":
         from .telnet import serve
         serve(args.dir, args.host, args.port, modern=args.modern_term)
+    elif args.cmd == "web":
+        from .web import serve as web_serve
+        web_serve(args.dir, args.state, args.host, args.port, args.prefix, args.idle, args.vendor)
+    elif args.cmd == "webadmin":
+        from .web import Accounts, Notifier
+        if args.list:
+            for n in sorted(Accounts(args.state)._load()):
+                print(n)
+        if args.delete:
+            print("deleted" if Accounts(args.state).delete(args.delete) else "no such account")
+        if args.test_notice:
+            n = Notifier(args.state)
+            ok = n.send("TEST: Esterian Conquest web game notices",
+                        "TEST only. This is how you will hear when someone plays Esterian Conquest "
+                        "on the web, so you can play too." + (f"\n{n.url}" if n.url else ""))
+            print("test notice sent" if ok else "test notice NOT sent (see messages above)")
+            return 0 if ok else 1
     return 0
 
 

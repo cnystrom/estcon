@@ -1,0 +1,36 @@
+[Unit]
+Description=Esterian Conquest 2.0 web play (https://esterian-conquest.org/play/)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=estcon
+Group=estcon
+WorkingDirectory=/var/lib/estcon
+# Notice settings (ntfy topic, optional SMTP) live here, root-only (0600). See web.env.example.
+EnvironmentFile=/etc/estcon/web.env
+Environment=PYTHONPATH=/opt/estcon
+Environment=PYTHONUNBUFFERED=1
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/usr/bin/python3 -m estcon web /var/lib/estcon/game --state /var/lib/estcon/web --host 127.0.0.1 --port 18090 --prefix /play --idle 600 --vendor /opt/estcon-vendor/xterm
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=15
+UMask=0027
+
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/estcon
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+MemoryDenyWriteExecute=true
+MemoryMax=256M
+
+[Install]
+WantedBy=multi-user.target

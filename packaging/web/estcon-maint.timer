@@ -1,0 +1,9 @@
+[Unit]
+Description=Run the Esterian Conquest web game's turn once a day at midnight Mountain Time
+
+[Timer]
+OnCalendar=*-*-* 00:00:00 America/Denver
+Persistent=true
+
+[Install]
+WantedBy=timers.target

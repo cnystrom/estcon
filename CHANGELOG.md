@@ -2,6 +2,10 @@
 
 All notable changes to Esterian Conquest 2.0. Dates are in America/Denver time.
 
+## Unreleased
+
+- Web play: `estcon web` serves the game to browsers (sign-in with player name and PIN, terminal over a WebSocket, idle sign-out, sysop notices by ntfy or e-mail with one notice per new player and per player per day). `estcon webadmin` lists or deletes web sign-ins and sends a test notice. systemd units, a Caddy snippet and install notes in `packaging/web/`. xterm.js is not bundled.
+
 ## 2.0.1 - 2026-11-26
 
 ### Fixed
