@@ -6,7 +6,7 @@ first battle and the capture of an enemy world. Chris Nystrom plays the empire
 Chris settles new worlds, sends a scout, builds a strike fleet, and takes one of
 Barb's colonies.
 
-**Every screen below is real output from the current code (v2.0.1).** The script
+**Every screen below is real output from the current code (v2.1.0).** The script
 `tools/walkthrough.py` played this game and wrote this page. Screens are cut
 between two lines of a session; nothing inside a screen has been retyped or edited.
 Sessions were captured with ANSI colour off (as with `estcon play --plain`), with
@@ -48,7 +48,7 @@ Would you like to join the current game? Y/N -> y
 Enter the name of your empire (up to 20 characters) --> Nystromia
 "Nystromia" <- Is this correct? [Y]/N -> y
 
-Esterian Conquest 2.0  (version 2.0.1)
+Esterian Conquest 2.0  (version 2.1.0)
 A clean-room re-creation, compatible with Esterian Conquest 1.5 game files.
 Public domain (Unlicense).
 
@@ -331,7 +331,7 @@ Would you like to join the current game? Y/N -> y
 Enter the name of your empire (up to 20 characters) --> Barbaria
 "Barbaria" <- Is this correct? [Y]/N -> y
 
-Esterian Conquest 2.0  (version 2.0.1)
+Esterian Conquest 2.0  (version 2.1.0)
 A clean-room re-creation, compatible with Esterian Conquest 1.5 game files.
 Public domain (Unlicense).
 
@@ -1229,14 +1229,14 @@ Every turn EC 2.0 runs is logged with its seed, so the sysop can list and replay
 
 ```text
 $ python -m estcon turns game
-3000 A.D.  turn   years 1  seed 1           2026-11-26T17:36:10  EC 2.0 2.0.1
-3001 A.D.  turn   years 1  seed 2           2026-11-26T17:36:10  EC 2.0 2.0.1
-3002 A.D.  turn   years 1  seed 3           2026-11-26T17:36:10  EC 2.0 2.0.1
-3003 A.D.  turn   years 1  seed 4           2026-11-26T17:36:10  EC 2.0 2.0.1
-3004 A.D.  turn   years 1  seed 5           2026-11-26T17:36:10  EC 2.0 2.0.1
-3005 A.D.  turn   years 1  seed 6           2026-11-26T17:36:10  EC 2.0 2.0.1
-3006 A.D.  turn   years 1  seed 7           2026-11-26T17:36:10  EC 2.0 2.0.1
-3007 A.D.  turn   years 1  seed 1           2026-11-26T17:36:10  EC 2.0 2.0.1
+3000 A.D.  turn   years 1  seed 1           2026-11-28T09:45:16  EC 2.0 2.1.0
+3001 A.D.  turn   years 1  seed 2           2026-11-28T09:45:16  EC 2.0 2.1.0
+3002 A.D.  turn   years 1  seed 3           2026-11-28T09:45:16  EC 2.0 2.1.0
+3003 A.D.  turn   years 1  seed 4           2026-11-28T09:45:16  EC 2.0 2.1.0
+3004 A.D.  turn   years 1  seed 5           2026-11-28T09:45:16  EC 2.0 2.1.0
+3005 A.D.  turn   years 1  seed 6           2026-11-28T09:45:16  EC 2.0 2.1.0
+3006 A.D.  turn   years 1  seed 7           2026-11-28T09:45:16  EC 2.0 2.1.0
+3007 A.D.  turn   years 1  seed 1           2026-11-28T09:45:16  EC 2.0 2.1.0
 ```
 
 `--replay` reruns a logged turn from the saved copies with the same seed, in a

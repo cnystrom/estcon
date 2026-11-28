@@ -1,6 +1,6 @@
 # Esterian Conquest 2.0 Manual
 
-Version 2.0.1. Esterian Conquest 2.0 (EC 2.0) is a clean-room re-creation, in Python,
+Version 2.1.0. Esterian Conquest 2.0 (EC 2.0) is a clean-room re-creation, in Python,
 of the 1992 BBS door game *Esterian Conquest* v1.5. It plays by the same rules and
 reads and writes the same game files.
 
@@ -27,7 +27,7 @@ is no registration, no key file and no shareware limit; every feature is on.
 - **Part 2. Sysop's Guide**
   - [Installing EC 2.0](#installing-ec-20)
   - [Running a game](#running-a-game)
-  - [Playing: local, BBS door and telnet](#playing-local-bbs-door-and-telnet)
+  - [Playing: local, BBS door, telnet and the web](#playing-local-bbs-door-telnet-and-the-web)
   - [Sysop tools](#sysop-tools)
   - [Command reference](#command-reference)
   - [Files in the game directory](#files-in-the-game-directory)
@@ -489,7 +489,7 @@ standard library. Download a release from GitHub
 
 1. Install Python 3.11 or newer from <https://www.python.org/downloads/windows/>. In
    the installer, tick "Add python.exe to PATH".
-2. Unzip `estcon-2.0.1-windows.zip`, for example to `C:\estcon`.
+2. Unzip `estcon-2.1.0-windows.zip`, for example to `C:\estcon`.
 3. Double-click `run.bat`. The first time, it creates a 4-player game in
    `games\default` and starts it.
 
@@ -511,8 +511,8 @@ Unpack the source release and install it with pip, which gives you an `estcon`
 command:
 
 ```
-tar xzf estcon-2.0.1.tar.gz
-cd estcon-2.0.1
+tar xzf estcon-2.1.0.tar.gz
+cd estcon-2.1.0
 pip install .
 estcon new games/one --players 4
 estcon play games/one
@@ -528,7 +528,7 @@ To check the installation, run the tests from the source directory:
 ## Running a game
 
 1. **Create the game** in its own directory:
-   `estcon new games/one --players 4|9|16|25 [--seed N] [--difficulty LEVEL]`.
+   `estcon new games/one --players 4|9|16|25 [--seed N] [--difficulty LEVEL] [--mode MODE]`.
    This writes the data files and `GALAXY.MAP`. Use a separate directory for each
    game you run.
 2. **Announce it** and let players join. Each player joins with `J` on the FIRST TIME
@@ -558,7 +558,22 @@ Set it at creation with `estcon new ... --difficulty LEVEL`, or at any time with
 `estcon config games/one --difficulty LEVEL`. `estcon config games/one` shows the
 current setting. It is stored in `EC2.CFG`; without that file a game is classic.
 
-## Playing: local, BBS door and telnet
+
+**Game modes.** `--mode classic` (the default) is the original: open empires sit idle
+until you close the game with `maint --close`. `--mode drop-in` makes every open
+empire computer-run from the start, at the game's difficulty, and a newcomer joins
+by taking one over as it stands (they choose from a list, or press Enter for a
+random one, and confirm after seeing its worlds and fleets). In a drop-in game,
+`--idle-turns N` (default 3; 0 turns it off) has the computer take over a player's
+empire after N nightly turns with no sign-in. The empire stays tied to their name
+(and PIN, on the web). They get it back as it stands when they return, with the
+reports from that time, unless a newcomer has taken it over — they are then told,
+and can take another computer-run empire. Set these with `estcon new ... --mode
+drop-in --idle-turns 3`, or later with `estcon config`. A typical public web game
+uses `--mode drop-in --difficulty easy`.
+
+
+## Playing: local, BBS door, telnet and the web
 
 ### Local play
 
@@ -604,6 +619,29 @@ telnet (default `127.0.0.1`, port 2323). Each caller is asked for a name and whe
 they want ANSI colour. **There are no passwords:** a caller can give any name, so
 serve on the open internet only if you trust your players, or put it behind your BBS
 or a private network.
+
+### Web play
+
+`estcon web GAMEDIR --state DIR [--host H] [--port P] [--prefix /play] [--idle SECONDS] [--vendor DIR]`
+serves the game to web browsers (default `127.0.0.1`, port 18090, path `/play`). The
+page asks for a player name and a PIN, then opens a terminal over a WebSocket that
+runs the same session as telnet. The PIN is stored as a salted hash in
+`ACCOUNTS.JSON` in the `--state` directory, so only that player can take the empire
+tied to the name. After `--idle` seconds without a key press (default 600) the
+session is signed out so someone else can play. `--vendor` is the directory holding
+xterm.js (MIT; not in this source tree). systemd units and a Caddy snippet are in
+`packaging/web/`; see `packaging/web/INSTALL.md`.
+
+The sysop can be notified when someone other than a listed name joins or first plays
+that day (ntfy and/or e-mail; settings come from environment variables, with
+`CHANGEME` in the example file). `estcon webadmin --state DIR` lists or deletes web
+sign-ins and can send a test notice. A public scoreboard is served at
+`PREFIX/scores/` (the year, next turn, mode, difficulty, and each empire's name, who
+runs it, planets and production). It does not show fleet positions, planet locations,
+PINs or player sign-in names.
+
+A public always-on game is typically created with `--mode drop-in --difficulty easy`
+(see [Running a game](#running-a-game)).
 
 ### Multi-node play and the lock file
 
@@ -672,8 +710,8 @@ use `python3 -m estcon` (or `run.bat` on Windows) in place of `estcon`.
 
 | Command | What it does |
 |---------|--------------|
-| `estcon new DIR [--players {4,9,16,25}] [--seed N] [--difficulty LEVEL]` | Create a game in DIR (default 4 players, classic). |
-| `estcon config DIR [--difficulty {classic,easy,normal,hard}]` | Show or change the game's sysop options. |
+| `estcon new DIR [--players {4,9,16,25}] [--seed N] [--difficulty LEVEL] [--mode MODE] [--idle-turns N]` | Create a game in DIR (default 4 players, classic mode). |
+| `estcon config DIR [--difficulty {classic,easy,normal,hard}] [--mode {classic,drop-in}] [--idle-turns N]` | Show or change the game's sysop options. |
 | `estcon play DIR [--user NAME] [--plain] [--modern-term]` | Play in this console. |
 | `estcon maint DIR [--years N] [--seed N] [--no-backup] [--wait SECONDS]` | Run the yearly turn (v1.5's ECMAINT). |
 | `estcon maint DIR --close [--no-backup]` | Close the game: unclaimed empires become rogues (v1.5's ECMAINT /C). No year is played. |
@@ -683,6 +721,8 @@ use `python3 -m estcon` (or `run.bat` on Windows) in place of `estcon`.
 | `estcon sysop DIR --to {EMPIRE,all} --message LINE [--message LINE ...]` | Write to one empire or all. |
 | `estcon door DIR DROPFILE [--modern-term]` | Run as a BBS door on standard input and output. |
 | `estcon telnet DIR [--host H] [--port P] [--modern-term]` | Serve the game over telnet (default 127.0.0.1:2323). |
+| `estcon web DIR --state DIR [--host H] [--port P] [--prefix PATH] [--idle SECONDS] [--vendor DIR]` | Serve the game to web browsers (default 127.0.0.1:18090, path `/play`). |
+| `estcon webadmin --state DIR [--list] [--delete NAME] [--test-notice]` | List or delete web sign-ins, or send a test notice. |
 
 For v1.5 sysops: `ECUTIL`'s "initialize a game" is `estcon new`; `ECGAME` is `estcon
 play` / `door` / `telnet`; `ECMAINT` is `estcon maint`, where `/B` is `--no-backup`,
@@ -716,7 +756,8 @@ EC 2.0's own files, which v1.5 ignores:
 | `EC2TURNS/` | Turn log: data files before each turn, and `MAINT.LOG`. |
 | `EC2SYSOP.MSG` | Players' messages to the sysop (text). |
 | `EC2.LCK` | Game lock (may be left behind harmlessly). |
-| `EC2.CFG` | Sysop options (difficulty), JSON. |
+| `EC2.CFG` | Sysop options (difficulty, mode, idle_turns), JSON. |
+| `EC2DROPIN.JSON` | Drop-in notes (for example, a lapsed empire a newcomer took). |
 
 The byte layouts are in `FORMATS.md`.
 
@@ -791,15 +832,18 @@ known for certain that v1.5 had this typo; the lab comparisons map it either way
 - **`--modern-term`:** UTF-8 box drawing and telnet line editing, off by default.
 - **Difficulty levels** for computer-run empires: classic (v1.5), easy, normal, hard.
 - **Telnet server** built in, and local console play.
+- **Web play:** `estcon web` (browser terminal, name and PIN, scoreboard); install notes in `packaging/web/`.
+- **Game modes:** `--mode classic|drop-in`, and `--idle-turns` for a drop-in game (see [Running a game](#running-a-game)).
 
 ### Not carried over
 
 - **ECUTIL.** There is no separate setup program. Creating a game is `estcon new`;
   closing sign-ups is `maint --close`. v1.5's ECUTIL options are not in EC 2.0: the
   maintenance schedule (use your system's scheduler instead), reserving empires for
-  particular users, editing the player file, auto-purging old messages, automatic
-  autopilot for inactive players, snoop, keyboard time-outs, minimum daily time, and
-  COM-port settings (EC 2.0 leaves the line to the BBS or uses telnet).
+  particular users, editing the player file, auto-purging old messages, snoop,
+  keyboard time-outs, minimum daily time, and COM-port settings (EC 2.0 leaves the
+  line to the BBS or uses telnet). Automatic autopilot for inactive players is off
+  in classic mode; in drop-in mode `--idle-turns` does that job (default 3).
 - **ECMAINT `/F`, `/I`, `/S=n`** have no equivalent; maintenance always runs when
   called.
 - **Simultaneous players.** v1.5 let several nodes play the same game at once; EC 2.0

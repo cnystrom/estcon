@@ -3,7 +3,7 @@ Esterian Conquest 2.0 on Windows
 
 1. Install Python 3.11 or newer from https://www.python.org/downloads/windows/
    In the installer, tick "Add python.exe to PATH".
-2. Unzip estcon-2.0.1-windows.zip anywhere, for example C:\estcon.
+2. Unzip estcon-2.1.0-windows.zip anywhere, for example C:\estcon.
 3. Double-click run.bat. The first time it makes a 4-player game in
    games\default, then starts it. Join with J.
 

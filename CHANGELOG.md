@@ -2,13 +2,11 @@
 
 All notable changes to Esterian Conquest 2.0. Dates are in America/Denver time.
 
-## Unreleased
+## 2.1.0 - 2026-11-28
 
-- Web play: `estcon web` serves the game to browsers (sign-in with player name and PIN, terminal over a WebSocket, idle sign-out, sysop notices by ntfy or e-mail with one notice per new player and per player per day). `estcon webadmin` lists or deletes web sign-ins and sends a test notice. systemd units, a Caddy snippet and install notes in `packaging/web/`. xterm.js is not bundled.
-- Game modes: `--mode classic|drop-in` on `new` and `config` (EC2.CFG). Classic, the default, is the original. In drop-in games every open empire is computer-run and a newcomer takes one over (chooses from a list; Enter picks a random one). IMPROVEMENTS 18.
-- Scoreboard page uses Webby's paperback scoreboard.css and the site header/menu (no play.css).
-- Public scoreboard at `/play/scores/`: game year, next nightly turn, mode, computer difficulty, and each empire's name, who runs it (player, computer, or open), planets and production, ranked the same way as RANKINGS.TXT (planets, then production).
-- Drop-in: Enter at the join prompt picks a random computer empire (still confirmed); a player who misses `--idle-turns` nightly turns (default 3) has their empire run by the computer and gets it back on sign-in, unless a newcomer took it.
+### Added
+- **Web play.** `estcon web` serves the game to browsers: players sign in with a name and PIN, then play in a terminal (xterm.js over a WebSocket) running the same session as telnet. Idle sessions are signed out so others can play. The sysop can be notified (ntfy push or e-mail) once per new player and at most once per player per day. `estcon webadmin` lists or deletes web sign-ins and sends a test notice. systemd units, a Caddy snippet and install notes are in `packaging/web/`. xterm.js is not bundled (install it beside the service). A public scoreboard is at `/play/scores/`: the game year, the next nightly turn, the game mode and computer difficulty, and each empire's name, who runs it (player, computer, or open), planets owned and current production, ranked the same way as `RANKINGS.TXT`.
+- **Game modes.** `--mode classic|drop-in` on `new` and `config`, stored in `EC2.CFG`. Classic (the default) is the original BBS rules: open empires sit idle until the sysop closes the game. Drop-in makes every open empire computer-run from the start (the existing rogue/autopilot code, at the game's difficulty), and a newcomer takes one over mid-game: they pick from a list, or press Enter for a random one, see its worlds and fleets, and confirm. `--idle-turns N` (default 3 in drop-in, off in classic): after N missed nightly turns the computer runs that player's empire at the game's difficulty; they get it back on sign-in, with the reports from that time, unless a newcomer has taken it over (they are told, and can take another). A typical public web game is started with `--mode drop-in --difficulty easy`. IMPROVEMENTS 18.
 
 ## 2.0.1 - 2026-11-26
 
