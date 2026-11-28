@@ -363,9 +363,10 @@ there (see <a href="#part-3-what-is-different-from-v15">Part 3</a>).</p>
 <h3 id="early-game">Early game</h3>
 <ul>
 <li><strong>Keep a starmap.</strong> <code>M</code> on the GENERAL menu shows the whole galaxy, and <code>V</code> on most
-  menus shows a 17 x 17 part of it with what your database knows. Capture it to a
-  file and keep it up to date as you learn more; it is the best planning tool you
-  have.</li>
+  menus shows a 17 x 17 part of it, centred on the sector you ask for, with what your
+  database knows. Off the edge of the galaxy the cells are <code>~</code> (Unknown Space).
+  Capture it to a file and keep it up to date as you learn more; it is the best
+  planning tool you have.</li>
 <li><strong>Build ETACs.</strong> Everyone starts with one planet and there are five times as many
   planets as players. The early game is about colonizing. ETACs also tell you when a
   planet has already been taken, and the database marks it for later.</li>
@@ -404,9 +405,11 @@ Every menu is listed in <a href="#appendix-c-the-menus">Appendix C</a>.</p>
   Enter to go back.</li>
 <li><code>X</code> expert mode on/off: skips the option list and shows only the prompt. Type <code>X</code>
   again to see the full menus.</li>
-<li><code>V</code> view partial starmap: a 17 x 17 part of the map around the coordinates you give,
-  with the owners and potential production your database knows. Number keys slide the
-  map; <code>5</code> toggles the potential production display.</li>
+<li><code>V</code> view partial starmap: a 17 x 17 part of the map, centred exactly on the
+  coordinates you give, with the owners and potential production your database knows.
+  Cells off the edge of the galaxy are shown as <code>~</code> (Unknown Space). A centre outside
+  the galaxy is refused and you are asked again. Number keys slide the map and stop
+  at the edge of the board; <code>5</code> toggles the potential production display.</li>
 <li><code>I</code> information database: everything your fleets have found out about a planet.</li>
 </ul>
 <p><strong>Main menu:</strong> <code>G</code>, <code>P</code> and <code>F</code> go to the GENERAL, PLANET and FLEET menus. <code>A</code> turns

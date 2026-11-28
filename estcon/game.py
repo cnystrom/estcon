@@ -430,38 +430,38 @@ class Session:
         t.more([self.intel_line(pno) for pno, p, it in rows] or ["No planets match."])
 
     def starmap(self):
-        """[OBS] partial map: 17 x 17 window centred (clamped) on the asked
-        sector, crosshair through the asked sector, legend at the right.
-        The number keys move the crosshair one sector; the window follows it
-        until it reaches the edge of the galaxy. The header shows the sector
-        the player set (the crosshair), so it updates on every move even when
-        the window is already hard against the edge."""
+        """Partial map: a 17 x 17 window centred exactly on the sector the
+        player asks for. Cells outside the galaxy are "~" (Unknown Space).
+        The number keys move the centre one sector and stop at the edge of
+        the board. The header shows that centre, with Col/Row as the original
+        does ([OBS ui2])."""
         t, g = self.t, self.g
         hp = g.planets[self.me.home - 1]
-        t.nl()
-        x = t.number("Enter X coordinate for center of partial map or <A>bort:", 1, g.size, hp.x)
-        if x is None:
-            return
-        t.nl()
-        y = t.number("Enter Y coordinate for center of partial map or <A>bort:", 1, g.size, hp.y)
-        if y is None:
-            return
+        x = y = None
+        while True:
+            t.nl()
+            x = t.number("Enter X coordinate for center of partial map or <A>bort:",
+                         -10**9, 10**9, hp.x)
+            if x is None:
+                return
+            t.nl()
+            y = t.number("Enter Y coordinate for center of partial map or <A>bort:",
+                         -10**9, 10**9, hp.y)
+            if y is None:
+                return
+            if 1 <= x <= g.size and 1 <= y <= g.size:
+                break
+            t.line(f"Sector {x},{y} is off the map. The galaxy runs 1 to {g.size}.")
         show_pot = False
         legend = ['"."= Empty Sector', '"*"= Unowned Planet', '"#"= Owned by Emp #',
-                  '"O"= Planet You Own', '"?"= Unexplored', "", "  STARMAP MENU",
+                  '"O"= Planet You Own', '"?"= Unexplored', '"~"= Unknown Space',
+                  "", "  STARMAP MENU",
                   "   7 8 9  Enter", "   4   6  number to", "   1 2 3  move map.",
                   "  5=show max prod."]
-        w = min(17, g.size)
+        w = 17
         while True:
-            cx = min(max(x, (w + 1) // 2), g.size - w // 2)
-            cy = min(max(y, (w + 1) // 2), g.size - w // 2)
-            x0, y0 = cx - (w - 1) // 2, cy - (w - 1) // 2
+            x0, y0 = x - (w - 1) // 2, y - (w - 1) // 2
             t.nl()
-            # The 17 x 17 window is clamped to the galaxy (so at the edge of
-            # a 27 x 27 map it sits on 11-27 and its geometric centre is
-            # (19,19)). The header names the sector the player asked for,
-            # which is also the crosshair; Col/Row repeats it as the original
-            # does ([OBS ui2]).
             t.line(f"{' Map Center at Sector (' + str(x) + ',' + str(y) + ')':<44}Col: {x}, Row: {y}")
             border = "    +" + "-" * (3 * w + 1) + "+"
             # [IMPROVEMENTS 10] box drawing with --modern-term
@@ -469,9 +469,11 @@ class Session:
             for i, yy in enumerate(range(y0 + w - 1, y0 - 1, -1)):
                 row = f"{yy:>2} -|"
                 for xx in range(x0, x0 + w):
-                    p = g.planet_at(xx, yy)
+                    p = g.planet_at(xx, yy) if 1 <= xx <= g.size and 1 <= yy <= g.size else None
                     sym = None
-                    if p is not None:
+                    if not (1 <= xx <= g.size and 1 <= yy <= g.size):
+                        sym = "~"
+                    elif p is not None:
                         it = g.intel_for(self.emp, g.planet_no(p))
                         if show_pot:
                             sym = "?" if it.potential == 0xFF else str(it.potential)
@@ -510,8 +512,13 @@ class Session:
             dy = {"1": -1, "2": -1, "3": -1, "7": 1, "8": 1, "9": 1}.get(k, 0)
             if k == "5":
                 show_pot = not show_pot
-            x = min(max(1, x + dx), g.size)
-            y = min(max(1, y + dy), g.size)
+                continue
+            if dx or dy:
+                nx, ny = x + dx, y + dy
+                if not (1 <= nx <= g.size and 1 <= ny <= g.size):
+                    t.line("That would move the center off the map.")
+                    continue
+                x, y = nx, ny
 
     # ------------------------------------------------------------ general
     def general_menu(self):

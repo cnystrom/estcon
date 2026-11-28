@@ -9,7 +9,7 @@ All notable changes to Esterian Conquest 2.0. Dates are in America/Denver time.
 - **Generic menu wording.** "Q>uit back to BBS" is now "Q>uit the game" and "Leave the game and return to the BBS?" is "Leave the game?", in every mode. The web idle sign-out says "(your empire is saved)" instead of "to let others play". IMPROVEMENTS 20.
 
 ### Fixed
-- **Starmap: "Map Center at Sector" did not seem to follow the map.** The number keys move the crosshair one sector, but the 17 x 17 window stops at the edge of the galaxy, so a header that printed the window's geometric centre stayed put (in the live 27 x 27 galaxy, asking for 22,25 showed (19,19), the centre of the 11-27 window, and did not change as long as the window was against the edge). The header now shows the sector the player set, and it updates on every move. The original's "Col: x, Row: y" readout of that same sector is at the right of the line. IMPROVEMENTS 21.
+- **Starmap: the view is centred exactly on the sector the player asks for.** In a 27 x 27 galaxy, asking for 22,25 used to pin the 17 x 17 window to 11-27 (and a header that printed the window centre stayed on (19,19)). The window now stays on 22,25; cells off the galaxy are `~` (Unknown Space). A centre outside 1..size is refused with a clear error, and the keypad will not move the centre off the board. The header shows that centre, with the original's "Col: x, Row: y" at the right of the line. IMPROVEMENTS 21.
 
 ## 2.1.0 - 2026-11-28
 

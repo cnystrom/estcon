@@ -351,9 +351,8 @@ class Starmap(unittest.TestCase):
 
     def test_header_uses_the_requested_center_at_the_edge_of_a_27_map(self):
         # Chris entered 22, 25 in the live 9-empire (27 x 27) game. The
-        # 17 x 17 window sits on 11-27 (geometric centre 19,19) and cannot
-        # scroll further out, so a header that printed the window centre
-        # stayed on (19,19) when he moved. It must show (22,25) and change.
+        # 17 x 17 window is centred exactly on that sector (rows 17-33,
+        # columns 14-30); cells past 27 are "~".
         d = fresh(players=9)
         out = session(d, JOIN + ["v", "22", "25", "6", "8", "2", "", "q", "y"])
         lines = [l for l in out.splitlines() if "Map Center at Sector" in l]
@@ -364,11 +363,60 @@ class Starmap(unittest.TestCase):
         self.assertIn("Map Center at Sector (23,25)", lines[1])
         self.assertIn("Map Center at Sector (23,26)", lines[2])
         self.assertIn("Map Center at Sector (23,25)", lines[3])
-        # the window itself is still clamped to the galaxy
         first = out.split("Map Center at Sector (22,25)")[1].split("Map Command:")[0]
-        labels = [int(l.split()[0]) for l in first.splitlines() if l.strip()[:2].strip().isdigit() and " -|" in l]
-        self.assertEqual(labels[0], 27)
-        self.assertEqual(labels[-1], 11)
+        labels = []
+        for l in first.splitlines():
+            if " -|" in l:
+                labels.append(int(l.split("-|")[0].strip().split()[-1]))
+        self.assertEqual(labels[0], 33)
+        self.assertEqual(labels[-1], 17)
+        self.assertIn("~", first)
+        self.assertIn('"~"= Unknown Space', first)
+
+    def test_window_is_centred_on_a_corner(self):
+        d = fresh(players=9)
+        out = session(d, JOIN + ["v", "1", "1", "", "q", "y"])
+        lines = [l for l in out.splitlines() if "Map Center at Sector" in l]
+        self.assertEqual(len(lines), 1)
+        self.assertIn("Map Center at Sector (1,1)", lines[0])
+        self.assertTrue(lines[0].rstrip().endswith("Col: 1, Row: 1"), lines[0])
+        first = out.split("Map Center at Sector (1,1)")[1].split("Map Command:")[0]
+        self.assertIn("~", first)
+        labels = []
+        for l in first.splitlines():
+            if " -|" in l:
+                labels.append(int(l.split("-|")[0].strip().split()[-1]))
+        self.assertEqual(labels[0], 9)
+        self.assertEqual(labels[-1], -7)
+
+    def test_off_board_center_is_rejected_and_the_player_is_asked_again(self):
+        d = fresh(players=9)
+        out = session(d, JOIN + ["v", "22", "30", "22", "25", "", "q", "y"])
+        self.assertIn("Sector 22,30 is off the map. The galaxy runs 1 to 27.", out)
+        lines = [l for l in out.splitlines() if "Map Center at Sector" in l]
+        self.assertEqual(len(lines), 1)
+        self.assertIn("Map Center at Sector (22,25)", lines[0])
+
+    def test_keypad_move_off_the_board_is_refused(self):
+        d = fresh(players=9)
+        out = session(d, JOIN + ["v", "27", "27", "6", "8", "4", "", "q", "y"])
+        self.assertGreaterEqual(out.count("That would move the center off the map."), 2)
+        lines = [l for l in out.splitlines() if "Map Center at Sector" in l]
+        self.assertIn("Map Center at Sector (27,27)", lines[0])
+        self.assertIn("Map Center at Sector (27,27)", lines[1])  # 6 refused
+        self.assertIn("Map Center at Sector (27,27)", lines[2])  # 8 refused
+        self.assertIn("Map Center at Sector (26,27)", lines[3])  # 4 west
+
+    def test_unknown_space_cells_are_drawn_at_22_25(self):
+        d = fresh(players=9)
+        out = session(d, JOIN + ["v", "22", "25", "", "q", "y"])
+        first = out.split("Map Center at Sector (22,25)")[1].split("Map Command:")[0]
+        self.assertIn('"~"= Unknown Space', first)
+        # a row past the galaxy (e.g. 28) should be all ~ in the grid
+        row28 = [l for l in first.splitlines() if l.lstrip().startswith("28 -|")]
+        self.assertEqual(len(row28), 1, first)
+        self.assertIn("~", row28[0])
+        self.assertNotIn(".", row28[0].split("-|", 1)[1].rsplit("|", 1)[0].replace("-", ""))
 
 
 if __name__ == "__main__":

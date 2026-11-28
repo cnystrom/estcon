@@ -279,9 +279,10 @@ there (see [Part 3](#part-3-what-is-different-from-v15)).
 ### Early game
 
 - **Keep a starmap.** `M` on the GENERAL menu shows the whole galaxy, and `V` on most
-  menus shows a 17 x 17 part of it with what your database knows. Capture it to a
-  file and keep it up to date as you learn more; it is the best planning tool you
-  have.
+  menus shows a 17 x 17 part of it, centred on the sector you ask for, with what your
+  database knows. Off the edge of the galaxy the cells are `~` (Unknown Space).
+  Capture it to a file and keep it up to date as you learn more; it is the best
+  planning tool you have.
 - **Build ETACs.** Everyone starts with one planet and there are five times as many
   planets as players. The early game is about colonizing. ETACs also tell you when a
   planet has already been taken, and the database marks it for later.
@@ -323,9 +324,11 @@ Every menu is listed in [Appendix C](#appendix-c-the-menus).
   Enter to go back.
 - `X` expert mode on/off: skips the option list and shows only the prompt. Type `X`
   again to see the full menus.
-- `V` view partial starmap: a 17 x 17 part of the map around the coordinates you give,
-  with the owners and potential production your database knows. Number keys slide the
-  map; `5` toggles the potential production display.
+- `V` view partial starmap: a 17 x 17 part of the map, centred exactly on the
+  coordinates you give, with the owners and potential production your database knows.
+  Cells off the edge of the galaxy are shown as `~` (Unknown Space). A centre outside
+  the galaxy is refused and you are asked again. Number keys slide the map and stop
+  at the edge of the board; `5` toggles the potential production display.
 - `I` information database: everything your fleets have found out about a planet.
 
 **Main menu:** `G`, `P` and `F` go to the GENERAL, PLANET and FLEET menus. `A` turns

@@ -239,9 +239,8 @@ w(block(cut(c0, "MAIN COMMAND <-H,Q,X,V,A,G,P,F,T,I,B,D-> v", "Map Command")))
 w("""
 How to read it: X runs along the bottom, Y up the left side. "O" is a world you
 own, "?" is a star nobody has explored yet, and "." is empty space. The crosshair
-marks the sector you asked for. This galaxy is 18 x 18, so a 17 x 17 window cannot
-sit exactly on (4,11) and the header says the window is centred at (9,10); the
-crosshair is still on New Hope at (4,11).
+marks the sector you asked for. The view is centred exactly on (4,11). Near the
+edge of this 18 x 18 galaxy, cells off the board are "~" (Unknown Space).
 
 The three stars next to New Hope are unexplored: (3,11) just to the west, (4,10)
 just south, and (5,10) south-east. Chris sends fleets 1 and 2 to colonize (3,11)
@@ -462,9 +461,9 @@ w("""
 ## 14. Looking around
 
 Chris looks at the map again, this time asking for it centred on Northgate
-(13,17). In a 4-player galaxy (18 x 18) the 17 x 17 window cannot move that far,
-so it shows as much as fits. "O" marks his own worlds, now including Northgate at
-(13,17), and "?" stars nobody has explored yet:
+(13,17). The 17 x 17 window sits exactly on that sector; cells off the 18 x 18
+galaxy are "~" (Unknown Space). "O" marks his own worlds, now including Northgate
+at (13,17), and "?" stars nobody has explored yet:
 
 """)
 w(block(cut(c8, "MAIN COMMAND <-H,Q,X,V,A,G,P,F,T,I,B,D-> v", "Map Command", after="Fleet      Loc")))

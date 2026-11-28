@@ -231,35 +231,34 @@ Enter Y coordinate for center of partial map or <A>bort: [11] ->
 
  Map Center at Sector (4,11)                Col: 4, Row: 11
     +----------------------------------------------------+
-18 -|  .  .  ?  |  .  .  .  .  .  .  .  .  ?  .  .  .  . | "."= Empty Sector
-17 -|  .  .  .  |  .  .  .  .  .  .  .  .  ?  .  .  .  ? | "*"= Unowned Planet
-16 -|  ?  .  .  |  .  .  .  .  .  .  .  .  .  .  .  .  . | "#"= Owned by Emp #
-15 -|  .  .  .  ?  .  .  .  .  .  ?  .  ?  .  .  .  .  . | "O"= Planet You Own
-14 -|  .  .  .  |  .  .  .  .  .  .  .  .  .  .  .  .  . | "?"= Unexplored
-13 -|  .  .  .  |  .  .  .  .  .  .  .  .  .  .  .  .  . |
-12 -|  ?  .  .  |  .  .  .  .  .  .  .  ?  .  .  .  .  . |   STARMAP MENU
-11 -|--------?--O----------------------------------------|    7 8 9  Enter
-10 -|  .  .  .  ?  ?  .  .  .  .  .  .  .  .  .  .  .  . |    4   6  number to
- 9 -|  .  .  .  |  .  .  .  .  .  .  .  .  ?  .  .  .  . |    1 2 3  move map.
- 8 -|  .  .  .  |  .  .  .  .  .  .  .  .  .  .  ?  .  . |   5=show max prod.
- 7 -|  .  .  .  |  .  .  .  .  .  .  ?  .  .  .  .  .  . |
- 6 -|  .  .  .  |  .  .  .  .  .  .  .  .  .  .  .  .  . |
- 5 -|  .  .  .  |  .  .  .  .  .  .  .  .  .  .  .  .  . |
- 4 -|  .  .  .  |  .  .  .  .  .  .  .  .  .  .  .  .  . |
- 3 -|  ?  .  .  |  .  .  .  .  .  .  .  .  .  ?  .  .  . |
- 2 -|  .  .  .  |  .  .  .  .  .  .  .  .  .  .  .  .  . |
+19 -|  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~ | "."= Empty Sector
+18 -|  ~  ~  ~  ~  ~  .  .  ?  |  .  .  .  .  .  .  .  . | "*"= Unowned Planet
+17 -|  ~  ~  ~  ~  ~  .  .  .  |  .  .  .  .  .  .  .  . | "#"= Owned by Emp #
+16 -|  ~  ~  ~  ~  ~  ?  .  .  |  .  .  .  .  .  .  .  . | "O"= Planet You Own
+15 -|  ~  ~  ~  ~  ~  .  .  .  ?  .  .  .  .  .  ?  .  ? | "?"= Unexplored
+14 -|  ~  ~  ~  ~  ~  .  .  .  |  .  .  .  .  .  .  .  . | "~"= Unknown Space
+13 -|  ~  ~  ~  ~  ~  .  .  .  |  .  .  .  .  .  .  .  . |
+12 -|  ~  ~  ~  ~  ~  ?  .  .  |  .  .  .  .  .  .  .  ? |   STARMAP MENU
+11 -|--~--~--~--~--~--------?--O-------------------------|    7 8 9  Enter
+10 -|  ~  ~  ~  ~  ~  .  .  .  ?  ?  .  .  .  .  .  .  . |    4   6  number to
+ 9 -|  ~  ~  ~  ~  ~  .  .  .  |  .  .  .  .  .  .  .  . |    1 2 3  move map.
+ 8 -|  ~  ~  ~  ~  ~  .  .  .  |  .  .  .  .  .  .  .  . |   5=show max prod.
+ 7 -|  ~  ~  ~  ~  ~  .  .  .  |  .  .  .  .  .  .  ?  . |
+ 6 -|  ~  ~  ~  ~  ~  .  .  .  |  .  .  .  .  .  .  .  . |
+ 5 -|  ~  ~  ~  ~  ~  .  .  .  |  .  .  .  .  .  .  .  . |
+ 4 -|  ~  ~  ~  ~  ~  .  .  .  |  .  .  .  .  .  .  .  . |
+ 3 -|  ~  ~  ~  ~  ~  ?  .  .  |  .  .  .  .  .  .  .  . |
     +----------------------------------------------------+
 
-       1  2  3  4  5  6  7  8  9 10 11 12 13 14 15 16 17
+      -4 -3 -2 -1  0  1  2  3  4  5  6  7  8  9 10 11 12
 
 Map Command:(1 2 3 4 5 6 7 8 9) [Enter]=quit ->
 ```
 
 How to read it: X runs along the bottom, Y up the left side. "O" is a world you
 own, "?" is a star nobody has explored yet, and "." is empty space. The crosshair
-marks the sector you asked for. This galaxy is 18 x 18, so a 17 x 17 window cannot
-sit exactly on (4,11) and the header says the window is centred at (9,10); the
-crosshair is still on New Hope at (4,11).
+marks the sector you asked for. The view is centred exactly on (4,11). Near the
+edge of this 18 x 18 galaxy, cells off the board are "~" (Unknown Space).
 
 The three stars next to New Hope are unexplored: (3,11) just to the west, (4,10)
 just south, and (5,10) south-east. Chris sends fleets 1 and 2 to colonize (3,11)
@@ -372,26 +371,26 @@ Enter Y coordinate for center of partial map or <A>bort: [17] ->
 
  Map Center at Sector (17,17)               Col: 17, Row: 17
     +----------------------------------------------------+
-18 -|  .  ?  .  .  .  .  .  .  .  .  .  ?  .  .  .  |  . | "."= Empty Sector
-17 -|-----------------------------------?-----------O----| "*"= Unowned Planet
-16 -|  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  |  . | "#"= Owned by Emp #
-15 -|  .  .  ?  .  .  .  .  .  ?  .  ?  .  .  .  .  |  . | "O"= Planet You Own
-14 -|  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  |  . | "?"= Unexplored
-13 -|  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  |  . |
-12 -|  .  .  .  .  .  .  .  .  .  .  ?  .  .  .  .  |  . |   STARMAP MENU
-11 -|  .  ?  ?  .  .  .  .  .  .  .  .  .  .  .  .  |  . |    7 8 9  Enter
-10 -|  .  .  ?  ?  .  .  .  .  .  .  .  .  .  .  .  |  ? |    4   6  number to
- 9 -|  .  .  .  .  .  .  .  .  .  .  .  ?  .  .  .  |  . |    1 2 3  move map.
- 8 -|  .  .  .  .  .  .  .  .  .  .  .  .  .  ?  .  |  . |   5=show max prod.
- 7 -|  .  .  .  .  .  .  .  .  .  ?  .  .  .  .  .  |  . |
- 6 -|  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  |  . |
- 5 -|  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  |  . |
- 4 -|  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  |  . |
- 3 -|  .  .  .  .  .  .  .  .  .  .  .  .  ?  .  .  |  . |
- 2 -|  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  |  . |
+25 -|  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~ | "."= Empty Sector
+24 -|  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~ | "*"= Unowned Planet
+23 -|  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~ | "#"= Owned by Emp #
+22 -|  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~ | "O"= Planet You Own
+21 -|  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~ | "?"= Unexplored
+20 -|  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~ | "~"= Unknown Space
+19 -|  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~ |
+18 -|  .  .  .  .  ?  .  .  .  |  .  ~  ~  ~  ~  ~  ~  ~ |   STARMAP MENU
+17 -|--------------?-----------O-----~--~--~--~--~--~--~-|    7 8 9  Enter
+16 -|  .  .  .  .  .  .  .  .  |  .  ~  ~  ~  ~  ~  ~  ~ |    4   6  number to
+15 -|  .  ?  .  ?  .  .  .  .  |  .  ~  ~  ~  ~  ~  ~  ~ |    1 2 3  move map.
+14 -|  .  .  .  .  .  .  .  .  |  .  ~  ~  ~  ~  ~  ~  ~ |   5=show max prod.
+13 -|  .  .  .  .  .  .  .  .  |  .  ~  ~  ~  ~  ~  ~  ~ |
+12 -|  .  .  .  ?  .  .  .  .  |  .  ~  ~  ~  ~  ~  ~  ~ |
+11 -|  .  .  .  .  .  .  .  .  |  .  ~  ~  ~  ~  ~  ~  ~ |
+10 -|  .  .  .  .  .  .  .  .  |  ?  ~  ~  ~  ~  ~  ~  ~ |
+ 9 -|  .  .  .  .  ?  .  .  .  |  .  ~  ~  ~  ~  ~  ~  ~ |
     +----------------------------------------------------+
 
-       2  3  4  5  6  7  8  9 10 11 12 13 14 15 16 17 18
+       9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25
 
 Map Command:(1 2 3 4 5 6 7 8 9) [Enter]=quit ->
 ```
@@ -503,26 +502,26 @@ Enter Y coordinate for center of partial map or <A>bort: [11] ->
 
  Map Center at Sector (4,11)                Col: 4, Row: 11
     +----------------------------------------------------+
-18 -|  .  .  ?  |  .  .  .  .  .  .  .  .  ?  .  .  .  . | "."= Empty Sector
-17 -|  .  .  .  |  .  .  .  .  .  .  .  .  ?  .  .  .  ? | "*"= Unowned Planet
-16 -|  ?  .  .  |  .  .  .  .  .  .  .  .  .  .  .  .  . | "#"= Owned by Emp #
-15 -|  .  .  .  ?  .  .  .  .  .  ?  .  ?  .  .  .  .  . | "O"= Planet You Own
-14 -|  .  .  .  |  .  .  .  .  .  .  .  .  .  .  .  .  . | "?"= Unexplored
-13 -|  .  .  .  |  .  .  .  .  .  .  .  .  .  .  .  .  . |
-12 -|  ?  .  .  |  .  .  .  .  .  .  .  ?  .  .  .  .  . |   STARMAP MENU
-11 -|--------O--O----------------------------------------|    7 8 9  Enter
-10 -|  .  .  .  O  *  .  .  .  .  .  .  .  .  .  .  .  . |    4   6  number to
- 9 -|  .  .  .  |  .  .  .  .  .  .  .  .  ?  .  .  .  . |    1 2 3  move map.
- 8 -|  .  .  .  |  .  .  .  .  .  .  .  .  .  .  ?  .  . |   5=show max prod.
- 7 -|  .  .  .  |  .  .  .  .  .  .  ?  .  .  .  .  .  . |
- 6 -|  .  .  .  |  .  .  .  .  .  .  .  .  .  .  .  .  . |
- 5 -|  .  .  .  |  .  .  .  .  .  .  .  .  .  .  .  .  . |
- 4 -|  .  .  .  |  .  .  .  .  .  .  .  .  .  .  .  .  . |
- 3 -|  ?  .  .  |  .  .  .  .  .  .  .  .  .  ?  .  .  . |
- 2 -|  .  .  .  |  .  .  .  .  .  .  .  .  .  .  .  .  . |
+19 -|  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~ | "."= Empty Sector
+18 -|  ~  ~  ~  ~  ~  .  .  ?  |  .  .  .  .  .  .  .  . | "*"= Unowned Planet
+17 -|  ~  ~  ~  ~  ~  .  .  .  |  .  .  .  .  .  .  .  . | "#"= Owned by Emp #
+16 -|  ~  ~  ~  ~  ~  ?  .  .  |  .  .  .  .  .  .  .  . | "O"= Planet You Own
+15 -|  ~  ~  ~  ~  ~  .  .  .  ?  .  .  .  .  .  ?  .  ? | "?"= Unexplored
+14 -|  ~  ~  ~  ~  ~  .  .  .  |  .  .  .  .  .  .  .  . | "~"= Unknown Space
+13 -|  ~  ~  ~  ~  ~  .  .  .  |  .  .  .  .  .  .  .  . |
+12 -|  ~  ~  ~  ~  ~  ?  .  .  |  .  .  .  .  .  .  .  ? |   STARMAP MENU
+11 -|--~--~--~--~--~--------O--O-------------------------|    7 8 9  Enter
+10 -|  ~  ~  ~  ~  ~  .  .  .  O  *  .  .  .  .  .  .  . |    4   6  number to
+ 9 -|  ~  ~  ~  ~  ~  .  .  .  |  .  .  .  .  .  .  .  . |    1 2 3  move map.
+ 8 -|  ~  ~  ~  ~  ~  .  .  .  |  .  .  .  .  .  .  .  . |   5=show max prod.
+ 7 -|  ~  ~  ~  ~  ~  .  .  .  |  .  .  .  .  .  .  ?  . |
+ 6 -|  ~  ~  ~  ~  ~  .  .  .  |  .  .  .  .  .  .  .  . |
+ 5 -|  ~  ~  ~  ~  ~  .  .  .  |  .  .  .  .  .  .  .  . |
+ 4 -|  ~  ~  ~  ~  ~  .  .  .  |  .  .  .  .  .  .  .  . |
+ 3 -|  ~  ~  ~  ~  ~  ?  .  .  |  .  .  .  .  .  .  .  . |
     +----------------------------------------------------+
 
-       1  2  3  4  5  6  7  8  9 10 11 12 13 14 15 16 17
+      -4 -3 -2 -1  0  1  2  3  4  5  6  7  8  9 10 11 12
 
 Map Command:(1 2 3 4 5 6 7 8 9) [Enter]=quit ->
 ```
@@ -778,26 +777,26 @@ Enter Y coordinate for center of partial map or <A>bort: [11] -> 12
 
  Map Center at Sector (12,12)               Col: 12, Row: 12
     +----------------------------------------------------+
-18 -|  .  ?  .  .  .  .  .  .  .  .  |  ?  .  .  .  .  . | "."= Empty Sector
-17 -|  .  .  .  .  .  .  .  .  .  .  |  ?  .  .  .  ?  . | "*"= Unowned Planet
-16 -|  .  .  .  .  .  .  .  .  .  .  |  .  .  .  .  .  . | "#"= Owned by Emp #
-15 -|  .  .  *  .  .  .  .  .  ?  .  ?  .  .  .  .  .  . | "O"= Planet You Own
-14 -|  .  .  .  .  .  .  .  .  .  .  |  .  .  .  .  .  . | "?"= Unexplored
-13 -|  .  .  .  .  .  .  .  .  .  .  |  .  .  .  .  .  . |
-12 -|--------------------------------*-------------------|   STARMAP MENU
-11 -|  .  O  O  .  .  .  .  .  .  .  |  .  .  .  .  .  . |    7 8 9  Enter
-10 -|  .  .  O  O  .  .  .  .  .  .  |  .  .  .  .  .  ? |    4   6  number to
- 9 -|  .  .  .  .  .  .  .  .  .  .  |  ?  .  .  .  .  . |    1 2 3  move map.
- 8 -|  .  .  .  .  .  .  .  .  .  .  |  .  .  ?  .  .  . |   5=show max prod.
- 7 -|  .  .  .  .  .  .  .  .  .  ?  |  .  .  .  .  .  . |
- 6 -|  .  .  .  .  .  .  .  .  .  .  |  .  .  .  .  .  . |
- 5 -|  .  .  .  .  .  .  .  .  .  .  |  .  .  .  .  .  . |
- 4 -|  .  .  .  .  .  .  .  .  .  .  |  .  .  .  .  .  . |
- 3 -|  .  .  .  .  .  .  .  .  .  .  |  .  ?  .  .  .  . |
- 2 -|  .  .  .  .  .  .  .  .  .  .  |  .  .  .  .  .  . |
+20 -|  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~ | "."= Empty Sector
+19 -|  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~ | "*"= Unowned Planet
+18 -|  .  .  .  .  .  .  .  .  |  ?  .  .  .  .  .  ~  ~ | "#"= Owned by Emp #
+17 -|  .  .  .  .  .  .  .  .  |  ?  .  .  .  ?  .  ~  ~ | "O"= Planet You Own
+16 -|  .  .  .  .  .  .  .  .  |  .  .  .  .  .  .  ~  ~ | "?"= Unexplored
+15 -|  *  .  .  .  .  .  ?  .  ?  .  .  .  .  .  .  ~  ~ | "~"= Unknown Space
+14 -|  .  .  .  .  .  .  .  .  |  .  .  .  .  .  .  ~  ~ |
+13 -|  .  .  .  .  .  .  .  .  |  .  .  .  .  .  .  ~  ~ |   STARMAP MENU
+12 -|--------------------------*--------------------~--~-|    7 8 9  Enter
+11 -|  O  .  .  .  .  .  .  .  |  .  .  .  .  .  .  ~  ~ |    4   6  number to
+10 -|  O  O  .  .  .  .  .  .  |  .  .  .  .  .  ?  ~  ~ |    1 2 3  move map.
+ 9 -|  .  .  .  .  .  .  .  .  |  ?  .  .  .  .  .  ~  ~ |   5=show max prod.
+ 8 -|  .  .  .  .  .  .  .  .  |  .  .  ?  .  .  .  ~  ~ |
+ 7 -|  .  .  .  .  .  .  .  ?  |  .  .  .  .  .  .  ~  ~ |
+ 6 -|  .  .  .  .  .  .  .  .  |  .  .  .  .  .  .  ~  ~ |
+ 5 -|  .  .  .  .  .  .  .  .  |  .  .  .  .  .  .  ~  ~ |
+ 4 -|  .  .  .  .  .  .  .  .  |  .  .  .  .  .  .  ~  ~ |
     +----------------------------------------------------+
 
-       2  3  4  5  6  7  8  9 10 11 12 13 14 15 16 17 18
+       4  5  6  7  8  9 10 11 12 13 14 15 16 17 18 19 20
 
 Map Command:(1 2 3 4 5 6 7 8 9) [Enter]=quit ->
 ```
@@ -1161,9 +1160,9 @@ Fleet      Loc     Dest  Mission               Spd/Max ROE  Ships
 ## 14. Looking around
 
 Chris looks at the map again, this time asking for it centred on Northgate
-(13,17). In a 4-player galaxy (18 x 18) the 17 x 17 window cannot move that far,
-so it shows as much as fits. "O" marks his own worlds, now including Northgate at
-(13,17), and "?" stars nobody has explored yet:
+(13,17). The 17 x 17 window sits exactly on that sector; cells off the 18 x 18
+galaxy are "~" (Unknown Space). "O" marks his own worlds, now including Northgate
+at (13,17), and "?" stars nobody has explored yet:
 
 ```text
 MAIN COMMAND <-H,Q,X,V,A,G,P,F,T,I,B,D-> v
@@ -1174,26 +1173,26 @@ Enter Y coordinate for center of partial map or <A>bort: [11] -> 17
 
  Map Center at Sector (13,17)               Col: 13, Row: 17
     +----------------------------------------------------+
-18 -|  .  ?  .  .  .  .  .  .  .  .  .  ?  .  .  .  .  . | "."= Empty Sector
-17 -|-----------------------------------O-----------?----| "*"= Unowned Planet
-16 -|  .  .  .  .  .  .  .  .  .  .  .  |  .  .  .  .  . | "#"= Owned by Emp #
-15 -|  .  .  O  .  .  .  .  .  ?  .  ?  |  .  .  .  .  . | "O"= Planet You Own
-14 -|  .  .  .  .  .  .  .  .  .  .  .  |  .  .  .  .  . | "?"= Unexplored
-13 -|  .  .  .  .  .  .  .  .  .  .  .  |  .  .  .  .  . |
-12 -|  .  .  .  .  .  .  .  .  .  .  *  |  .  .  .  .  . |   STARMAP MENU
-11 -|  .  O  O  .  .  .  .  .  .  .  .  |  .  .  .  .  . |    7 8 9  Enter
-10 -|  .  .  O  O  .  .  .  .  .  .  .  |  .  .  .  .  ? |    4   6  number to
- 9 -|  .  .  .  .  .  .  .  .  .  .  .  ?  .  .  .  .  . |    1 2 3  move map.
- 8 -|  .  .  .  .  .  .  .  .  .  .  .  |  .  ?  .  .  . |   5=show max prod.
- 7 -|  .  .  .  .  .  .  .  .  .  ?  .  |  .  .  .  .  . |
- 6 -|  .  .  .  .  .  .  .  .  .  .  .  |  .  .  .  .  . |
- 5 -|  .  .  .  .  .  .  .  .  .  .  .  |  .  .  .  .  . |
- 4 -|  .  .  .  .  .  .  .  .  .  .  .  |  .  .  .  .  . |
- 3 -|  .  .  .  .  .  .  .  .  .  .  .  |  ?  .  .  .  . |
- 2 -|  .  .  .  .  .  .  .  .  .  .  .  |  .  .  .  .  . |
+25 -|  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~ | "."= Empty Sector
+24 -|  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~ | "*"= Unowned Planet
+23 -|  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~ | "#"= Owned by Emp #
+22 -|  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~ | "O"= Planet You Own
+21 -|  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~ | "?"= Unexplored
+20 -|  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~ | "~"= Unknown Space
+19 -|  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~ |
+18 -|  .  .  .  .  .  .  .  .  ?  .  .  .  .  .  ~  ~  ~ |   STARMAP MENU
+17 -|--------------------------O-----------?-----~--~--~-|    7 8 9  Enter
+16 -|  .  .  .  .  .  .  .  .  |  .  .  .  .  .  ~  ~  ~ |    4   6  number to
+15 -|  .  .  .  .  .  ?  .  ?  |  .  .  .  .  .  ~  ~  ~ |    1 2 3  move map.
+14 -|  .  .  .  .  .  .  .  .  |  .  .  .  .  .  ~  ~  ~ |   5=show max prod.
+13 -|  .  .  .  .  .  .  .  .  |  .  .  .  .  .  ~  ~  ~ |
+12 -|  .  .  .  .  .  .  .  *  |  .  .  .  .  .  ~  ~  ~ |
+11 -|  .  .  .  .  .  .  .  .  |  .  .  .  .  .  ~  ~  ~ |
+10 -|  O  .  .  .  .  .  .  .  |  .  .  .  .  ?  ~  ~  ~ |
+ 9 -|  .  .  .  .  .  .  .  .  ?  .  .  .  .  .  ~  ~  ~ |
     +----------------------------------------------------+
 
-       2  3  4  5  6  7  8  9 10 11 12 13 14 15 16 17 18
+       5  6  7  8  9 10 11 12 13 14 15 16 17 18 19 20 21
 
 Map Command:(1 2 3 4 5 6 7 8 9) [Enter]=quit ->
 ```
@@ -1229,14 +1228,14 @@ Every turn EC 2.0 runs is logged with its seed, so the sysop can list and replay
 
 ```text
 $ python -m estcon turns game
-3000 A.D.  turn   years 1  seed 1           2026-11-28T14:18:15  EC 2.0 2.2.0
-3001 A.D.  turn   years 1  seed 2           2026-11-28T14:18:15  EC 2.0 2.2.0
-3002 A.D.  turn   years 1  seed 3           2026-11-28T14:18:15  EC 2.0 2.2.0
-3003 A.D.  turn   years 1  seed 4           2026-11-28T14:18:15  EC 2.0 2.2.0
-3004 A.D.  turn   years 1  seed 5           2026-11-28T14:18:15  EC 2.0 2.2.0
-3005 A.D.  turn   years 1  seed 6           2026-11-28T14:18:15  EC 2.0 2.2.0
-3006 A.D.  turn   years 1  seed 7           2026-11-28T14:18:15  EC 2.0 2.2.0
-3007 A.D.  turn   years 1  seed 1           2026-11-28T14:18:15  EC 2.0 2.2.0
+3000 A.D.  turn   years 1  seed 1           2026-11-28T14:38:20  EC 2.0 2.2.0
+3001 A.D.  turn   years 1  seed 2           2026-11-28T14:38:20  EC 2.0 2.2.0
+3002 A.D.  turn   years 1  seed 3           2026-11-28T14:38:20  EC 2.0 2.2.0
+3003 A.D.  turn   years 1  seed 4           2026-11-28T14:38:20  EC 2.0 2.2.0
+3004 A.D.  turn   years 1  seed 5           2026-11-28T14:38:20  EC 2.0 2.2.0
+3005 A.D.  turn   years 1  seed 6           2026-11-28T14:38:20  EC 2.0 2.2.0
+3006 A.D.  turn   years 1  seed 7           2026-11-28T14:38:20  EC 2.0 2.2.0
+3007 A.D.  turn   years 1  seed 1           2026-11-28T14:38:21  EC 2.0 2.2.0
 ```
 
 `--replay` reruns a logged turn from the saved copies with the same seed, in a
