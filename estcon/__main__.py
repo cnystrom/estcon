@@ -18,10 +18,16 @@ def main(argv=None):
     a.add_argument("--seed", type=int)
     a.add_argument("--difficulty", choices=("classic", "easy", "normal", "hard"), default="classic",
                    help="computer-run (autopilot/rogue) empires: classic = v1.5 (default)")
+    a.add_argument("--mode", choices=("classic", "drop-in"), default="classic",
+                   help="classic = the original rules (open empires idle until the game is closed); "
+                        "drop-in = open empires are computer-run and newcomers take one over")
     a = sub.add_parser("config", help="show or change a game's sysop options (EC2.CFG)")
     a.add_argument("dir")
     a.add_argument("--difficulty", choices=("classic", "easy", "normal", "hard"),
                    help="computer-run (autopilot/rogue) empires: classic = v1.5")
+    a.add_argument("--mode", choices=("classic", "drop-in"), 
+                   help="classic = the original rules (open empires idle until the game is closed); "
+                        "drop-in = open empires are computer-run and newcomers take one over")
     a = sub.add_parser("play", help="play locally in this console")
     a.add_argument("dir")
     a.add_argument("--user", default=os.environ.get("USER", "SYSOP").upper())
@@ -80,10 +86,17 @@ def main(argv=None):
         if args.difficulty != "classic":
             from . import config
             config.save(args.dir, difficulty=args.difficulty)
-        print(f"New {args.players}-player game created in {args.dir}")
+        if args.mode != "classic":
+            from . import dropin
+            dropin.set_mode(args.dir, args.mode)
+        print(f"New {args.players}-player game created in {args.dir}"
+              + (" (drop-in: open empires are computer-run)" if args.mode != "classic" else ""))
     elif args.cmd == "config":
         from . import config
         cfg = config.save(args.dir, difficulty=args.difficulty) if args.difficulty else config.load(args.dir)
+        if args.mode:
+            from . import dropin
+            cfg = dropin.set_mode(args.dir, args.mode)
         for k, v in sorted(cfg.items()):
             print(f"{k}: {v}")
     elif args.cmd == "play":

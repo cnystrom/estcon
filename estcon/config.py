@@ -2,14 +2,17 @@
 """Sysop options of one game, in EC2.CFG (JSON; the original ignores it).
 
 difficulty: computer-run empires' level, "classic" (default, v1.5),
-"easy", "normal" or "hard" (ai.py)."""
+"easy", "normal" or "hard" (ai.py).
+mode: "classic" (default, the original rules: open empires sit idle until
+the sysop closes the game) or "drop-in" (open empires are computer-run and
+newcomers take one over; dropin.py)."""
 from __future__ import annotations
 
 import json
 import os
 
 FILENAME = "EC2.CFG"
-DEFAULTS = {"difficulty": "classic"}
+DEFAULTS = {"difficulty": "classic", "mode": "classic"}
 
 
 def load(path: str) -> dict:

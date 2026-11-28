@@ -6,7 +6,7 @@ import math
 import textwrap
 
 from . import rules as R
-from . import compat, helptext, lock, maint, sysop
+from . import compat, dropin, helptext, lock, maint, sysop
 from . import SHORT, PRODUCT, __version__
 from .formats import (DD, CA, BB, SC, TT, ET, SB, ARMY, GB, UNIT_NAMES, UNIT_PLURALS,
                       UNIT_COST, SHIP_SPEED, Fleet, Planet)
@@ -1526,6 +1526,9 @@ def first_time(g: Game, t: Term, user: str) -> int | None:
     help_ = {"H": "show this help", "Q": "leave the game", "L": "list the empires in this game",
              "J": "join this game and take an empire", "A": "ANSI colour on or off",
              "V": "read the game introduction", "T": "a short tutorial for new players"}
+    if dropin.mode(g.path) == dropin.DROPIN:                       # [IMPROVEMENTS 18]
+        help_["J"] = "join this game by taking over an empire the computer runs"
+        help_["L"] = "list the empires in this game (computer-run ones can be taken over)"
     show = True
     while True:
         t.nl()
@@ -1546,12 +1549,20 @@ def first_time(g: Game, t: Term, user: str) -> int | None:
         elif k == "A":
             t.ansi = not t.ansi
         elif k == "L":
+            dropin_game = dropin.mode(g.path) == dropin.DROPIN     # [IMPROVEMENTS 18]
             for e, pl in enumerate(g.players, 1):
+                if dropin_game and pl.active == dropin.ROGUE:
+                    t.line(f"{e:>3}  {'(run by the computer)':<22} open: join to take it over")
+                    continue
                 t.line(f"{e:>3}  {pl.name:<22} {'taken' if pl.active else 'open'}")
         elif k == "V":
             t.more(INTRO)
         elif k == "T":
             helptext.tutorial(t)
+        elif k == "J" and dropin.mode(g.path) == dropin.DROPIN:
+            e = dropin.join(g, t, user)                             # [IMPROVEMENTS 18]
+            if e is not None:
+                return e
         elif k == "J":
             free = [e for e, pl in enumerate(g.players, 1) if not pl.active]
             if not free:
