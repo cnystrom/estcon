@@ -38,7 +38,7 @@ import os
 import random
 
 from . import config
-from .ai import pick_ai_empire_names
+from .ai import assign_strategies, forget_strategy, pick_ai_empire_names
 
 CLASSIC, DROPIN = "classic", "drop-in"
 MODES = (CLASSIC, DROPIN)
@@ -71,8 +71,8 @@ def idle_turns(path: str) -> int:
 def computerize(g, rng=None) -> int:
     """Make every unclaimed empire computer-run, as ECMAINT /C does, but
     the game stays open. Each newly computer-run empire gets a unique
-    name from the AI catalog (older saved games may still say "Rogues").
-    Returns how many changed. Caller saves."""
+    name from the AI catalog (older saved games may still say "Rogues")
+    and a hidden strategy. Returns how many changed. Caller saves."""
     from .state import fill_intel
     used = [pl.name for pl in g.players if pl.active]
     targets = [(e, pl) for e, pl in enumerate(g.players, 1) if not pl.active]
@@ -83,6 +83,9 @@ def computerize(g, rng=None) -> int:
         for pno, p in enumerate(g.planets, 1):
             if p.owner == e:
                 fill_intel(g, g.intel_for(e, pno), p, full=True, year=g.year - 1)
+    if targets:
+        # each gets a hidden strategy (EC2.CFG, ai.py)
+        assign_strategies(g.path, [e for e, _ in targets], rng=rng, year=g.year)
     return len(targets)
 
 
@@ -249,6 +252,7 @@ def claim(g, e: int, user: str, name: str):
     pl.last_year = g.year
     pl.tax = 50
     pl.autopilot = 0
+    forget_strategy(g.path, e)
     for o in range(1, len(g.players) + 1):
         pl.set_enemy(o, False)
     g.clear_mail(e)

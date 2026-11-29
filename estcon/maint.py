@@ -1391,6 +1391,14 @@ class Turn:
           warships. The counts vary (tF: 17 armies vs 1 DD + 2 CA on the same
           world) [OURS] random split, pinned in lab replays ("auto")."""
         g = self.g
+        level = config.difficulty(g.path)
+        strats = {}
+        if level != "classic":
+            # [IMPROVEMENTS 17] each computer empire's hidden strategy (EC2.CFG)
+            rogues = [e for e in range(1, len(g.players) + 1)
+                      if g.player(e).active == self.ROGUE]
+            if rogues:
+                strats = ai.turn_strategies(g.path, rogues, g.year, self.rng)
         for e in range(1, len(g.players) + 1):
             pl = g.player(e)
             if not self.computer_run(pl):
@@ -1403,13 +1411,13 @@ class Turn:
             if home is None:
                 continue
             pl.tax = 65
-            level = config.difficulty(g.path)
-            plan = ai.Planner(self, e, home, level, rogue) if level != "classic" else None
+            plan = ai.Planner(self, e, home, level, rogue, strats.get(e)) \
+                if level != "classic" else None
             if plan:
                 # [IMPROVEMENTS 17] easy/normal/hard (ai.py); classic is v1.5
-                if ai.RANK[level] >= ai.RANK["normal"]:
-                    pl.tax = 55
+                pl.tax = plan.tax()
                 plan.before_merge()
+                plan.commission_bases()
                 plan.settle()
                 if ai.RANK[level] >= ai.RANK["normal"]:
                     plan.scout()
@@ -1439,13 +1447,13 @@ class Turn:
                 else:
                     host.mission = R.GUARD_WORLD
                 if rogue:
-                    host.roe = 10
+                    host.roe = plan.guard_roe() if plan else 10
             for f in mine:
                 if f.total_ships() and f.mission == R.NONE and (f.x, f.y) != (home.x, home.y):
                     f.mission, f.tx, f.ty, f.speed = R.SEEK_HOME, home.x, home.y, f.max_speed
             if plan:
                 plan.mine = [f for f in self.fleets() if f.owner == e]
-                if ai.RANK[level] >= ai.RANK["hard"]:
+                if plan.can_war():
                     plan.attack()
                 for pno, want in plan.builds(base is not None).items():
                     p = g.planets[pno - 1]
@@ -1615,7 +1623,7 @@ def close(path: str, seed: int | None = None, backup: bool = True,
     """ECMAINT /C [DOC]: close the game, making every unclaimed empire
     computer-run. [OBS tF-t1] PLAYER byte 0 becomes 255; each of those
     empires is given a unique name from ai.AI_EMPIRE_NAMES (older saved
-    games may still say "Rogues"). No year is played, but every owned
+    games may still say "Rogues") and a hidden strategy (EC2.CFG). No year is played, but every owned
     world's record in its owner's intelligence database is refreshed
     with last year's stamp."""
     g = Game.load(path)
@@ -1627,10 +1635,14 @@ def close(path: str, seed: int | None = None, backup: bool = True,
         g.backup()
     used = [pl.name for pl in g.players if pl.active]
     targets = [pl for pl in g.players if not pl.active]
+    seats = [e for e, pl in enumerate(g.players, 1) if not pl.active]
     names = ai.pick_ai_empire_names(len(targets), used_names=used, rng=rng)
     for pl, name in zip(targets, names):
         pl.active = Turn.ROGUE
         pl.name = name
+    if targets:
+        # [IMPROVEMENTS 17] a hidden strategy each, in EC2.CFG
+        ai.assign_strategies(path, seats, rng=rng, year=g.year)
     for pno, p in enumerate(g.planets, 1):
         if p.owner:
             fill_intel(g, g.intel_for(p.owner, pno), p, full=True, year=g.year - 1)

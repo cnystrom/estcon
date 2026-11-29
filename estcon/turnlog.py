@@ -49,6 +49,11 @@ def snapshot(path: str, year: int) -> str:
     os.makedirs(d)
     for n in data_files(path):
         shutil.copyfile(os.path.join(path, n), os.path.join(d, n))
+    # the sysop options (difficulty, the computer empires' strategies) too,
+    # so replay() plays the turn the same way; not part of the hashes
+    cfg = os.path.join(path, "EC2.CFG")
+    if os.path.exists(cfg):
+        shutil.copyfile(cfg, os.path.join(d, "EC2.CFG"))
     return d
 
 

@@ -7,7 +7,11 @@ mode: "classic" (default, the original rules: open empires sit idle until
 the sysop closes the game) or "drop-in" (open empires are computer-run and
 newcomers take one over; dropin.py).
 idle_turns: missed nightly turns before a drop-in player's empire is run by
-the computer (0 = off). Default 3 in drop-in, 0 in classic."""
+the computer (0 = off). Default 3 in drop-in, 0 in classic.
+ai_strategies: computer empire number -> its hidden strategy (ai.py);
+never shown to players. ai_strategy_since: the year each was dealt.
+ai_strategy_switch_chance: the yearly chance (default 0.02) that a
+computer empire switches strategy, once it has kept one 5 years."""
 from __future__ import annotations
 
 import json

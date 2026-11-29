@@ -19,7 +19,7 @@ def read(path):
         return f.read()
 
 
-def game(level, seed, players=4):
+def game(level, seed, players=4, strategy="militant"):
     d = tempfile.mkdtemp(prefix="estcon-ai-")
     new_game(d, players, seed)
     if level:
@@ -27,6 +27,10 @@ def game(level, seed, players=4):
     # Seed the name shuffle so two games closed with the same seed stay
     # byte-identical (PLAYER.DAT stores the computer empire names).
     maint.close(d, write_rankings=False, log=False, rng=random.Random(seed))
+    if strategy:
+        # pin every computer empire's strategy (test_ai_strategies covers the rest)
+        config.save(d, ai_strategies={str(e): strategy for e in range(1, players + 1)},
+                    ai_strategy_switch_chance=0.0)
     return d
 
 
@@ -68,8 +72,9 @@ class DifficultyTest(unittest.TestCase):
         self.assertEqual(worlds["classic"], 8)
         self.assertGreater(worlds["easy"], worlds["classic"])
         self.assertGreater(prod["normal"], prod["easy"])
-        # only hard goes to war
-        self.assertEqual((wars["classic"], wars["easy"], wars["normal"]), (0, 0, 0))
+        # classic and easy never go to war; hard does (and, with a
+        # warlike strategy, normal may)
+        self.assertEqual((wars["classic"], wars["easy"]), (0, 0))
         self.assertGreater(wars["hard"], 0)
 
     def test_autopilot_attacks_only_declared_enemies(self):

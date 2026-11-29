@@ -109,6 +109,8 @@ def main(argv=None):
         if args.idle_turns is not None:
             cfg = config.save(args.dir, idle_turns=max(0, args.idle_turns))
         for k, v in sorted(cfg.items()):
+            if k in ("ai_strategies", "ai_strategy_since"):
+                continue            # hidden: players work strategies out in play
             print(f"{k}: {v}")
     elif args.cmd == "play":
         from .term import Term
