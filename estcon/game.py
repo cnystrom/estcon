@@ -179,8 +179,9 @@ class Session:
         t.nl()
         t.line(f"Last year on: {str(pl.last_year) + ' A.D.' if self.returning else 'NEVER'}")
         t.nl()
-        t.line(f"You have {getattr(t, 'minutes', 60)} minutes left to play.")
-        t.nl()
+        if getattr(t, "minutes", None) is not None:
+            t.line(f"You have {t.minutes} minutes left to play.")
+            t.nl()
         t.line(f"Autopilot is {'on' if pl.autopilot else 'off'}.")
         t.nl()
         t.pause()

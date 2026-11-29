@@ -259,3 +259,14 @@ class LoginBanner(unittest.TestCase):
         self.assertNotIn("Esterian Conquest 2.0", out)
         self.assertNotIn("(version 2.2.0)", out)
         self.assertNotIn("2.0  (version", out)
+
+    def test_login_hides_minutes_when_unset(self):
+        # web, telnet, and local play never set t.minutes
+        d = fresh()
+        out = session(d, JOIN + ["q", "y"])
+        self.assertNotIn("minutes left to play", out)
+
+    def test_login_shows_minutes_for_bbs_dropfile(self):
+        d = fresh()
+        out = session(d, JOIN + ["q", "y"], minutes=45)
+        self.assertIn("You have 45 minutes left to play.", out)

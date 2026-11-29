@@ -17,11 +17,17 @@ def fresh(seed=7, players=4):
     return d
 
 
-def session(path, lines, user="CHRIS TEST", ansi=False, wait=None):
-    """Play a scripted session; returns the screen text."""
+def session(path, lines, user="CHRIS TEST", ansi=False, wait=None, minutes=None):
+    """Play a scripted session; returns the screen text.
+
+    minutes is the BBS dropfile time-left value. Leave it unset for web,
+    telnet, and local play, which never set t.minutes.
+    """
     inp = io.StringIO("".join(l + "\n" for l in lines))
     out = io.StringIO()
     t = Term(inp, out, ansi=ansi)
+    if minutes is not None:
+        t.minutes = minutes
     play(path, t, user, wait=wait)
     return out.getvalue()
 
