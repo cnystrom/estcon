@@ -324,3 +324,89 @@ class VisibleVersionLabels(unittest.TestCase):
             finally:
                 srv.shutdown()
                 srv.server_close()
+
+
+class FakeSock:
+    """A socket stand-in: queued incoming bytes, a record of what was sent."""
+
+    def __init__(self, incoming=b""):
+        self._in = bytearray(incoming)
+        self.out = bytearray()
+        self.timeout = None
+
+    def recv(self, n):
+        if not self._in:
+            return b""
+        out = bytes(self._in[:n])
+        del self._in[:n]
+        return out
+
+    def sendall(self, b):
+        self.out += b
+
+    def settimeout(self, t):
+        self.timeout = t
+
+    def push(self, b):
+        self._in += b
+
+
+def masked_frame(payload, opcode=1, fin=True):
+    data = payload if isinstance(payload, bytes) else payload.encode()
+    mask = os.urandom(4)
+    n, b1 = len(data), (0x80 if fin else 0) | opcode
+    if n < 126:
+        head = struct.pack("!BB", b1, 0x80 | n)
+    elif n < 65536:
+        head = struct.pack("!BBH", b1, 0x80 | 126, n)
+    else:
+        head = struct.pack("!BBQ", b1, 0x80 | 127, n)
+    return head + mask + bytes(b ^ mask[i % 4] for i, b in enumerate(data))
+
+
+class WSLimits(unittest.TestCase):
+    def test_fragmented_message_within_limits_is_assembled(self):
+        sock = FakeSock(masked_frame(b"hel", 1, fin=False) + masked_frame(b"lo", 0, fin=True))
+        op, data = web.ws_recv(sock, 32)
+        self.assertEqual((op, data), (1, b"hello"))
+
+    def test_fragments_over_max_len_are_closed(self):
+        # pre-auth uses max_len=4096; post-auth uses the default 65536. Both must cap the total, not just one frame.
+        for cap in (4096, 65536):
+            with self.subTest(max_len=cap):
+                # two frames, each half of cap + 1, so neither frame is over cap but the total is
+                a, b = cap // 2 + 1, cap // 2 + 1
+                sock = FakeSock(masked_frame(b"x" * a, 1, fin=False) + masked_frame(b"y" * b, 0, fin=True))
+                with self.assertRaises(web.WSClosed):
+                    web.ws_recv(sock, cap)
+
+    def test_too_many_fragments_are_closed(self):
+        # 33 one-byte frames: total is well under max_len, but the fragment cap is 32
+        frames = masked_frame(b"A", 1, fin=False)
+        frames += b"".join(masked_frame(b"B", 0, fin=False) for _ in range(31))
+        frames += masked_frame(b"C", 0, fin=True)
+        sock = FakeSock(frames)
+        with self.assertRaises(web.WSClosed):
+            web.ws_recv(sock, 65536)
+        # 32 fragments still assemble
+        ok = masked_frame(b"A", 1, fin=False)
+        ok += b"".join(masked_frame(b"B", 0, fin=False) for _ in range(30))
+        ok += masked_frame(b"C", 0, fin=True)
+        op, data = web.ws_recv(FakeSock(ok), 65536)
+        self.assertEqual((op, data), (1, b"A" + b"B" * 30 + b"C"))
+        self.assertEqual(len(data), 32)
+
+    def test_wsio_buf_overflow_closes_without_growing(self):
+        sock = FakeSock()
+        io = web.WSIO(sock, idle=5)
+        # a complete message just over the input-buffer cap (still under the default frame cap)
+        sock.push(masked_frame(b"z" * (web.WSIO_BUF_MAX + 1), 2, fin=True))
+        self.assertIsNone(io._byte())
+        self.assertLessEqual(len(io.buf), web.WSIO_BUF_MAX)
+        self.assertEqual(io.buf, b"")
+
+    def test_wsio_reads_a_normal_keystroke(self):
+        sock = FakeSock(masked_frame(b"Q", 2, fin=True))
+        io = web.WSIO(sock, idle=5)
+        self.assertEqual(io._byte(), ord("Q"))
+        self.assertEqual(io.buf, b"")

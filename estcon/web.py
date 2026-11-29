@@ -105,9 +105,15 @@ def ws_send(sock, payload: bytes, opcode: int = 0x2, lock: threading.Lock | None
         sock.sendall(head + payload)
 
 
+# A message may be split across frames, but the assembled size must still fit
+# in max_len, and a flood of tiny continuations is still a closed connection.
+MAX_WS_FRAGMENTS = 32
+WSIO_BUF_MAX = 8192  # one typed line (or a generous paste); plenty for the terminal
+
+
 def ws_recv(sock, max_len: int = 65536) -> tuple[int, bytes]:
     """One complete message (text 1 / binary 2); answers pings; raises WSClosed."""
-    parts, first_op = [], None
+    parts, first_op, total, nfrag = [], None, 0, 0
     while True:
         b1, b2 = _recv_exact(sock, 2)
         fin, op = b1 & 0x80, b1 & 0x0F
@@ -117,6 +123,9 @@ def ws_recv(sock, max_len: int = 65536) -> tuple[int, bytes]:
         elif n == 127:
             n = struct.unpack("!Q", _recv_exact(sock, 8))[0]
         if n > max_len or not masked:
+            raise WSClosed()
+        assembling = op not in (0x8, 0x9, 0xA)
+        if assembling and (total + n > max_len or nfrag >= MAX_WS_FRAGMENTS):
             raise WSClosed()
         mask = _recv_exact(sock, 4)
         data = bytearray(_recv_exact(sock, n))
@@ -136,6 +145,8 @@ def ws_recv(sock, max_len: int = 65536) -> tuple[int, bytes]:
         if op in (1, 2):
             first_op = op
         parts.append(bytes(data))
+        total += n
+        nfrag += 1
         if fin:
             return first_op or 2, b"".join(parts)
 
@@ -167,7 +178,10 @@ class WSIO(SockIO):
                 return None
             except (WSClosed, OSError):
                 return None
-            self.buf += data.replace(b"\x00", b"")
+            data = data.replace(b"\x00", b"")
+            if len(self.buf) + len(data) > WSIO_BUF_MAX:
+                return None  # close: do not grow the input buffer past the cap
+            self.buf += data
         b, self.buf = self.buf[0], self.buf[1:]
         return b
 
