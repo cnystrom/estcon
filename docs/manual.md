@@ -434,7 +434,8 @@ sector, or order the new fleet to join the other (mission 13).
 
 Set each combat fleet's ROE to suit its job (`C` on the FLEET menu). A high ROE
 fights stronger fleets; a low ROE flees sooner, though a fleeing fleet can still be
-shot at.
+shot at. At the ROE prompt (when you commission a combat fleet, or `C` then `R`
+on the FLEET menu), type `?` or `H` to see the 0-10 scale.
 
 Match the ships to the mission: colonizing needs an ETAC, scouting a planet needs a
 scout, blockading needs firepower, invading needs combat ships and loaded transports.
@@ -936,6 +937,12 @@ You set an ROE only for fleets with combat ships; a fleet without them always ha
 | 8 | Even when outgunned 2:1. |
 | 9 | Even when outgunned 3:1. |
 | 10 | Whatever their size. |
+
+At the ROE prompt, type `?` or `H` to see this scale. A blank Enter keeps the
+default shown in brackets (6 when you commission a fleet, or the fleet's
+current ROE when you change it). A fleet in a system you own engages regardless
+of its ROE. A mix of destroyers, cruisers and battleships is 10% stronger for
+each extra type.
 
 # Appendix C. The menus
 

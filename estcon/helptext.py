@@ -16,6 +16,27 @@ def _costs() -> str:
             f"ground battery {UNIT_COST[GB]}.")
 
 
+# Shown at the ROE prompt when the player types ? or H. Ratios match
+# rules.ROE_RATIO and Appendix B; the two notes match maint.battle
+# (own_system engages regardless of ROE) and rules.fleet_strength.
+ROE_SCALE = [
+    "Rules of engagement (0-10):",
+    "  0  Never fight; avoid all hostile fleets.",
+    "  1  Fight only if they are defenceless.",
+    "  2  Fight only at 4:1 or better.",
+    "  3  Fight only at 3:1 or better.",
+    "  4  Fight only at 2:1 or better.",
+    "  5  Fight only at 3:2 or better.",
+    "  6  Fight when of equal or lesser strength.",
+    "  7  Fight even when outgunned 3:2.",
+    "  8  Fight even when outgunned 2:1.",
+    "  9  Fight even when outgunned 3:1.",
+    " 10  Always fight, whatever their size.",
+    "A fleet in a system you own engages regardless of its ROE.",
+    "A mix of destroyers, cruisers and battleships adds 10% strength for each extra type.",
+]
+
+
 # menu prompt -> letter -> paragraphs
 DETAILS: dict[str, dict[str, list[str]]] = {
     "MAIN COMMAND": {
@@ -83,7 +104,8 @@ DETAILS: dict[str, dict[str, list[str]]] = {
         "E": ["Estimates the arrival year for a fleet and a destination, by the same "
               "movement rules the turn uses."],
         "C": ["Changes a fleet's rules of engagement (0 = never fight, 10 = always "
-              "attack), its ID number or its speed. Fleets without warships stay at 0."],
+              "attack), its ID number or its speed. At the ROE prompt, ? or H shows "
+              "the 0-10 scale. Fleets without warships stay at 0."],
         "M": ["Merges one fleet into another in the same sector."],
         "D": ["Splits ships off a fleet into a new fleet."],
         "T": ["Moves ships from one fleet to another in the same sector."],

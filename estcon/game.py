@@ -1037,6 +1037,34 @@ class Session:
                     t.line(f"Commissioning Starbase {b.number}...")
                 self.save()
 
+    def ask_roe(self, prompt: str, default: int) -> int | None:
+        """A 0-10 rules-of-engagement value. ? or H (any case) shows the
+        scale and asks again. A blank Enter keeps the default shown in
+        brackets; A or Q aborts."""
+        t = self.t
+        while True:
+            v = t.token(f"{prompt} [{default}] -> ")
+            if v == "":
+                return default
+            if v.lower() in ("?", "h"):
+                t.nl()
+                for line in helptext.ROE_SCALE:
+                    t.line(line)
+                t.nl()
+                continue
+            if v.lower() in ("a", "q"):
+                return None
+            try:
+                n = int(v)
+            except ValueError:
+                t.line(f'Invalid Input - "{v}" is not a response.')
+                t.nl()
+                continue
+            if 0 <= n <= 10:
+                return n
+            t.line(f'Invalid Input - "{v}" is not a response.')
+            t.nl()
+
     def commission_fleet(self, p: Planet, take: dict | None = None, quiet=False) -> Fleet | None:
         """Pick ships from the stardock by unit number, like the build table
         [OBS e15: P C F, unit, quantity, 0 = done, then ROE]."""
@@ -1074,7 +1102,7 @@ class Session:
         f.roe = 6 if f.combat() else 0
         f.mission = R.NONE
         if f.combat() and not quiet:
-            v = t.number("Rules of engagement for this fleet (0-10)", 0, 10, 6)
+            v = self.ask_roe("Rules of engagement for this fleet (0-10, ? for help)", 6)
             if v is not None:
                 f.roe = v
         self.save()
@@ -1462,7 +1490,7 @@ class Session:
             if not f.combat():
                 t.line("Fleets without combat ships always have ROE 0.")
                 return
-            v = t.number("New ROE (0-10)", 0, 10, f.roe)
+            v = self.ask_roe("New ROE (0-10, ? for help)", f.roe)
             if v is not None:
                 f.roe = v
         elif k == "I":

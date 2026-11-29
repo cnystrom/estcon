@@ -6,6 +6,7 @@ import unittest
 
 from helpers import fresh, session, JOIN, Game
 from estcon import dropin
+from estcon.formats import DD
 
 
 def dropin_game(players=4):
@@ -16,6 +17,13 @@ def dropin_game(players=4):
 
 # After first_time join: login pause, name the homeworld, confirm.
 DROPIN_JOIN = ["j", "1", "y", "Alpha", "y", "", "Homeworld", "y"]
+
+
+def dock_destroyer(path):
+    """Put one destroyer in empire 1's home stardock so it can be commissioned."""
+    g = Game.load(path)
+    g.planets[g.player(1).home - 1].set_stardock(DD, 1)
+    g.save()
 
 
 def commands(out: str) -> list[str]:
@@ -141,3 +149,66 @@ class ClassicEnterUnchanged(unittest.TestCase):
         out = session(d, ["j", "", "n", "q"])
         self.assertIn('Invalid Input - Answer "Y" or "N".', out)
         self.assertTrue(all(pl.active == 0 for pl in Game.load(d).players))
+
+
+class RoeHelp(unittest.TestCase):
+    """? or H at both ROE prompts shows the 0-10 scale and then asks again."""
+
+    def test_question_mark_at_commission_shows_scale_then_sets_roe(self):
+        d = fresh()
+        dock_destroyer(d)
+        out = session(d, JOIN + [
+            "p", "c", "f", "1", "1", "0",        # commission the docked destroyer
+            "?", "7", "",                        # help, then ROE 7, then pause
+            "q", "q", "q", "y",
+        ])
+        self.assertIn("0-10, ? for help", out)
+        self.assertIn("Rules of engagement (0-10):", out)
+        self.assertIn("Never fight", out)
+        self.assertIn("defenceless", out)
+        self.assertIn("4:1", out)
+        self.assertIn("outgunned 3:1", out)   # ROE 9 = 1:3
+        self.assertIn("Always fight", out)
+        self.assertIn("system you own", out)
+        self.assertIn("10% strength", out)
+        # The scale was shown, then the prompt asked again and 7 was accepted.
+        self.assertGreater(out.count("? for help"), 1)
+        fleets = Game.load(d).fleets_of(1)
+        self.assertEqual(max(fleets, key=lambda f: f.number).roe, 7)
+
+    def test_h_at_change_roe_shows_scale_then_sets_roe(self):
+        d = fresh()
+        self.assertEqual(Game.load(d).fleet_by_number(1, 1).roe, 6)
+        out = session(d, JOIN + ["f", "c", "1", "r", "H", "8", "q", "q", "y"])
+        self.assertIn("New ROE (0-10, ? for help)", out)
+        self.assertIn("Rules of engagement (0-10):", out)
+        self.assertIn("4:1", out)
+        self.assertIn("Always fight", out)
+        self.assertIn("system you own", out)
+        self.assertIn("10% strength", out)
+        self.assertEqual(Game.load(d).fleet_by_number(1, 1).roe, 8)
+
+    def test_lowercase_h_also_shows_help(self):
+        d = fresh()
+        out = session(d, JOIN + ["f", "c", "1", "r", "h", "6", "q", "q", "y"])
+        self.assertIn("Rules of engagement (0-10):", out)
+        self.assertEqual(Game.load(d).fleet_by_number(1, 1).roe, 6)
+
+    def test_blank_enter_keeps_the_default_at_both_roe_prompts(self):
+        """Both prompts show a default in brackets; Enter keeps it."""
+        d = fresh()
+        dock_destroyer(d)
+        # Commission: default 6
+        out = session(d, JOIN + [
+            "p", "c", "f", "1", "1", "0",
+            "", "",             # keep default ROE 6, then pause
+            "q", "q", "q", "y",
+        ])
+        self.assertIn("0-10, ? for help", out)
+        self.assertNotIn("Rules of engagement (0-10):", out)  # no help requested
+        self.assertEqual(max(Game.load(d).fleets_of(1), key=lambda f: f.number).roe, 6)
+
+        # Change: default is the current ROE (still 6 on fleet 1)
+        d = fresh()
+        session(d, JOIN + ["f", "c", "1", "r", "", "q", "q", "y"])
+        self.assertEqual(Game.load(d).fleet_by_number(1, 1).roe, 6)
