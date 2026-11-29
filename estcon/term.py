@@ -158,6 +158,9 @@ class Term:
             t = self.token(prompt + hint).lower()
             if t == "" and default is not None:
                 return default
+            # drop-in: a blank Enter with no documented default cancels (No)
+            if t == "" and default is None and getattr(self, "cancel_on_blank", False):
+                return False
             if t[:1] == "y":
                 return True
             if t[:1] == "n":
@@ -171,6 +174,9 @@ class Term:
             t = self.token(f"{prompt}{d} -> ")
             if t == "" and default is not None:
                 return default
+            # drop-in: a blank Enter with no documented default cancels the order
+            if t == "" and allow_abort and getattr(self, "cancel_on_blank", False):
+                return None
             if allow_abort and t.lower() in ("a", "q"):
                 return None
             try:

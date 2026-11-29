@@ -316,6 +316,16 @@ there (see [Part 3](#part-3-what-is-different-from-v15)).
 You give commands by choosing from menus: type the option letter and press Enter.
 Every menu is listed in [Appendix C](#appendix-c-the-menus).
 
+In a drop-in game, a blank Enter at a submenu goes back one level (the same as
+`Q`), on the web, telnet and the BBS door. A blank Enter at an order prompt that
+has no documented default (a fleet number, a line number, "which empire")
+cancels that order and returns to the menu, with nothing recorded. At the main
+menu and the first-time menu, a blank Enter does nothing and never quits. In
+classic mode a blank Enter at a menu re-prompts, as in v1.5: `Q` is how you go
+back. Where a prompt already names a default in brackets (for example `[0]`,
+`[I]`, `[Y]`, `[Enter]=quit` on the starmap, or Enter for a random drop-in
+empire), that default is unchanged in every mode.
+
 **Options on every menu:**
 
 - `Q` quit: back to the previous menu. From the main menu, leaves the game.

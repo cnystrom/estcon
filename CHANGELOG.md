@@ -2,6 +2,11 @@
 
 All notable changes to Esterian Conquest 2.0. Dates are in America/Denver time.
 
+## Unreleased
+
+### Changed
+- **Drop-in: a blank Enter goes back up one menu.** At any submenu (GENERAL, PLANET, FLEET, BUILD, COMMISSION, MESSAGE, STARBASE) a blank Enter now returns to the menu above, the same on web, telnet and the BBS door. A blank Enter at an order prompt that has no documented default (for example a fleet number, or "which empire") cancels that order and returns to the menu, with nothing recorded. The main menu and the first-time menu still ignore a blank Enter, so it never quits. Classic mode is unchanged, matching v1.5 (Q goes back; a blank Enter at a menu re-prompts). Documented defaults are unchanged, including Enter for a random drop-in empire. IMPROVEMENTS 22.
+
 ## 2.2.0 - 2026-11-28
 
 ### Changed
