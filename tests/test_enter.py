@@ -1,6 +1,6 @@
 # EC 2.0 - public domain (Unlicense). See LICENSE.
-"""[IMPROVEMENTS 22] A blank Enter goes up one menu in drop-in, never quits
-the main menu, and still picks a random drop-in empire. Classic is unchanged."""
+"""[IMPROVEMENTS 22] A blank Enter goes up one menu, never quits
+the main menu, and still picks a random drop-in empire, in classic and drop-in."""
 import re
 import unittest
 
@@ -124,30 +124,67 @@ class DropInEnterGoesUp(unittest.TestCase):
         self.assertNotIn("is not a response", out)
 
 
-class ClassicEnterUnchanged(unittest.TestCase):
-    def test_blank_enter_at_planet_menu_reprompts_and_does_not_go_up(self):
+class ClassicEnterGoesUp(unittest.TestCase):
+    def test_blank_enter_at_planet_menu_goes_to_main(self):
         d = fresh()
-        # A blank Enter at PLANET stays there: B still opens the build menu.
-        # If Enter had gone to main, B would be the brief empire report.
-        out = session(d, JOIN + ["p", "", "b", "q", "q", "q", "y"])
+        # A blank Enter at PLANET goes to main: B is then the brief report,
+        # not the build menu.
+        out = session(d, JOIN + ["p", "", "q", "y"])
         cmds = commands(out)
         i = cmds.index("PLANET COMMAND")
-        self.assertEqual(cmds[i + 1], "PLANET COMMAND")  # re-prompted
-        self.assertIn("BUILD COMMAND", cmds)
-        self.assertIn("BUILD ON CURRENT PLANET", out)
+        self.assertEqual(cmds[i + 1], "MAIN COMMAND")
         self.assertEqual(out.count("Leave the game?"), 1)
+        self.assertNotIn("BUILD ON CURRENT PLANET", out)
+
+    def test_blank_enter_at_general_and_fleet_goes_to_main(self):
+        d = fresh()
+        out = session(d, JOIN + ["g", "", "f", "", "q", "y"])
+        cmds = commands(out)
+        self.assertEqual(
+            cmds[cmds.index("GENERAL COMMAND"):cmds.index("GENERAL COMMAND") + 2],
+            ["GENERAL COMMAND", "MAIN COMMAND"],
+        )
+        self.assertEqual(
+            cmds[cmds.index("FLEET COMMAND"):cmds.index("FLEET COMMAND") + 2],
+            ["FLEET COMMAND", "MAIN COMMAND"],
+        )
+
+    def test_blank_enter_at_build_goes_up_one_level(self):
+        d = fresh()
+        out = session(d, JOIN + ["p", "b", "", "", "q", "y"])
+        cmds = commands(out)
+        i = cmds.index("BUILD COMMAND")
+        self.assertEqual(cmds[i:i + 3], ["BUILD COMMAND", "PLANET COMMAND", "MAIN COMMAND"])
 
     def test_main_menu_enter_does_not_quit(self):
         d = fresh()
-        out = session(d, JOIN + ["", "q", "y"])
+        out = session(d, JOIN + ["", "", "g", "q", "q", "y"])
+        self.assertIn("GENERAL COMMAND", out)
         self.assertEqual(out.count("Leave the game?"), 1)
-        self.assertIn("MAIN COMMAND", out)
+        cmds = commands(out)
+        self.assertEqual(cmds[cmds.index("GENERAL COMMAND") - 1], "MAIN COMMAND")
 
-    def test_classic_join_yesno_still_requires_an_answer(self):
-        """Would you like to join the current game? has no default in classic."""
+    def test_blank_fleet_number_cancels_and_records_nothing(self):
         d = fresh()
-        out = session(d, ["j", "", "n", "q"])
-        self.assertIn('Invalid Input - Answer "Y" or "N".', out)
+        before = Game.load(d)
+        missions = [(f.number, f.mission, f.tx, f.ty) for f in before.fleets_of(1)]
+        out = session(d, JOIN + ["f", "o", "", "q", "q", "y"])
+        self.assertIn("Give orders to which fleet", out)
+        self.assertNotIn("Orders Received", out)
+        self.assertNotIn("NEW ORDERS", out)
+        after = Game.load(d)
+        # Join writes the handle and names the homeworld; fleet orders must not change.
+        self.assertEqual(
+            [(f.number, f.mission, f.tx, f.ty) for f in after.fleets_of(1)],
+            missions,
+        )
+
+    def test_classic_join_blank_enter_cancels_and_takes_nothing(self):
+        """Would you like to join the current game? has no default, so Enter cancels."""
+        d = fresh()
+        out = session(d, ["j", "", "q"])
+        self.assertNotIn('Invalid Input - Answer "Y" or "N".', out)
+        self.assertIn("FIRST TIME COMMAND", out)
         self.assertTrue(all(pl.active == 0 for pl in Game.load(d).players))
 
 

@@ -109,8 +109,8 @@ class Session:
         while True:
             k = t.token(t.c(BLACK, prompt, LGRAY) + " " + t.c(YELLOW, f"<-{keys}->") + " ").upper()[:1]
             if k == "":
-                # Classic (v1.5): a blank Enter re-prompts. Drop-in: go up one
-                # level, except at the main menu, where Enter must never quit.
+                # A blank Enter goes up one level, except at the main menu,
+                # where Enter must never quit (it just re-prompts).
                 if prompt != "MAIN COMMAND" and getattr(t, "cancel_on_blank", False):
                     return "Q"
                 continue
@@ -1756,10 +1756,10 @@ def play(path: str, t: Term, user: str, node: int = 1, wait: float | None = None
 def _play(lv: "live.Live", t: Term, user: str):
     g = lv.g
     t.user = user
-    # [IMPROVEMENTS 22] drop-in (and any later non-classic mode): a blank
-    # Enter at a submenu or an order prompt with no documented default goes
-    # back up. Classic keeps the original v1.5 behaviour (re-prompt).
-    t.cancel_on_blank = dropin.mode(g.path) != dropin.CLASSIC
+    # [IMPROVEMENTS 22] a blank Enter at a submenu or an order prompt with
+    # no documented default goes back up, in classic and drop-in. The main
+    # menu and first-time menu still ignore it, so it never quits.
+    t.cancel_on_blank = True
     emp = find_empire(g, user)
     returning = emp is not None
     try:
