@@ -10,7 +10,7 @@ from . import PRODUCT, __version__
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(prog="estcon", description=f"{PRODUCT} {__version__}")
+    ap = argparse.ArgumentParser(prog="estcon", description=f"{PRODUCT} ({__version__})")
     sub = ap.add_subparsers(dest="cmd", required=True)
     a = sub.add_parser("new", help="create a new game in a directory")
     a.add_argument("dir")

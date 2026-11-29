@@ -249,3 +249,13 @@ class RoeHelp(unittest.TestCase):
         d = fresh()
         session(d, JOIN + ["f", "c", "1", "r", "", "q", "q", "y"])
         self.assertEqual(Game.load(d).fleet_by_number(1, 1).roe, 6)
+
+
+class LoginBanner(unittest.TestCase):
+    def test_login_banner_says_22_not_20(self):
+        d = fresh()
+        out = session(d, JOIN + ["q", "y"])
+        self.assertIn("Esterian Conquest 2.2", out)
+        self.assertNotIn("Esterian Conquest 2.0", out)
+        self.assertNotIn("(version 2.2.0)", out)
+        self.assertNotIn("2.0  (version", out)

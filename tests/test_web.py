@@ -278,3 +278,49 @@ class ScoreboardPage(unittest.TestCase):
             finally:
                 srv.shutdown()
                 srv.server_close()
+
+class VisibleVersionLabels(unittest.TestCase):
+    """Player-facing web chrome and the login banner say 2.2, not 2.0."""
+
+    def test_play_page_and_scoreboard_say_22(self):
+        with tempfile.TemporaryDirectory() as d:
+            game = os.path.join(d, "game")
+            new_game(game, 4, 1)
+            app = web.App(game, os.path.join(d, "state"))
+            os.makedirs(app.state_dir)
+            srv = web.Server(("127.0.0.1", 0), web.make_handler(app))
+            threading.Thread(target=srv.serve_forever, daemon=True).start()
+            try:
+                host, port = srv.server_address
+                def get(path):
+                    s = socket.create_connection((host, port), timeout=5)
+                    s.sendall(f"GET {path} HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n".encode())
+                    chunks = b""
+                    while True:
+                        b = s.recv(65536)
+                        if not b:
+                            break
+                        chunks += b
+                    s.close()
+                    return chunks.decode()
+                play = get("/play/")
+                self.assertIn(" 200 ", play.split("\r\n")[0])
+                self.assertIn("Play Esterian Conquest 2.2", play)
+                self.assertIn("&larr; Esterian Conquest 2.2", play)
+                self.assertIn("mode of EC 2.2.", play)
+                self.assertIn("EC 2.2 can also play", play)
+                self.assertIn("Esterian Conquest 2.2 is a public-domain", play)
+                self.assertNotIn("Esterian Conquest 2.0", play)
+                self.assertNotIn("EC 2.0", play)
+                scores = get("/play/scores/")
+                self.assertIn(" 200 ", scores.split("\r\n")[0])
+                self.assertIn("Scoreboard — Esterian Conquest 2.2", scores)
+                self.assertIn("Esterian Conquest · 2.2", scores)
+                self.assertIn("Esterian Conquest<span>2.2</span>", scores)
+                self.assertIn("Esterian Conquest 2.2 is a public-domain", scores)
+                self.assertNotIn("Esterian Conquest 2.0", scores)
+                self.assertNotIn("Esterian Conquest · 2.0", scores)
+                self.assertNotIn("<span>2.0</span>", scores)
+            finally:
+                srv.shutdown()
+                srv.server_close()

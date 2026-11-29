@@ -48,7 +48,7 @@ Would you like to join the current game? Y/N -> y
 Enter the name of your empire (up to 20 characters) --> Nystromia
 "Nystromia" <- Is this correct? [Y]/N -> y
 
-Esterian Conquest 2.0  (version 2.2.0)
+Esterian Conquest 2.2
 A clean-room re-creation, compatible with Esterian Conquest 1.5 game files.
 Public domain (Unlicense).
 
@@ -330,7 +330,7 @@ Would you like to join the current game? Y/N -> y
 Enter the name of your empire (up to 20 characters) --> Barbaria
 "Barbaria" <- Is this correct? [Y]/N -> y
 
-Esterian Conquest 2.0  (version 2.2.0)
+Esterian Conquest 2.2
 A clean-room re-creation, compatible with Esterian Conquest 1.5 game files.
 Public domain (Unlicense).
 

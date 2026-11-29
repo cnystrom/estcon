@@ -7,7 +7,7 @@ import textwrap
 
 from . import rules as R
 from . import compat, dropin, helptext, live, maint, sysop
-from . import SHORT, PRODUCT, __version__
+from . import PRODUCT
 from .formats import (DD, CA, BB, SC, TT, ET, SB, ARMY, GB, UNIT_NAMES, UNIT_PLURALS,
                       UNIT_COST, SHIP_SPEED, Fleet, Planet)
 from .state import Game, ordinal, fill_intel, MAX_FLEETS
@@ -168,7 +168,7 @@ class Session:
     def login(self):
         t, g = self.t, self.g
         t.cls()
-        t.line(t.c(LCYAN, f"{PRODUCT}  (version {__version__})"))
+        t.line(t.c(LCYAN, PRODUCT))
         t.line("A clean-room re-creation, compatible with Esterian Conquest 1.5 game files.")
         t.line("Public domain (Unlicense).")
         t.nl()
@@ -1777,7 +1777,7 @@ def _play(lv: "live.Live", t: Term, user: str):
             emp = find_empire(g, user)
         if emp is None:
             t.cls()
-            t.line(t.c(LCYAN, f"{PRODUCT}  (version {__version__})"))
+            t.line(t.c(LCYAN, PRODUCT))
             lost = dropin.taken_record(g.path, user) if dropin.mode(g.path) == dropin.DROPIN else None
             if lost:
                 dropin.announce_taken(t, lost)

@@ -5,6 +5,7 @@ All notable changes to Esterian Conquest 2.0. Dates are in America/Denver time.
 ## Unreleased
 
 ### Changed
+- **Visible labels say 2.2, not 2.0.** The play page back-link, titles, scoreboard header and footer, and the in-game login banner now read Esterian Conquest 2.2 (the banner no longer also prints `(version 2.2.0)`). Docs, the changelog, and the rankings-file title ("EC 2.0: Player Rankings") are unchanged.
 - **A blank Enter goes back up one menu.** At any submenu (GENERAL, PLANET, FLEET, BUILD, COMMISSION, MESSAGE, STARBASE) a blank Enter now returns to the menu above, in classic and drop-in, on the web, telnet and the BBS door. A blank Enter at an order prompt that has no documented default (for example a fleet number, or "which empire") cancels that order and returns to the menu, with nothing recorded. The main menu and the first-time menu still ignore a blank Enter, so it never quits. Documented defaults are unchanged, including Enter for a random drop-in empire. IMPROVEMENTS 22.
 - **ROE help at the prompt.** When commissioning a combat fleet, or changing a fleet's ROE (`C` then `R` on the FLEET menu), the prompt offers `? for help`. `?` or `H` prints the 0-10 scale (never fight, defenceless only, 4:1 down to 1:3, always fight), notes that a fleet in a system you own engages regardless of ROE and that mixed warship fleets get +10% strength per extra type, and asks again. A blank Enter keeps the default shown in brackets (6 when commissioning, the current ROE when changing). IMPROVEMENTS 23.
 
