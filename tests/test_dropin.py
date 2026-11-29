@@ -2,8 +2,11 @@
 """[IMPROVEMENTS 18] Game modes: classic (original) and drop-in."""
 import unittest
 
+import random
+
 from helpers import fresh, session, JOIN, Game
 from estcon import config, dropin, maint
+from estcon.ai import AI_EMPIRE_NAMES, is_stock_ai_name
 
 
 def dropin_game(players=4):
@@ -81,11 +84,16 @@ class DropInMode(unittest.TestCase):
         out = session(d, ["q", "y"], user="ANN")
         self.assertIn('you are "Gamma"', out)
 
-    def test_enter_picks_random_and_list_says_computer(self):
+    def test_enter_picks_random_and_list_shows_computer_empires(self):
         d = dropin_game()
+        named = [pl.name for pl in Game.load(d).players]
+        self.assertTrue(all(n in AI_EMPIRE_NAMES for n in named))
         out = session(d, ["l", "j", "2", "y", "Beta", "y", "", "B", "y", "q", "y"], user="BOB")
         self.assertIn("open: join to take it over", out)
         self.assertIn("[Enter = a random one]", out)
+        self.assertIn("Empire #2 (run by the computer) has:", out)
+        # The join list shows the unique catalog names, not a generic "Rogues".
+        self.assertTrue(any(n in out for n in named))
         self.assertEqual(Game.load(d).player(2).handle.strip(), "BOB")
 
     def test_random_pick_is_from_the_list(self):
@@ -196,6 +204,61 @@ class Standings(unittest.TestCase):
         data = dropin.standings(Game.load(d))
         self.assertEqual(data["mode"], "classic")
         self.assertTrue(all(r["run_by"] == "open" for r in data["rows"]))
+
+
+
+class ComputerEmpireNames(unittest.TestCase):
+    def test_enable_assigns_unique_catalog_names(self):
+        d = fresh(players=4)
+        g = Game.load(d)
+        g.player(1).active = 1
+        g.player(1).name = "Cygnus Collective"
+        g.save()
+        n = dropin.computerize(g, rng=random.Random(4))
+        g.save()
+        self.assertEqual(n, 3)
+        names = [g.player(e).name for e in (2, 3, 4)]
+        self.assertEqual(len(set(names)), 3)
+        self.assertTrue(all(n in AI_EMPIRE_NAMES and len(n) <= 20 for n in names))
+        self.assertNotIn("Cygnus Collective", names)
+        self.assertEqual(g.player(1).name, "Cygnus Collective")
+        self.assertTrue(all(g.player(e).active == dropin.ROGUE for e in (2, 3, 4)))
+
+    def test_enable_25_player_galaxy_assigns_24_unique_names(self):
+        d = fresh(players=25)
+        g = Game.load(d)
+        g.player(1).active = 1
+        g.player(1).name = "Crayon Empire"
+        g.save()
+        self.assertEqual(dropin.computerize(g, rng=random.Random(8)), 24)
+        g.save()
+        names = [g.player(e).name for e in range(2, 26)]
+        self.assertEqual(len(names), 24)
+        self.assertEqual(len(set(n.casefold() for n in names)), 24)
+        self.assertTrue(all(len(n) <= 20 for n in names))
+        self.assertTrue(all(is_stock_ai_name(n) for n in names))
+        self.assertEqual(g.player(1).name, "Crayon Empire")
+        self.assertNotIn("crayon empire", {n.casefold() for n in names})
+
+    def test_legacy_rogues_saves_are_still_takeable(self):
+        # Existing PLAYER.DAT rows named "Rogues" stay computer-run seats.
+        d = dropin_game()
+        g = Game.load(d)
+        for pl in g.players:
+            pl.name = "Rogues"
+        g.save()
+        cands = dropin.computer_empires(g)
+        self.assertEqual(len(cands), 4)
+        self.assertTrue(all(c["name"] == "Rogues" for c in cands))
+        rows = dropin.standings(g)["rows"]
+        self.assertTrue(all(r["run_by"] == "computer" and r["name"] == "Rogues" for r in rows))
+        out = session(d, ["j", "1", "y", "Alpha", "y", "", "Home", "y", "q", "y"], user="ANN")
+        self.assertIn("Empire #1 (run by the computer) has:", out)
+        self.assertIn("Rogues", out)
+        g = Game.load(d)
+        self.assertEqual((g.player(1).active, g.player(1).name), (1, "Alpha"))
+        self.assertTrue(all(g.player(e).active == dropin.ROGUE and g.player(e).name == "Rogues"
+                            for e in (2, 3, 4)))
 
 
 if __name__ == "__main__":

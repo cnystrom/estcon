@@ -267,7 +267,11 @@ class ComputerPlayTest(unittest.TestCase):
         g0.save()
         g = maint.close(d, write_rankings=False)
         self.assertEqual([pl.active for pl in g.players], [1, 255, 255, 255])
-        self.assertEqual(g.player(2).name, "Rogues")
+        from estcon.ai import AI_EMPIRE_NAMES
+        names = [g.player(e).name for e in (2, 3, 4)]
+        self.assertEqual(len(set(names)), 3)
+        self.assertTrue(all(n in AI_EMPIRE_NAMES and len(n) <= 20 for n in names))
+        self.assertNotIn(g.player(1).name, names)
         p = g.planets[g.player(2).home - 1]
         self.assertEqual(g.intel_for(2, g.planet_no(p)).year, g.year - 1)
 

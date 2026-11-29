@@ -1611,11 +1611,13 @@ def stamp_setup(g: Game, prev: dict | None = None):
 
 
 def close(path: str, seed: int | None = None, backup: bool = True,
-          write_rankings: bool = True, log: bool = True) -> Game:
+          write_rankings: bool = True, log: bool = True, rng=None) -> Game:
     """ECMAINT /C [DOC]: close the game, making every unclaimed empire
-    computer-run. [OBS tF-t1] PLAYER byte 0 becomes 255 and the name
-    "Rogues"; no year is played, but every owned world's record in its
-    owner's intelligence database is refreshed with last year's stamp."""
+    computer-run. [OBS tF-t1] PLAYER byte 0 becomes 255; each of those
+    empires is given a unique name from ai.AI_EMPIRE_NAMES (older saved
+    games may still say "Rogues"). No year is played, but every owned
+    world's record in its owner's intelligence database is refreshed
+    with last year's stamp."""
     g = Game.load(path)
     if log:
         seed = new_seed() if seed is None else seed
@@ -1623,10 +1625,12 @@ def close(path: str, seed: int | None = None, backup: bool = True,
         turnlog.snapshot(path, g.year)
     if backup:
         g.backup()
-    for pl in g.players:
-        if not pl.active:
-            pl.active = Turn.ROGUE
-            pl.name = "Rogues"
+    used = [pl.name for pl in g.players if pl.active]
+    targets = [pl for pl in g.players if not pl.active]
+    names = ai.pick_ai_empire_names(len(targets), used_names=used, rng=rng)
+    for pl, name in zip(targets, names):
+        pl.active = Turn.ROGUE
+        pl.name = name
     for pno, p in enumerate(g.planets, 1):
         if p.owner:
             fill_intel(g, g.intel_for(p.owner, pno), p, full=True, year=g.year - 1)

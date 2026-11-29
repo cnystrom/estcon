@@ -5,7 +5,8 @@ Two modes, set per game in EC2.CFG ("mode"):
 
 * classic (default): the original BBS rules.  Unclaimed empires sit idle
   (civil disorder) until the sysop closes the game (maint --close, ECMAINT
-  /C); then they become computer-run "Rogues" and nobody can join after that.
+  /C); then they become computer-run (unique names from the AI empire
+  catalog) and nobody can join after that.
 * drop-in: every unclaimed empire is computer-run from the start (the same
   rogue/autopilot code the turn program uses after /C, at the game's
   difficulty), and a newcomer who joins takes over one of them mid-game:
@@ -25,10 +26,11 @@ alive); the previous owner is told, and can take over a different
 computer-run empire.  Their name and PIN still work.
 
 The chosen empire's stale computer state is cleared on a newcomer's
-takeover: the "Rogues" name, the rogues' ROE 10 on its fleets (back to 6,
-the starting ROE), its enemy declarations, and any old reports and
-messages; its intelligence on its own worlds is refreshed to this year.
-From then on it is a normal player empire and gets reports at every turn."""
+takeover: the computer-assigned empire name, the rogues' ROE 10 on its
+fleets (back to 6, the starting ROE), its enemy declarations, and any
+old reports and messages; its intelligence on its own worlds is
+refreshed to this year. From then on it is a normal player empire and
+gets reports at every turn."""
 from __future__ import annotations
 
 import json
@@ -36,6 +38,7 @@ import os
 import random
 
 from . import config
+from .ai import pick_ai_empire_names
 
 CLASSIC, DROPIN = "classic", "drop-in"
 MODES = (CLASSIC, DROPIN)
@@ -65,20 +68,22 @@ def idle_turns(path: str) -> int:
     return 3 if mode(path) == DROPIN else 0
 
 
-def computerize(g) -> int:
+def computerize(g, rng=None) -> int:
     """Make every unclaimed empire computer-run, as ECMAINT /C does, but
-    the game stays open. Returns how many changed. Caller saves."""
+    the game stays open. Each newly computer-run empire gets a unique
+    name from the AI catalog (older saved games may still say "Rogues").
+    Returns how many changed. Caller saves."""
     from .state import fill_intel
-    n = 0
-    for e, pl in enumerate(g.players, 1):
-        if not pl.active:
-            pl.active = ROGUE
-            pl.name = "Rogues"
-            n += 1
-            for pno, p in enumerate(g.planets, 1):
-                if p.owner == e:
-                    fill_intel(g, g.intel_for(e, pno), p, full=True, year=g.year - 1)
-    return n
+    used = [pl.name for pl in g.players if pl.active]
+    targets = [(e, pl) for e, pl in enumerate(g.players, 1) if not pl.active]
+    names = pick_ai_empire_names(len(targets), used_names=used, rng=rng)
+    for (e, pl), name in zip(targets, names):
+        pl.active = ROGUE
+        pl.name = name
+        for pno, p in enumerate(g.planets, 1):
+            if p.owner == e:
+                fill_intel(g, g.intel_for(e, pno), p, full=True, year=g.year - 1)
+    return len(targets)
 
 
 def set_mode(path: str, new: str) -> dict:
@@ -299,8 +304,10 @@ def _join(g, t, user, rng, lv):
     t.nl()
     t.line("Empire  Name                    Worlds  Production  Points  Fleets  Ships")
     for c in cands:
-        label = (c["name"][:22] if c["name"] != "Rogues" else "(computer)")
-        t.line(f"{c['e']:>6}  {label:<22}  {c['worlds']:>6}  {c['prod']:>10}  "
+        # List by empire number and the seat's actual name (catalog name,
+        # a human name on a lapsed empire, or the legacy "Rogues").
+        # Computer-run seats are those in computer_empires(), not a name check.
+        t.line(f"{c['e']:>6}  {c['name'][:22]:<22}  {c['worlds']:>6}  {c['prod']:>10}  "
                f"{c['stored']:>6}  {c['fleets']:>6}  {c['ships']:>5}")
     t.nl()
     ids = {c["e"]: c for c in cands}

@@ -17,12 +17,115 @@ The computer only uses what its own database knows about other worlds.
 Everything is stored in the normal data files; nothing new is written."""
 from __future__ import annotations
 
+import random
+
 from . import rules as R
 from .formats import DD, CA, BB, SC, TT, ET, SB, ARMY, GB, UNIT_COST
 from .state import MAX_FLEETS
 
 LEVELS = ("classic", "easy", "normal", "hard")
 RANK = {name: i for i, name in enumerate(LEVELS)}
+
+# Catalog of computer-empire names (each fits Player.name = PStr(27, 20)).
+# Older saved games may still have the legacy name "Rogues".
+LEGACY_AI_NAME = "Rogues"
+AI_EMPIRE_NAMES = (
+    "Esterian Hegemony",
+    "Stellar Concord",
+    "Iron Syndicate",
+    "Valkyrie Directorate",
+    "Orion Dominion",
+    "Cygnus Collective",
+    "Draconis Imperium",
+    "Aurelian League",
+    "Vega Freeholds",
+    "Solari Covenant",
+    "Kestrel Armada",
+    "Nebula Consortium",
+    "Hyperion Ascendancy",
+    "Centauri Republic",
+    "Obsidian Compact",
+    "Altair Sovereign",
+    "Polaris Federation",
+    "Helios Combine",
+    "Taurus Vanguard",
+    "Lyra Star Empire",
+)
+
+
+def _ai_name_variant(base: str, generation: int) -> str:
+    """generation 1 is the catalog name; 2 appends " II", staying <= 20 characters."""
+    if generation <= 1:
+        return base
+    if generation == 2:
+        suffix = " II"
+        return f"{base[:17].rstrip()}{suffix}"
+    suffixes = {3: " III", 4: " IV", 5: " V"}
+    suffix = suffixes.get(generation, f" {generation}")
+    room = max(1, 20 - len(suffix))
+    return f"{base[:room].rstrip()}{suffix}"
+
+
+def is_stock_ai_name(name: str) -> bool:
+    """True for a catalog name, a generated suffix variant, or the legacy 'Rogues'."""
+    n = (name or "").strip()
+    if not n:
+        return False
+    key = n.casefold()
+    if key == LEGACY_AI_NAME.casefold():
+        return True
+    for base in AI_EMPIRE_NAMES:
+        for gen in range(1, 6):
+            if _ai_name_variant(base, gen).casefold() == key:
+                return True
+    return False
+
+
+def pick_ai_empire_names(count, used_names=(), rng=None):
+    """Return `count` unique catalog names, skipping any already in use.
+
+    Names already used by existing or human empires are excluded
+    (case-insensitive). If more names are needed than the 20-name catalog
+    can supply, later names append " II" (then " III", ...) while staying
+    at most 20 characters.
+    """
+    count = int(count)
+    if count <= 0:
+        return []
+    rng = random if rng is None else rng
+    used = {(n or "").strip().casefold() for n in used_names if (n or "").strip()}
+
+    def take(name: str) -> bool:
+        key = name.casefold()
+        if not name or len(name) > 20 or key in used:
+            return False
+        used.add(key)
+        return True
+
+    out = []
+    pool = [n for n in AI_EMPIRE_NAMES if n.casefold() not in used]
+    rng.shuffle(pool)
+    for name in pool:
+        if len(out) >= count:
+            break
+        if take(name):
+            out.append(name)
+
+    generation = 2
+    while len(out) < count and generation <= 5:
+        bases = list(AI_EMPIRE_NAMES)
+        rng.shuffle(bases)
+        for base in bases:
+            if len(out) >= count:
+                break
+            name = _ai_name_variant(base, generation)
+            if take(name):
+                out.append(name)
+        generation += 1
+
+    if len(out) < count:
+        raise ValueError(f"could not invent {count} unique AI empire names")
+    return out
 
 
 def dist(a, b) -> float:

@@ -2,11 +2,14 @@
 """[IMPROVEMENTS 17] difficulty levels for computer-run empires."""
 import io
 import os
+import random
 import tempfile
 import unittest
 from contextlib import redirect_stdout
 
 from estcon import config, maint
+from estcon.ai import (AI_EMPIRE_NAMES, LEGACY_AI_NAME, is_stock_ai_name,
+                       pick_ai_empire_names)
 from estcon.state import new_game, Game
 from estcon.__main__ import main
 
@@ -21,7 +24,9 @@ def game(level, seed, players=4):
     new_game(d, players, seed)
     if level:
         config.save(d, difficulty=level)
-    maint.close(d, write_rankings=False, log=False)     # every empire is a rogue
+    # Seed the name shuffle so two games closed with the same seed stay
+    # byte-identical (PLAYER.DAT stores the computer empire names).
+    maint.close(d, write_rankings=False, log=False, rng=random.Random(seed))
     return d
 
 
@@ -89,3 +94,66 @@ class DifficultyTest(unittest.TestCase):
         self.assertEqual(config.difficulty(d), "hard")
         config.save(d, difficulty="impossible")          # hand-edited nonsense
         self.assertEqual(config.difficulty(d), "classic")
+
+
+class AIEmpireNames(unittest.TestCase):
+    def test_catalog_fits_the_player_name_field(self):
+        self.assertEqual(len(AI_EMPIRE_NAMES), 20)
+        self.assertEqual(len(set(AI_EMPIRE_NAMES)), 20)
+        self.assertTrue(all(1 <= len(n) <= 20 for n in AI_EMPIRE_NAMES))
+
+    def test_pick_skips_used_names_case_insensitively(self):
+        used = ["stellar concord", "IRON SYNDICATE", "Alpha"]
+        names = pick_ai_empire_names(5, used_names=used, rng=random.Random(1))
+        self.assertEqual(len(names), 5)
+        self.assertEqual(len(set(n.casefold() for n in names)), 5)
+        self.assertTrue(all(n in AI_EMPIRE_NAMES and len(n) <= 20 for n in names))
+        taken = {u.casefold() for u in used}
+        self.assertTrue(all(n.casefold() not in taken for n in names))
+
+    def test_twenty_four_names_are_unique_and_fit(self):
+        names = pick_ai_empire_names(24, rng=random.Random(2))
+        self.assertEqual(len(names), 24)
+        self.assertEqual(len(set(n.casefold() for n in names)), 24)
+        self.assertTrue(all(len(n) <= 20 for n in names))
+        self.assertEqual(sum(n in AI_EMPIRE_NAMES for n in names), 20)
+        self.assertEqual(sum(n.endswith(" II") for n in names), 4)
+        self.assertTrue(all(is_stock_ai_name(n) for n in names))
+        self.assertTrue(is_stock_ai_name(LEGACY_AI_NAME))
+        self.assertFalse(is_stock_ai_name("Crayon Empire"))
+        self.assertFalse(is_stock_ai_name("Alpha"))
+
+    def test_close_assigns_unique_catalog_names_avoiding_humans(self):
+        d = tempfile.mkdtemp(prefix="estcon-ai-")
+        new_game(d, 4, 11)
+        g = Game.load(d)
+        g.player(1).active = 1
+        g.player(1).name = "Stellar Concord"   # already uses a catalog name
+        g.save()
+        g = maint.close(d, write_rankings=False, log=False, rng=random.Random(3))
+        names = [g.player(e).name for e in (2, 3, 4)]
+        self.assertEqual(len(set(n.casefold() for n in names)), 3)
+        self.assertTrue(all(n in AI_EMPIRE_NAMES and len(n) <= 20 for n in names))
+        self.assertNotIn("Stellar Concord", names)
+        self.assertEqual(g.player(1).name, "Stellar Concord")
+
+    def test_close_25_player_galaxy_assigns_24_unique_names(self):
+        d = tempfile.mkdtemp(prefix="estcon-ai-")
+        new_game(d, 25, 5)
+        g = Game.load(d)
+        g.player(1).active = 1
+        g.player(1).name = "Crayon Empire"
+        g.save()
+        g = maint.close(d, write_rankings=False, log=False, rng=random.Random(9))
+        names = [g.player(e).name for e in range(2, 26)]
+        self.assertEqual(g.player(1).name, "Crayon Empire")
+        self.assertEqual(len(names), 24)
+        self.assertEqual(len(set(n.casefold() for n in names)), 24)
+        self.assertTrue(all(len(n) <= 20 for n in names))
+        self.assertTrue(all(is_stock_ai_name(n) for n in names))
+        self.assertNotIn("crayon empire", {n.casefold() for n in names})
+        self.assertEqual([pl.active for pl in g.players], [1] + [255] * 24)
+
+
+if __name__ == "__main__":
+    unittest.main()
