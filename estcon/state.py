@@ -11,8 +11,70 @@ from .formats import (read_bytes, write_bytes, Planet, Player, Fleet, Base, Mess
                       DD, CA, ET)
 
 START_YEAR = 3000
-GRID = {4: 18, 9: 27, 16: 36, 25: 45}
+GRID = {4: 18, 9: 27, 16: 36, 25: 45}  # classic default pairing
+GALAXY_SIZES = (18, 27, 36, 45)
+MIN_PLAYERS, MAX_PLAYERS = 2, 25
+HOME_SEPARATION = 4
 MAX_FLEETS = 500
+
+
+def min_galaxy_for(players: int, separation: int = HOME_SEPARATION) -> int:
+    """Smallest square map that can pack `players` homeworlds `separation` apart."""
+    players = max(1, int(players))
+    k = 1
+    while k * k < players:
+        k += 1
+    return 1 + (k - 1) * separation
+
+
+def default_galaxy_size(players: int) -> int:
+    """Classic EC1 pairing when the caller does not pick a map size."""
+    if players in GRID:
+        return GRID[players]
+    for cap, size in ((4, 18), (9, 27), (16, 36), (25, 45)):
+        if players <= cap:
+            return size
+    return 45
+
+
+def resolve_galaxy_size(players: int, size: int | None = None) -> int:
+    """Validate a (players, map size) pair. ``size`` defaults to the classic pairing."""
+    if not (MIN_PLAYERS <= int(players) <= MAX_PLAYERS):
+        raise ValueError("players must be between 2 and 25")
+    if size is None:
+        size = default_galaxy_size(int(players))
+    size = int(size)
+    if size not in GALAXY_SIZES:
+        raise ValueError("map size must be 18, 27, 36 or 45")
+    need = min_galaxy_for(int(players))
+    if size < need:
+        raise ValueError(
+            f"A {size}×{size} galaxy is too small for {players} empires "
+            f"(need at least {need}×{need})"
+        )
+    return size
+
+
+def _place_homes(rng, n: int, players: int, min_sep: int = HOME_SEPARATION):
+    """Place homeworlds at least ``min_sep`` Chebyshev sectors apart."""
+    homes = []
+    for _ in range(max(4000, players * 800)):
+        c = (rng.randint(1, n), rng.randint(1, n))
+        if all(max(abs(c[0] - h[0]), abs(c[1] - h[1])) >= min_sep for h in homes):
+            homes.append(c)
+            if len(homes) == players:
+                return homes
+    cells = [(x, y) for y in range(1, n + 1) for x in range(1, n + 1)]
+    rng.shuffle(cells)
+    homes = []
+    for c in cells:
+        if all(max(abs(c[0] - h[0]), abs(c[1] - h[1])) >= min_sep for h in homes):
+            homes.append(c)
+            if len(homes) == players:
+                return homes
+    raise ValueError(
+        f"Cannot place {players} homeworlds on a {n}×{n} map with spacing {min_sep}."
+    )
 
 
 def ordinal(n: int) -> str:
@@ -107,6 +169,13 @@ class Game:
 
     @property
     def size(self) -> int:
+        # Classic games leave CONQUEST.DAT bytes 3..9 as 1 and infer size from
+        # the player count. A custom map stores the edge length in byte 3
+        # (18, 27, 36 or 45) so the turn engine and the original player
+        # program stay coordinated without changing the 10-byte layout.
+        stored = self.conquest.raw[3]
+        if stored in GALAXY_SIZES:
+            return int(stored)
         return GRID.get(self.nplayers, 18)
 
     def player(self, emp: int) -> Player:
@@ -457,25 +526,29 @@ def galaxy_map(g: Game) -> str:
 
 
 # ---------------------------------------------------------------- new game
-def new_game(path: str, players: int = 4, seed: int | None = None) -> Game:
-    """Create a fresh game, as the sysop utility's initialize does."""
-    if players not in GRID:
-        raise ValueError("players must be 4, 9, 16 or 25")
+def new_game(path: str, players: int = 4, seed: int | None = None,
+             size: int | None = None, map_size: int | None = None) -> Game:
+    """Create a fresh game, as the sysop utility's initialize does.
+
+    ``size`` / ``map_size`` is an optional galaxy edge length (18, 27, 36 or
+    45). When omitted, the classic EC1 pairing is used (4→18, 9→27, 16→36,
+    25→45; other legal 2–25 counts pick the next classic bucket). Classic
+    pairings still write CONQUEST.DAT bytes 3..9 as 1, so existing games
+    stay byte-identical.
+    """
+    n = resolve_galaxy_size(players, size if size is not None else map_size)
     rng = random.Random(seed)
-    n = GRID[players]
     g = Game(path)
     g.conquest.year = START_YEAR
     g.conquest.players = players
     g.conquest.raw[3:10] = bytes([1] * 7)
+    if n != GRID.get(players, 18):
+        g.conquest.raw[3] = n
 
     # [OURS] placement: 5 systems per player, homeworlds at least 4 apart
     cells = set()
-    homes = []
-    while len(homes) < players:
-        c = (rng.randint(1, n), rng.randint(1, n))
-        if all(max(abs(c[0] - h[0]), abs(c[1] - h[1])) >= 4 for h in homes):
-            homes.append(c)
-            cells.add(c)
+    homes = _place_homes(rng, n, players)
+    cells.update(homes)
     while len(cells) < 5 * players:
         cells.add((rng.randint(1, n), rng.randint(1, n)))
     order = sorted(cells, key=lambda c: (c[1], c[0]))
