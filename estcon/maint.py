@@ -1622,8 +1622,10 @@ def close(path: str, seed: int | None = None, backup: bool = True,
           write_rankings: bool = True, log: bool = True, rng=None) -> Game:
     """ECMAINT /C [DOC]: close the game, making every unclaimed empire
     computer-run. [OBS tF-t1] PLAYER byte 0 becomes 255; each of those
-    empires is given a unique name from ai.AI_EMPIRE_NAMES (older saved
-    games may still say "Rogues") and a hidden strategy (EC2.CFG). No year is played, but every owned
+    empires is given a unique name from ai.AI_EMPIRE_NAMES and a hidden
+    strategy (EC2.CFG). Computer-run seats already named "Rogues" in an
+    older save are renamed on the next nightly turn (ai.rename_legacy_names).
+    No year is played, but every owned
     world's record in its owner's intelligence database is refreshed
     with last year's stamp."""
     g = Game.load(path)
@@ -1692,6 +1694,10 @@ def _run(path, years, seed, backup, write_rankings, turn_cls, log) -> Game:
         g.compact_bases()
     from . import dropin
     dropin.lapse_idle(g)                                           # [IMPROVEMENTS 18]
+    # Older saves may still call every computer empire "Rogues"; rename
+    # those seats now. A derived stream so a logged turn replay matches.
+    name_rng = random.Random(None if seed is None else seed * 7919 + g.year + 17)
+    ai.rename_legacy_names(g, rng=name_rng)
     stamp_setup(g, prev)
     g.save()
     if log:

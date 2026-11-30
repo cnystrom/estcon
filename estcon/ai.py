@@ -142,6 +142,34 @@ def pick_ai_empire_names(count, used_names=(), rng=None):
     return out
 
 
+# Same value as dropin.ROGUE / maint.Turn.ROGUE (PLAYER.DAT active byte).
+_ROGUE = 255
+
+
+def rename_legacy_names(g, rng=None) -> int:
+    """Give each computer-run empire still named 'Rogues' a unique catalog name.
+
+    Older saved games were computerized before the catalog existed, so every
+    computer seat may still say 'Rogues'. This renames those seats only.
+    Player empires (including lapsed ones that kept their human name) are
+    not touched, even if a player called their empire 'Rogues'. Computer
+    empires that already have a catalog name are left alone. Returns how
+    many were renamed. Caller saves.
+    """
+    targets = []
+    used = []
+    for pl in g.players:
+        name = (pl.name or "").strip()
+        if pl.active == _ROGUE and name.casefold() == LEGACY_AI_NAME.casefold():
+            targets.append(pl)
+        elif name:
+            used.append(name)
+    names = pick_ai_empire_names(len(targets), used_names=used, rng=rng)
+    for pl, name in zip(targets, names):
+        pl.name = name
+    return len(targets)
+
+
 # ------------------------------------------------------------ strategies
 AI_STRATEGIES = (
     "peaceful",

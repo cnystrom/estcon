@@ -6,7 +6,7 @@ import random
 
 from helpers import fresh, session, JOIN, Game
 from estcon import config, dropin, maint
-from estcon.ai import AI_EMPIRE_NAMES, is_stock_ai_name
+from estcon.ai import AI_EMPIRE_NAMES, is_stock_ai_name, rename_legacy_names
 
 
 def dropin_game(players=4):
@@ -258,6 +258,28 @@ class ComputerEmpireNames(unittest.TestCase):
         g = Game.load(d)
         self.assertEqual((g.player(1).active, g.player(1).name), (1, "Alpha"))
         self.assertTrue(all(g.player(e).active == dropin.ROGUE and g.player(e).name == "Rogues"
+                            for e in (2, 3, 4)))
+
+    def test_legacy_rogues_stay_takeable_after_rename(self):
+        d = dropin_game()
+        g = Game.load(d)
+        for pl in g.players:
+            pl.name = "Rogues"
+        n = rename_legacy_names(g, rng=random.Random(5))
+        g.save()
+        self.assertEqual(n, 4)
+        cands = dropin.computer_empires(g)
+        self.assertEqual(len(cands), 4)
+        names = [c["name"] for c in cands]
+        self.assertEqual(len(set(names)), 4)
+        self.assertTrue(all(n in AI_EMPIRE_NAMES for n in names))
+        self.assertNotIn("Rogues", names)
+        out = session(d, ["j", "1", "y", "Alpha", "y", "", "Home", "y", "q", "y"], user="ANN")
+        self.assertIn("Empire #1 (run by the computer) has:", out)
+        self.assertIn(g.player(1).name, out)
+        g = Game.load(d)
+        self.assertEqual((g.player(1).active, g.player(1).name), (1, "Alpha"))
+        self.assertTrue(all(g.player(e).active == dropin.ROGUE and g.player(e).name in AI_EMPIRE_NAMES
                             for e in (2, 3, 4)))
 
 

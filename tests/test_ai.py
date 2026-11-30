@@ -9,7 +9,7 @@ from contextlib import redirect_stdout
 
 from estcon import config, maint
 from estcon.ai import (AI_EMPIRE_NAMES, LEGACY_AI_NAME, is_stock_ai_name,
-                       pick_ai_empire_names)
+                       pick_ai_empire_names, rename_legacy_names)
 from estcon.state import new_game, Game
 from estcon.__main__ import main
 
@@ -158,6 +158,66 @@ class AIEmpireNames(unittest.TestCase):
         self.assertTrue(all(is_stock_ai_name(n) for n in names))
         self.assertNotIn("crayon empire", {n.casefold() for n in names})
         self.assertEqual([pl.active for pl in g.players], [1] + [255] * 24)
+
+    def test_rename_legacy_names_only_touches_rogue_seats(self):
+        d = tempfile.mkdtemp(prefix="estcon-ai-")
+        new_game(d, 9, 1)
+        g = Game.load(d)
+        g.player(1).active, g.player(1).name = 1, "Crayon Empire"
+        g.player(3).active, g.player(3).name = 1, "Graxis"
+        g.player(2).active, g.player(2).name = 255, "Rogues"
+        g.player(4).active, g.player(4).name = 255, "Stellar Concord"
+        g.player(5).active, g.player(5).name = 1, "Rogues"   # a player chose that name
+        g.player(6).active, g.player(6).name = 1, "Old Kingdom"
+        g.player(6).autopilot = 1                            # lapsed, keep the human name
+        for e in (7, 8, 9):
+            g.player(e).active, g.player(e).name = 255, "Rogues"
+        year, planets, prod = g.year, g.player(1).planets, g.player(1).total_prod
+        fleets = [(f.number, f.x, f.y, f.total_ships()) for f in g.fleets]
+        n = rename_legacy_names(g, rng=random.Random(11))
+        self.assertEqual(n, 4)   # 2, 7, 8, 9
+        self.assertEqual(g.player(1).name, "Crayon Empire")
+        self.assertEqual(g.player(3).name, "Graxis")
+        self.assertEqual(g.player(4).name, "Stellar Concord")
+        self.assertEqual(g.player(5).name, "Rogues")
+        self.assertEqual(g.player(6).name, "Old Kingdom")
+        self.assertEqual(g.player(6).autopilot, 1)
+        names = [g.player(e).name for e in (2, 7, 8, 9)]
+        self.assertEqual(len(set(n.casefold() for n in names)), 4)
+        self.assertTrue(all(n in AI_EMPIRE_NAMES and len(n) <= 20 for n in names))
+        taken = {"crayon empire", "graxis", "stellar concord", "rogues", "old kingdom"}
+        self.assertTrue(all(n.casefold() not in taken for n in names))
+        self.assertEqual(g.year, year)
+        self.assertEqual((g.player(1).planets, g.player(1).total_prod), (planets, prod))
+        self.assertEqual(
+            [(f.number, f.x, f.y, f.total_ships()) for f in g.fleets], fleets)
+        self.assertEqual(rename_legacy_names(g, rng=random.Random(12)), 0)
+
+    def test_maint_renames_legacy_rogues_and_is_replayable(self):
+        d = tempfile.mkdtemp(prefix="estcon-ai-")
+        new_game(d, 4, 1)
+        config.save(d, mode="drop-in", difficulty="easy")
+        g = Game.load(d)
+        g.player(1).active, g.player(1).name = 1, "Crayon Empire"
+        for e in (2, 3, 4):
+            g.player(e).active, g.player(e).name = 255, "Rogues"
+        g.save()
+        g = maint.run(d, seed=21, log=False, write_rankings=False)
+        self.assertEqual(g.player(1).name, "Crayon Empire")
+        names = [g.player(e).name for e in (2, 3, 4)]
+        self.assertTrue(all(n in AI_EMPIRE_NAMES for n in names))
+        self.assertEqual(len(set(names)), 3)
+        # The same seed assigns the same names (turn log replay).
+        d2 = tempfile.mkdtemp(prefix="estcon-ai-")
+        new_game(d2, 4, 1)
+        config.save(d2, mode="drop-in", difficulty="easy")
+        g2 = Game.load(d2)
+        g2.player(1).active, g2.player(1).name = 1, "Crayon Empire"
+        for e in (2, 3, 4):
+            g2.player(e).active, g2.player(e).name = 255, "Rogues"
+        g2.save()
+        g2 = maint.run(d2, seed=21, log=False, write_rankings=False)
+        self.assertEqual([g2.player(e).name for e in (2, 3, 4)], names)
 
 
 if __name__ == "__main__":

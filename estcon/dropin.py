@@ -71,8 +71,10 @@ def idle_turns(path: str) -> int:
 def computerize(g, rng=None) -> int:
     """Make every unclaimed empire computer-run, as ECMAINT /C does, but
     the game stays open. Each newly computer-run empire gets a unique
-    name from the AI catalog (older saved games may still say "Rogues")
-    and a hidden strategy. Returns how many changed. Caller saves."""
+    name from the AI catalog and a hidden strategy. Computer-run seats
+    already named "Rogues" in an older save are renamed on the next
+    nightly turn (ai.rename_legacy_names). Returns how many changed.
+    Caller saves."""
     from .state import fill_intel
     used = [pl.name for pl in g.players if pl.active]
     targets = [(e, pl) for e, pl in enumerate(g.players, 1) if not pl.active]
