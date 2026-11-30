@@ -1,5 +1,5 @@
 # EC 2.0 - public domain (Unlicense). See LICENSE.
-"""Play EC 2.0 in a web browser.
+"""Play Esterian Conquest 1 (EC1 v2.2) in a web browser.
 
 A small HTTP server (standard library only) that serves one page with a
 terminal (xterm.js) and a WebSocket that runs the normal game session,
@@ -615,7 +615,7 @@ def serve(game_dir: str, state_dir: str, host: str = "127.0.0.1", port: int = 18
     os.makedirs(state_dir, exist_ok=True)
     app = App(game_dir, state_dir, prefix, idle, vendor_dir)
     srv = Server((host, port), make_handler(app))
-    log(f"EC 2.0 web: game {game_dir}, http://{host}:{port}{app.prefix}/")
+    log(f"EC1 v2.2 web: game {game_dir}, http://{host}:{port}{app.prefix}/")
     try:
         srv.serve_forever()
     except KeyboardInterrupt:

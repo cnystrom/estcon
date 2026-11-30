@@ -1,4 +1,4 @@
-Esterian Conquest 2.0 on Windows
+Esterian Conquest 1 (EC1 v2.2) on Windows
 ================================
 
 1. Install Python 3.11 or newer from https://www.python.org/downloads/windows/

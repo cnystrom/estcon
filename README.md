@@ -1,9 +1,9 @@
-# Esterian Conquest 2.0 (EC 2.0)
+# Esterian Conquest 1 (EC1 v2.2)
 
 A clean-room re-creation, in Python, of the BBS door game *Esterian Conquest* v1.5.
 Author: Chris Nystrom. License: public domain (Unlicense). See `LICENSE`.
 
-Current version: **2.2.0**. Downloads (source `.tar.gz` and Windows `.zip`):
+Current version: **EC1 v2.2** (package 2.2.0). Downloads (source `.tar.gz` and Windows `.zip`):
 <https://github.com/cnystrom/estcon/releases>
 
 ## Documentation
@@ -19,15 +19,15 @@ Current version: **2.2.0**. Downloads (source `.tar.gz` and Windows `.zip`):
 
 ## Credits
 
-EC 2.0 is inspired by *Esterian Conquest*, the DOS BBS door game by Bentley C. Griffith
+Esterian Conquest 1 is inspired by *Esterian Conquest*, the DOS BBS door game by Bentley C. Griffith
 (Griffith International, 1990-1992), with the Player's Guide by Joel B. Cohen. All credit
-for the original game design goes to them. EC 2.0 is an independent, unofficial
+for the original game design goes to them. Esterian Conquest 1 is an independent, unofficial
 re-creation: it contains none of the original's code, files or manuals, and is not
 affiliated with or endorsed by the original's authors. "Esterian Conquest" is a trademark
 of its owner.
 
 The aim is the v1.5 game exactly: the same rules, the same screens and the same
-data files. Game files from the original can be played with EC 2.0, and the reverse.
+data files. Game files from the original can be played with EC1 v2.2, and the reverse.
 Changes beyond v1.5 are listed in `IMPROVEMENTS.md`; those marked Done are built in.
 New features keep any extra data in new files the original ignores (`EC2TURNS/`,
 `EC2SYSOP.MSG`, `EC2.LCK`, `EC2.CFG`), so the game files stay compatible.
@@ -43,14 +43,15 @@ No original files are in this repository.
 
 ## Screen and report wording
 
-EC 2.0 uses the original v1.5 wording on screens and in reports, with the original's
+EC1 v2.2 uses the original v1.5 wording on screens and in reports, with the original's
 spelling mistakes and typos corrected (the list is in `estcon/spelling.py`). The
 compatibility checks map these corrections back before comparing, so they count as
-intended differences. The same holds for the original's bugs that EC 2.0 fixes
+intended differences. The same holds for the original's bugs that EC1 v2.2 fixes
 (bombardment and failed-blitz reports, the order screen's ETA): see IMPROVEMENTS.md,
 items marked Done. The data files stay compatible with v1.5.
 
-The rankings file's title line reads "EC 2.0: Player Rankings" on purpose; the
+The rankings file's title line still reads "EC 2.0: Player Rankings" on purpose
+(an on-disk compatibility string; user-facing branding is EC1 v2.2); the
 compatibility checks allow for it. The full list of differences from v1.5 (fixes, new
 features, and v1.5 features not carried over) is in Part 3 of the [manual](docs/manual.md).
 
@@ -133,12 +134,12 @@ command holds the lock only for a moment, re-reads the game and merges its order
 into the files, so nobody's orders are lost. `maint` holds the lock for the whole
 turn; `--wait SECONDS` makes it wait if the lock is busy. Several nodes can therefore
 share one game safely, with simultaneous play. DOOR32.SYS is read for the node number; when it passes a socket
-(comm type 2) EC 2.0 talks on that socket directly (POSIX only; on Windows use the
+(comm type 2) EC1 v2.2 talks on that socket directly (POSIX only; on Windows use the
 BBS's stdio redirection).
 
 ### Modern terminals (`--modern-term`, default off)
 
-Off, EC 2.0 sends CP437 exactly as the original. With `--modern-term` on `play`,
+Off, EC1 v2.2 sends CP437 exactly as the original. With `--modern-term` on `play`,
 `door` or `telnet`, the output is UTF-8 and the starmap and rules use box-drawing
 characters. Over telnet it also turns on line editing: Backspace/Delete, left/right
 arrows, Home/End, Ctrl-A/Ctrl-E, Ctrl-U and up/down history. It does not depend on
@@ -194,7 +195,7 @@ Rules sit in `rules.py`/`maint.py`, and screens sit in `game.py`/`term.py`.
 ## Status
 
 Version 2.2.0. Movement, combat, invasion, bombardment, scouting, salvage and computer
-play are fitted to the original's observed behaviour, and its data files load in EC 2.0
+play are fitted to the original's observed behaviour, and its data files load in EC1 v2.2
 and the reverse. What is still not matched (mostly the original's exact random
 distributions) is listed under "Not yet matched" in `FORMATS.md`.
 

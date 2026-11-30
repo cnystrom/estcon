@@ -6,7 +6,7 @@ import argparse
 import os
 import sys
 
-from . import PRODUCT, __version__
+from . import PRODUCT, SHORT, __version__
 
 
 def main(argv=None):
@@ -155,7 +155,7 @@ def main(argv=None):
         from . import turnlog
         for e in turnlog.entries(args.dir):
             print(f"{e['year']} A.D.  {e['kind']:<5}  years {e['years']}  seed {e['seed']:<10}  "
-                  f"{e['time']}  EC 2.0 {e['version']}")
+                  f"{e['time']}  {SHORT} {e['version']}")
     elif args.cmd == "door":
         from .doors import read_drop
         from .term import Term
