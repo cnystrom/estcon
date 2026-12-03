@@ -255,7 +255,7 @@ class LoginBanner(unittest.TestCase):
     def test_login_banner_says_22_not_20(self):
         d = fresh()
         out = session(d, JOIN + ["q", "y"])
-        self.assertIn("Esterian Conquest 1 (EC1 v2.3)", out)
+        self.assertIn("Esterian Conquest 1 (EC1 v2.3.1)", out)
         self.assertNotIn("Esterian Conquest 2.0", out)
         self.assertNotIn("Esterian Conquest 2.2", out)
         self.assertNotIn("(version 2.2.0)", out)

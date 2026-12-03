@@ -114,6 +114,20 @@ UNIT_PLURALS.update({ARMY: "Armies", GB: "Ground Batteries"})
 UNIT_COST = {DD: 5, CA: 15, BB: 45, SC: 15, TT: 5, ET: 20, SB: 50, ARMY: 2, GB: 20}
 SHIP_SPEED = {DD: 6, CA: 5, BB: 4, SC: 6, TT: 5, ET: 3, SB: 1}
 SHIPS = (DD, CA, BB, SC, TT, ET)
+# Fleet composition on screen. The original BBS listed destroyers first
+# (SHIPS order). The improved game lists warships largest first; scouts,
+# transports and ETACs keep their relative place. Storage, Fleet.ships(),
+# and combat-report wording are unchanged.
+SHIPS_DISPLAY_IMPROVED = (BB, CA, DD, SC, TT, ET)
+
+
+def display_ship_types(improved: bool = False) -> tuple:
+    return SHIPS_DISPLAY_IMPROVED if improved else SHIPS
+
+
+def ships_listed(ships: dict, improved: bool = False) -> list:
+    """(unit, count) pairs in the display order for this ruleset, zeros omitted."""
+    return [(u, ships[u]) for u in display_ship_types(improved) if ships.get(u)]
 
 
 class Planet(Record):

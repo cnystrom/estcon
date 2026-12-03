@@ -1,9 +1,9 @@
-# Esterian Conquest 1 (EC1 v2.3)
+# Esterian Conquest 1 (EC1 v2.3.1)
 
 A clean-room re-creation, in Python, of the BBS door game *Esterian Conquest* v1.5.
 Author: Chris Nystrom. License: public domain (Unlicense). See `LICENSE`.
 
-Current version: **EC1 v2.3** (package 2.3.0). Downloads (source `.tar.gz` and Windows `.zip`):
+Current version: **EC1 v2.3.1** (package 2.3.1; GitHub release assets are still 2.3.0 until that release is published). Downloads (source `.tar.gz` and Windows `.zip`):
 <https://github.com/cnystrom/estcon/releases>
 
 ## Documentation
@@ -196,7 +196,7 @@ Rules sit in `rules.py`/`maint.py`, and screens sit in `game.py`/`term.py`.
 
 ## Status
 
-Version 2.3.0. Movement, combat, invasion, bombardment, scouting, salvage and computer
+Version 2.3.1. Movement, combat, invasion, bombardment, scouting, salvage and computer
 play are fitted to the original's observed behaviour, and its data files load in EC1 v2.3
 and the reverse. What is still not matched (mostly the original's exact random
 distributions) is listed under "Not yet matched" in `FORMATS.md`.

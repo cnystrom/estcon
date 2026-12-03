@@ -4,6 +4,11 @@ All notable changes to Esterian Conquest 2.0. Dates are in America/Denver time.
 
 ## Unreleased
 
+## 2.3.1 - 2026-12-03
+
+### Changed
+- **Fleet ship lists show warships largest first in the improved game.** The fleet list Ships column, the fleet review, and the empire detail report now list ships as BB, CA, DD, then scouts, transports and ETACs (for example `2BB 2CA 2DD 1TT` instead of `2DD 2CA 2BB 1TT`). Original and classic mode, and `compat.ORIGINAL`, keep the original destroyer-first order. Combat reports were already largest-first and are unchanged. Saved games and fleet file layouts are unchanged.
+
 ## 2.3.0 - 2026-12-02
 
 ### Added

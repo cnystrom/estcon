@@ -9,7 +9,8 @@ from . import rules as R
 from . import compat, config, dropin, helptext, live, maint, planets, sysop
 from . import PRODUCT
 from .formats import (DD, CA, BB, SC, TT, ET, SB, ARMY, GB, UNIT_NAMES, UNIT_PLURALS,
-                      UNIT_COST, SHIP_SPEED, Fleet, Planet)
+                      UNIT_COST, SHIP_SPEED, Fleet, Planet, display_ship_types,
+                      ships_listed)
 from .state import Game, ordinal, fill_intel, MAX_FLEETS
 from .term import (Term, Hangup, BLACK, BLUE, CYAN, LGRAY, WHITE, YELLOW,
                    LCYAN, LGREEN, LRED, GREEN)
@@ -38,6 +39,10 @@ class Session:
     @property
     def me(self):
         return self.g.player(self.emp)
+
+    def improved(self) -> bool:
+        """Improved-game screens (classic=improved, or easy/normal/hard)."""
+        return config.classic_rules(self.g.path) == config.IMPROVED
 
     def save(self):
         self.me.last_year = self.g.year
@@ -339,9 +344,10 @@ class Session:
             t.line(f"{a:<22}: {b!s:<14}{c:<29}: {d}")
         t.nl()
         t.line(t.c(YELLOW, f"{'SHIPS & OTHER UNITS IN ACTIVE DUTY':<40}SHIPS & OTHER UNITS IN STARDOCK"))
-        names = [(DD, "Destroyers"), (CA, "Cruisers"), (BB, "Battleships"), (SC, "Scouts"),
-                 (TT, "Transports"), (ET, "ETACs"), (SB, "StarBases")]
-        for u, n in names:
+        names = {DD: "Destroyers", CA: "Cruisers", BB: "Battleships", SC: "Scouts",
+                 TT: "Transports", ET: "ETACs", SB: "StarBases"}
+        for u in display_ship_types(self.improved()) + (SB,):
+            n = names[u]
             t.line(f"{n:<15}: {active[u]:<22}{n:<15}: {dock[u]}")
         t.line(f"{'Armies':<15}: {sum(p.armies for p in own)}")
         t.line(f"{'Ground Batteries':<15}: {sum(p.batteries for p in own)}")
@@ -1198,7 +1204,7 @@ class Session:
         t.nl()
         t.line(f"{'Fleet':>5} {'Loc':>8} {'Dest':>8}  {'Mission':<22}{'Spd':>3}/{'Max':<3}{'ROE':>4}  Ships")
         for f in g.fleets_of(self.emp):
-            ships = " ".join(f"{n}{SHORTN[u]}" for u, n in f.ships().items() if n)
+            ships = " ".join(f"{n}{SHORTN[u]}" for u, n in ships_listed(f.ships(), self.improved()))
             if f.tt_loaded:
                 ships += f" ({f.tt_loaded} loaded)"
             t.line(f"{f.number:>5} {'(' + str(f.x) + ',' + str(f.y) + ')':>8} "
@@ -1270,9 +1276,8 @@ class Session:
         t.line(f"Mission      : {R.MISSION_NAMES[f.mission]}  target ({f.tx},{f.ty})")
         t.line(f"Speed        : {f.speed} (maximum {f.max_speed})")
         t.line(f"ROE          : {f.roe}")
-        for u, n in f.ships().items():
-            if n:
-                t.line(f"{UNIT_PLURALS[u]:<13}: {n}")
+        for u, n in ships_listed(f.ships(), self.improved()):
+            t.line(f"{UNIT_PLURALS[u]:<13}: {n}")
         if f.tt_loaded:
             t.line(f"Armies aboard: {f.tt_loaded}")
 

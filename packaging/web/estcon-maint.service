@@ -1,5 +1,5 @@
 [Unit]
-Description=Esterian Conquest 1 (EC1 v2.3) daily turn (ECMAINT) for the web game
+Description=Esterian Conquest 1 (EC1 v2.3.1) daily turn (ECMAINT) for the web game
 
 [Service]
 Type=oneshot
