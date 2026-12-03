@@ -1,5 +1,5 @@
 @echo off
-rem Esterian Conquest 1 (EC1 v2.2) - public domain (Unlicense).
+rem Esterian Conquest 1 (EC1 v2.3) - public domain (Unlicense).
 rem   run.bat                 play the game in games\default (made on first run)
 rem   run.bat ARGS...         same as "python -m estcon ARGS..."
 setlocal

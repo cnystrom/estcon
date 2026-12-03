@@ -280,7 +280,7 @@ class ScoreboardPage(unittest.TestCase):
                 srv.server_close()
 
 class VisibleVersionLabels(unittest.TestCase):
-    """Player-facing web chrome and the login banner say 2.2, not 2.0."""
+    """Player-facing web chrome and the login banner say 2.3, not 2.0."""
 
     def test_play_page_and_scoreboard_say_22(self):
         with tempfile.TemporaryDirectory() as d:
@@ -305,21 +305,21 @@ class VisibleVersionLabels(unittest.TestCase):
                     return chunks.decode()
                 play = get("/play/")
                 self.assertIn(" 200 ", play.split("\r\n")[0])
-                self.assertIn("Play Esterian Conquest 1 (EC1 v2.2)", play)
+                self.assertIn("Play Esterian Conquest 1 (EC1 v2.3)", play)
                 self.assertIn("&larr; Esterian Conquest 1", play)
-                self.assertIn("mode of EC1 v2.2.", play)
-                self.assertIn("EC1 v2.2 can also play", play)
-                self.assertIn("Esterian Conquest 1 (EC1 v2.2) is a public-domain", play)
+                self.assertIn("mode of EC1 v2.3.", play)
+                self.assertIn("EC1 v2.3 can also play", play)
+                self.assertIn("Esterian Conquest 1 (EC1 v2.3) is a public-domain", play)
                 self.assertNotIn("Esterian Conquest 2.0", play)
                 self.assertNotIn("Esterian Conquest 2.2", play)
                 self.assertNotIn("EC 2.0", play)
                 self.assertNotIn("EC 2.2", play)
                 scores = get("/play/scores/")
                 self.assertIn(" 200 ", scores.split("\r\n")[0])
-                self.assertIn("Scoreboard — Esterian Conquest 1 (EC1 v2.2)", scores)
-                self.assertIn("Esterian Conquest 1 · v2.2", scores)
-                self.assertIn("Esterian Conquest 1<span>v2.2</span>", scores)
-                self.assertIn("Esterian Conquest 1 (EC1 v2.2) is a public-domain", scores)
+                self.assertIn("Scoreboard — Esterian Conquest 1 (EC1 v2.3)", scores)
+                self.assertIn("Esterian Conquest 1 · v2.3", scores)
+                self.assertIn("Esterian Conquest 1<span>v2.3</span>", scores)
+                self.assertIn("Esterian Conquest 1 (EC1 v2.3) is a public-domain", scores)
                 self.assertNotIn("Esterian Conquest 2.0", scores)
                 self.assertNotIn("Esterian Conquest 2.2", scores)
                 self.assertNotIn("Esterian Conquest · 2.0", scores)
