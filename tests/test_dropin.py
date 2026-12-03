@@ -192,7 +192,7 @@ class Standings(unittest.TestCase):
         self.assertEqual(data["difficulty"], "classic")
         self.assertEqual(len(data["rows"]), 4)
         for r in data["rows"]:
-            self.assertEqual(set(r), {"id", "name", "run_by", "planets", "production", "status", "rank"})
+            self.assertEqual(set(r), {"id", "name", "run_by", "planets", "production", "status", "rank", "capital"})
             self.assertEqual(r["run_by"], "computer")
             self.assertNotIn("handle", r)
         self.assertEqual([r["id"] for r in data["rows"]], [1, 2, 4, 3])  # 3 last: lower prod

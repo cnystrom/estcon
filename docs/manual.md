@@ -368,7 +368,10 @@ to the sysop are kept for the sysop to read outside the game.
 `S` scorched earth (destroy a planet's factories and stored points so an invader
 cannot use them); `L` and `U` load and unload armies to and from troop transports;
 `B` the build menu; `C` the commission menu; and `A` auto-commission, which turns
-every ship in every stardock into fleets.
+every ship in every stardock into fleets. When planet naming is on (see
+[Computer empires and planet names](#computer-empires-and-planet-names)), `N` names
+or renames one of your worlds: pick the world if you have several, type a new name of
+up to 20 characters (a blank Enter keeps the old one) and confirm it.
 
 - **Build menu.** Works on one planet at a time. `S` specify builds shows the points
   you can spend and what each unit costs; `R` reviews the planet, `L` lists its builds,
@@ -585,6 +588,26 @@ and can take another computer-run empire. Set these with `estcon new ... --mode
 drop-in --idle-turns 3`, or later with `estcon config`. A typical public web game
 uses `--mode drop-in --difficulty easy`.
 
+### Computer empires and planet names
+
+In the original, only a player names a world, once, when it is colonized (the
+"Name this world" question at sign-in), and a conquered world keeps its name. With
+planet naming on, computer-run empires also name their worlds: each new colony, each
+homeworld of an empire the computer runs, and each world a computer empire conquers
+gets a name that fits its empire (Lyra Star Empire: Sheliak, Aladfar, Harp's Rest;
+Iron Syndicate: Ironforge, Anvil, Cold Iron). A computer-chosen name is never used
+twice in a game, and a name a player gave a world is never picked again. A world
+that is already computer-owned but still "Not Named Yet" (an older saved game) is
+named at the next nightly turn. Players rename their own worlds with `N` on the
+PLANET menu, and the scoreboard shows each empire's capital by name. A player who
+takes a world keeps its name until they change it.
+
+`--planet-names on|off|auto` (on `new` and `config`, kept in `EC2.CFG` as
+`planet_names`) sets it. `auto`, and a game made before this option, means on
+except at `--difficulty classic`: a classic game plays exactly as the original
+did, with no `N` command, "Not Named Yet" worlds for the computer, and no Capital
+column.
+
 
 ## Playing: local, BBS door, telnet and the web
 
@@ -726,8 +749,8 @@ use `python3 -m estcon` (or `run.bat` on Windows) in place of `estcon`.
 
 | Command | What it does |
 |---------|--------------|
-| `estcon new DIR [--players {4,9,16,25}] [--seed N] [--difficulty LEVEL] [--mode MODE] [--idle-turns N]` | Create a game in DIR (default 4 players, classic mode). |
-| `estcon config DIR [--difficulty {classic,easy,normal,hard}] [--mode {classic,drop-in}] [--idle-turns N]` | Show or change the game's sysop options. |
+| `estcon new DIR [--players {4,9,16,25}] [--seed N] [--difficulty LEVEL] [--mode MODE] [--idle-turns N] [--planet-names {on,off,auto}]` | Create a game in DIR (default 4 players, classic mode). |
+| `estcon config DIR [--difficulty {classic,easy,normal,hard}] [--mode {classic,drop-in}] [--idle-turns N] [--planet-names {on,off,auto}]` | Show or change the game's sysop options. |
 | `estcon play DIR [--user NAME] [--plain] [--modern-term]` | Play in this console. |
 | `estcon maint DIR [--years N] [--seed N] [--no-backup] [--wait SECONDS]` | Run the yearly turn (v1.5's ECMAINT). |
 | `estcon maint DIR --close [--no-backup]` | Close the game: unclaimed empires become rogues (v1.5's ECMAINT /C). No year is played. |

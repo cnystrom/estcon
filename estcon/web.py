@@ -393,26 +393,30 @@ def render_scores(data: dict, prefix: str) -> bytes:
     with open(tmpl_path, encoding="utf-8") as fh:
         tmpl = fh.read()
     rows = []
+    # the Capital column needs a template that has its header slot
+    names = bool(data.get("planet_names")) and "{{CAPITAL_HEAD}}" in tmpl
+    cap_cell = "<td class=\"capital\">{capital}</td>" if names else ""
+    row_html = ("<tr class=\"run-{run}\">"
+                "<td class=\"rank\">{rank}</td>"
+                "<td class=\"empire\">{name}</td>"
+                "<td class=\"id\">{id}</td>"
+                "<td class=\"run-by\">{run}</td>"
+                + cap_cell +
+                "<td class=\"planets\">{planets}</td>"
+                "<td class=\"production\">{prod}</td>"
+                "<td class=\"status\">{status}</td>"
+                "</tr>")
     for r in data["rows"]:
-        rows.append(
-            "<tr class=\"run-{run}\">"
-            "<td class=\"rank\">{rank}</td>"
-            "<td class=\"empire\">{name}</td>"
-            "<td class=\"id\">{id}</td>"
-            "<td class=\"run-by\">{run}</td>"
-            "<td class=\"planets\">{planets}</td>"
-            "<td class=\"production\">{prod}</td>"
-            "<td class=\"status\">{status}</td>"
-            "</tr>".format(
-                run=html.escape(r["run_by"]),
-                rank=r["rank"],
-                name=html.escape(r["name"]),
-                id=r["id"],
-                planets=r["planets"],
-                prod=r["production"],
-                status=html.escape(r["status"]),
-            )
-        )
+        rows.append(row_html.format(
+            run=html.escape(r["run_by"]),
+            rank=r["rank"],
+            name=html.escape(r["name"]),
+            capital=html.escape(r.get("capital") or ""),
+            id=r["id"],
+            planets=r["planets"],
+            prod=r["production"],
+            status=html.escape(r["status"]),
+        ))
     idle = data["idle_turns"]
     idle_note = (f"A player's empire is run by the computer after {idle} missed nightly turn"
                  f"{'s' if idle != 1 else ''}." if data["mode"] == dropin.DROPIN and idle else
@@ -424,6 +428,8 @@ def render_scores(data: dict, prefix: str) -> bytes:
             .replace("{{MODE}}", html.escape(data["mode"]))
             .replace("{{DIFFICULTY}}", html.escape(data["difficulty"]))
             .replace("{{IDLE_NOTE}}", html.escape(idle_note))
+            .replace("{{CAPITAL_HEAD}}",
+                     '<th class="capital" scope="col">Capital</th>' if names else "")
             .replace("{{ROWS}}", "\n".join(rows))
             .replace("{{UPDATED}}", html.escape(data["updated"])))
     return page.encode("utf-8")

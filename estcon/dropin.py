@@ -37,7 +37,7 @@ import json
 import os
 import random
 
-from . import config
+from . import config, planets
 from .ai import assign_strategies, forget_strategy, pick_ai_empire_names
 
 CLASSIC, DROPIN = "classic", "drop-in"
@@ -88,6 +88,8 @@ def computerize(g, rng=None) -> int:
     if targets:
         # each gets a hidden strategy (EC2.CFG, ai.py)
         assign_strategies(g.path, [e for e, _ in targets], rng=rng, year=g.year)
+        if config.planet_names(g.path):
+            planets.name_computer_planets(g, rng=rng)       # their homeworlds
     return len(targets)
 
 
@@ -366,7 +368,7 @@ def standings(g) -> dict:
     rows = []
     for e, pl in enumerate(g.players, 1):
         own = g.owned(e)
-        planets = len(own)
+        nplanets = len(own)
         prod = int(sum(p.production for p in own)) or int(pl.total_prod)
         if pl.active == 0:
             run = "open"
@@ -374,13 +376,15 @@ def standings(g) -> dict:
             run = "computer"
         else:
             run = "player"
-        status = "Alive" if planets or g.fleets_of(e) else "Dead"
+        status = "Alive" if nplanets or g.fleets_of(e) else "Dead"
         name = pl.name.strip() or ("(open)" if not pl.active else "(unnamed)")
-        rows.append({"id": e, "name": name, "run_by": run, "planets": planets,
-                     "production": prod, "status": status})
+        cap = g.planets[pl.capital - 1] if 1 <= pl.capital <= len(g.planets) else None
+        capital = cap.name.strip() if cap is not None and cap.owner == e else ""
+        rows.append({"id": e, "name": name, "run_by": run, "planets": nplanets,
+                     "production": prod, "status": status, "capital": capital})
     rows.sort(key=lambda r: (-r["planets"], -r["production"], r["id"]))
     for i, r in enumerate(rows, 1):
         r["rank"] = i
-    return {"year": g.year, "mode": mode(g.path),
+    return {"year": g.year, "mode": mode(g.path), "planet_names": config.planet_names(g.path),
             "difficulty": config.difficulty(g.path),
             "idle_turns": idle_turns(g.path), "rows": rows}

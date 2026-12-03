@@ -93,6 +93,9 @@ DETAILS: dict[str, dict[str, list[str]]] = {
         "D": ["Every planet in detail: production, stored points, armies, batteries, "
               "stardock and build queue."],
         "P": ["One line per planet."],
+        "N": ["Names or renames one of your worlds (up to 20 characters). New "
+              "colonies are named when you next sign in; this changes a name any time. "
+              "Computer empires name their own worlds."],
     },
     "FLEET COMMAND": {
         "O": ["Gives one fleet a mission: move, seek home, patrol, guard a world or "

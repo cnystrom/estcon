@@ -80,8 +80,8 @@ source tree both are in `packaging/windows/`).
 ## Use
 
 ```
-python -m estcon new GAMEDIR [--players 4|9|16|25] [--seed N] [--difficulty LEVEL] [--mode classic|drop-in] [--idle-turns N]
-python -m estcon config GAMEDIR [--difficulty classic|easy|normal|hard] [--mode classic|drop-in] [--idle-turns N]
+python -m estcon new GAMEDIR [--players 4|9|16|25] [--seed N] [--difficulty LEVEL] [--mode classic|drop-in] [--idle-turns N] [--planet-names on|off|auto]
+python -m estcon config GAMEDIR [--difficulty classic|easy|normal|hard] [--mode classic|drop-in] [--idle-turns N] [--planet-names on|off|auto]
 python -m estcon play GAMEDIR [--user "CHRIS NYSTROM"] [--plain] [--modern-term]
 python -m estcon maint GAMEDIR [--years N] [--seed N] [--no-backup] [--close] [--wait SECONDS]
 python -m estcon maint GAMEDIR --replay YEAR [--out DIR]
@@ -156,6 +156,8 @@ or later with `estcon config GAMEDIR --difficulty LEVEL`:
 - `hard`: settles anywhere, declares war on every empire (rogues only; an autopilot keeps its owner's enemies), builds troop ships and invades enemy worlds it can beat.
 
 The setting is kept in `EC2.CFG`. Without that file the game is classic.
+
+Planet names (`--planet-names on|off|auto`, default `auto`): computer empires name the worlds they colonize or conquer from a list that fits their empire's name (no name twice in a game), and players rename their own worlds with `N` on the PLANET menu. `auto` is on at easy, normal and hard and off at classic, where play is exactly the original's (IMPROVEMENTS 24).
 
 ## Tests
 

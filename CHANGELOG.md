@@ -4,6 +4,9 @@ All notable changes to Esterian Conquest 2.0. Dates are in America/Denver time.
 
 ## Unreleased
 
+### Added
+- **Planet names.** Computer-run empires now name their worlds: every colony they found, every homeworld of an empire the computer takes over, and every world they conquer gets a name that fits the empire (Lyra Star Empire: Sheliak, Aladfar, Harp's Rest; Vega Freeholds: Homestead, Free Harbor, Open Range). No computer-chosen name repeats within a game, and a name a player gave a world is never reused. Worlds that are already computer-owned but still "Not Named Yet" in older saved games are named at the next nightly turn. Players can rename any world they own with `N>ame a Planet` on the PLANET menu; a world a player conquers keeps its name until they change it. The public scoreboard lists each empire's capital. `--planet-names on|off|auto` on `new` and `config` (`planet_names` in `EC2.CFG`); `auto` is on at easy, normal and hard and off at classic, where nothing changes from the original. IMPROVEMENTS 24, `estcon/planets.py`.
+
 ### Fixed
 - **Existing "Rogues" computer empires are renamed on the nightly turn.** Older saved games that were already computer-run before the catalog existed kept the name "Rogues" on every computer seat. Nightly maintenance now assigns those seats unique catalog names. Player empires, including lapsed ones that kept their human name, are not touched, even if a player called their empire "Rogues". Computer empires that already have a catalog name are left alone. The seats stay takeable.
 

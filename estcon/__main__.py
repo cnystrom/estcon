@@ -24,6 +24,9 @@ def main(argv=None):
     a.add_argument("--idle-turns", type=int, metavar="N",
                    help="drop-in: computer takes over a player's empire after N nightly turns "
                         "with no sign-in (0 = off; default 3 in drop-in)")
+    a.add_argument("--planet-names", choices=("on", "off", "auto"),
+                   help="computer empires name their worlds and players can rename theirs "
+                        "(auto = on unless difficulty is classic)")
     a = sub.add_parser("config", help="show or change a game's sysop options (EC2.CFG)")
     a.add_argument("dir")
     a.add_argument("--difficulty", choices=("classic", "easy", "normal", "hard"),
@@ -34,6 +37,9 @@ def main(argv=None):
     a.add_argument("--idle-turns", type=int, metavar="N",
                    help="drop-in: computer takes over a player's empire after N nightly turns "
                         "with no sign-in (0 = off; default 3 in drop-in)")
+    a.add_argument("--planet-names", choices=("on", "off", "auto"),
+                   help="computer empires name their worlds and players can rename theirs "
+                        "(auto = on unless difficulty is classic)")
     a = sub.add_parser("play", help="play locally in this console")
     a.add_argument("dir")
     a.add_argument("--user", default=os.environ.get("USER", "SYSOP").upper())
@@ -92,6 +98,9 @@ def main(argv=None):
         if args.difficulty != "classic":
             from . import config
             config.save(args.dir, difficulty=args.difficulty)
+        if args.planet_names in ("on", "off"):
+            from . import config
+            config.save(args.dir, planet_names=args.planet_names == "on")
         if args.mode != "classic":
             from . import dropin
             dropin.set_mode(args.dir, args.mode)
@@ -108,6 +117,10 @@ def main(argv=None):
             cfg = dropin.set_mode(args.dir, args.mode)
         if args.idle_turns is not None:
             cfg = config.save(args.dir, idle_turns=max(0, args.idle_turns))
+        if args.planet_names == "auto":
+            cfg = config.unset(args.dir, "planet_names")
+        elif args.planet_names:
+            cfg = config.save(args.dir, planet_names=args.planet_names == "on")
         for k, v in sorted(cfg.items()):
             if k in ("ai_strategies", "ai_strategy_since"):
                 continue            # hidden: players work strategies out in play

@@ -15,7 +15,7 @@ from .formats import (DD, CA, BB, SC, TT, ET, SB, ARMY, GB, UNIT_COST,
                       SHIP_SPEED, Fleet, Planet)
 from .state import Game, fill_intel, view_intel, ordinal
 from .formats import write_text
-from . import ai, compat, config, lock, spelling, turnlog
+from . import ai, compat, config, lock, planets, spelling, turnlog
 
 # result kinds [OBS e11, e25b]: 4 fleet movement, 5 colonize, 6 view.
 # Others are [OURS].
@@ -1645,6 +1645,8 @@ def close(path: str, seed: int | None = None, backup: bool = True,
     if targets:
         # [IMPROVEMENTS 17] a hidden strategy each, in EC2.CFG
         ai.assign_strategies(path, seats, rng=rng, year=g.year)
+        if config.planet_names(path):
+            planets.name_computer_planets(g, rng=rng)        # their homeworlds
     for pno, p in enumerate(g.planets, 1):
         if p.owner:
             fill_intel(g, g.intel_for(p.owner, pno), p, full=True, year=g.year - 1)
@@ -1685,11 +1687,14 @@ def _run(path, years, seed, backup, write_rankings, turn_cls, log) -> Game:
     if backup:
         g.backup()
     prev = {}
+    conquered = set()
     for _ in range(years):
         prev = {e: (pl.planets, pl.total_prod) for e, pl in enumerate(g.players, 1)}
         rng = random.Random(seed if seed is None else seed * 7919 + g.year)
         g.relink_results()
-        (turn_cls or Turn)(g, rng).run_year()
+        turn = (turn_cls or Turn)(g, rng)
+        turn.run_year()
+        conquered |= turn.conquered
         g.compact_fleets()
         g.compact_bases()
     from . import dropin
@@ -1698,6 +1703,9 @@ def _run(path, years, seed, backup, write_rankings, turn_cls, log) -> Game:
     # those seats now. A derived stream so a logged turn replay matches.
     name_rng = random.Random(None if seed is None else seed * 7919 + g.year + 17)
     ai.rename_legacy_names(g, rng=name_rng)
+    # [IMPROVEMENTS 24] computer empires name the worlds they colonized or conquered
+    if config.planet_names(path):
+        planets.name_computer_planets(g, rng=name_rng, captured=conquered)
     stamp_setup(g, prev)
     g.save()
     if log:

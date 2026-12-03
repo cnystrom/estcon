@@ -446,7 +446,10 @@ to the sysop are kept for the sysop to read outside the game.</p>
 <code>S</code> scorched earth (destroy a planet's factories and stored points so an invader
 cannot use them); <code>L</code> and <code>U</code> load and unload armies to and from troop transports;
 <code>B</code> the build menu; <code>C</code> the commission menu; and <code>A</code> auto-commission, which turns
-every ship in every stardock into fleets.</p>
+every ship in every stardock into fleets. When planet naming is on (see
+<a href="#computer-empires-and-planet-names">Computer empires and planet names</a>), <code>N</code> names
+or renames one of your worlds: pick the world if you have several, type a new name of
+up to 20 characters (a blank Enter keeps the old one) and confirm it.</p>
 <ul>
 <li><strong>Build menu.</strong> Works on one planet at a time. <code>S</code> specify builds shows the points
   you can spend and what each unit costs; <code>R</code> reviews the planet, <code>L</code> lists its builds,
@@ -640,6 +643,23 @@ reports from that time, unless a newcomer has taken it over — they are then to
 and can take another computer-run empire. Set these with <code>estcon new ... --mode
 drop-in --idle-turns 3</code>, or later with <code>estcon config</code>. A typical public web game
 uses <code>--mode drop-in --difficulty easy</code>.</p>
+<h3 id="computer-empires-and-planet-names">Computer empires and planet names</h3>
+<p>In the original, only a player names a world, once, when it is colonized (the
+"Name this world" question at sign-in), and a conquered world keeps its name. With
+planet naming on, computer-run empires also name their worlds: each new colony, each
+homeworld of an empire the computer runs, and each world a computer empire conquers
+gets a name that fits its empire (Lyra Star Empire: Sheliak, Aladfar, Harp's Rest;
+Iron Syndicate: Ironforge, Anvil, Cold Iron). A computer-chosen name is never used
+twice in a game, and a name a player gave a world is never picked again. A world
+that is already computer-owned but still "Not Named Yet" (an older saved game) is
+named at the next nightly turn. Players rename their own worlds with <code>N</code> on the
+PLANET menu, and the scoreboard shows each empire's capital by name. A player who
+takes a world keeps its name until they change it.</p>
+<p><code>--planet-names on|off|auto</code> (on <code>new</code> and <code>config</code>, kept in <code>EC2.CFG</code> as
+<code>planet_names</code>) sets it. <code>auto</code>, and a game made before this option, means on
+except at <code>--difficulty classic</code>: a classic game plays exactly as the original
+did, with no <code>N</code> command, "Not Named Yet" worlds for the computer, and no Capital
+column.</p>
 <h2 id="playing-local-bbs-door-telnet-and-the-web">Playing: local, BBS door, telnet and the web</h2>
 <h3 id="local-play">Local play</h3>
 <p><code>estcon play GAMEDIR [--user NAME] [--plain] [--modern-term]</code> plays in the current
@@ -752,11 +772,11 @@ use <code>python3 -m estcon</code> (or <code>run.bat</code> on Windows) in place
 </thead>
 <tbody>
 <tr>
-<td><code>estcon new DIR [--players {4,9,16,25}] [--seed N] [--difficulty LEVEL] [--mode MODE] [--idle-turns N]</code></td>
+<td><code>estcon new DIR [--players {4,9,16,25}] [--seed N] [--difficulty LEVEL] [--mode MODE] [--idle-turns N] [--planet-names {on,off,auto}]</code></td>
 <td>Create a game in DIR (default 4 players, classic mode).</td>
 </tr>
 <tr>
-<td><code>estcon config DIR [--difficulty {classic,easy,normal,hard}] [--mode {classic,drop-in}] [--idle-turns N]</code></td>
+<td><code>estcon config DIR [--difficulty {classic,easy,normal,hard}] [--mode {classic,drop-in}] [--idle-turns N] [--planet-names {on,off,auto}]</code></td>
 <td>Show or change the game's sysop options.</td>
 </tr>
 <tr>

@@ -6,7 +6,7 @@ import math
 import textwrap
 
 from . import rules as R
-from . import compat, dropin, helptext, live, maint, sysop
+from . import compat, config, dropin, helptext, live, maint, planets, sysop
 from . import PRODUCT
 from .formats import (DD, CA, BB, SC, TT, ET, SB, ARMY, GB, UNIT_NAMES, UNIT_PLURALS,
                       UNIT_COST, SHIP_SPEED, Fleet, Planet)
@@ -140,6 +140,8 @@ class Session:
             if not v:
                 return
             text = helptext.details(prompt, v)
+            if v == "N" and prompt == "PLANET COMMAND" and not config.planet_names(self.g.path):
+                text = None                     # no such command in a plain classic game
             if v == "?":
                 helptext.tutorial(t)
             elif text:
@@ -822,22 +824,29 @@ class Session:
         t.nl()
 
     def planet_menu(self):
+        names = config.planet_names(self.g.path)       # [IMPROVEMENTS 24]
         help_ = dict(self.COMMON_HELP, C="commission ships from a stardock",
                      T="set the empire tax rate", A="commission all new ships from all planets",
                      S="scorch a planet's surface", B="build menu",
                      L="load armies onto troop transports", D="detailed planet list",
                      U="unload armies from transports", P="brief planet list")
+        options = ["C>OMMISSION MENU", "A>UTO-COMMISSION",
+                   "B>UILD MENU...", "D>etail Planet List", "P>lanet: Brief List",
+                   "T>ax rate: Empire", "S>corch planets", "L>oad TTs w/Armies",
+                   "U>nload TT Armies"]
+        rows = [["PLANET COMMANDS:", "V>iew Partial Map", "", "T>ax rate: Empire"],
+                ["  H>elp on Options", "C>OMMISSION MENU", "D>etail Planet List", "S>corch planets"],
+                ["  Q>uit: Main Menu", "A>UTO-COMMISSION", "P>lanet: Brief List", "L>oad TTs w/Armies"],
+                ["  X>pert mode", "B>UILD MENU...", "I>nfo about Planet", "U>nload TT Armies"]]
+        if names:
+            # the empty cell of the original's layout; plain classic keeps it empty
+            help_["N"] = "name or rename one of your planets"
+            options.append("N>ame a Planet")
+            rows[0][2] = "N>ame a Planet"
         while True:
-            k = self.menu("PLANET COMMANDS:", ["C>OMMISSION MENU", "A>UTO-COMMISSION",
-                          "B>UILD MENU...", "D>etail Planet List", "P>lanet: Brief List",
-                          "T>ax rate: Empire", "S>corch planets", "L>oad TTs w/Armies",
-                          "U>nload TT Armies"],
-                          "PLANET COMMAND", "HQXVCABIDPTSLU", help_, rows=[
-                              ["PLANET COMMANDS:", "V>iew Partial Map", "", "T>ax rate: Empire"],
-                              ["  H>elp on Options", "C>OMMISSION MENU", "D>etail Planet List", "S>corch planets"],
-                              ["  Q>uit: Main Menu", "A>UTO-COMMISSION", "P>lanet: Brief List", "L>oad TTs w/Armies"],
-                              ["  X>pert mode", "B>UILD MENU...", "I>nfo about Planet", "U>nload TT Armies"]],
-                          cols=[0, 20, 39, 60])
+            k = self.menu("PLANET COMMANDS:", options,
+                          "PLANET COMMAND", "HQXVCABIDPTSLUN" if names else "HQXVCABIDPTSLU", help_,
+                          rows=rows, cols=[0, 20, 39, 60])
             if self.common(k):
                 continue
             t, g = self.t, self.g
@@ -864,6 +873,29 @@ class Session:
                 self.load_unload(load=True)
             elif k == "U":
                 self.load_unload(load=False)
+            elif k == "N":
+                self.rename_planet()
+
+    def rename_planet(self):
+        """[IMPROVEMENTS 24] name or rename one of your own worlds."""
+        t, g = self.t, self.g
+        p = self.pick_planet("Name which planet")
+        if not p:
+            return
+        t.nl()
+        t.line(f'Planet "{p.name}" in System ({p.x},{p.y}).')
+        while True:
+            text = t.text("New name (20 characters or less, Enter = keep) -> ", 20).strip()
+            if not text:
+                return
+            if planets.clean_name(text) is None:
+                t.line("That name cannot be used.")
+                continue
+            if t.yesno(f'"{text}" <- Is this correct?', default=False):
+                break
+        if planets.rename(g, self.emp, g.planet_no(p), text):
+            self.save()
+            t.line(f'The planet is now called "{p.name}".')
 
     def pick_planet(self, prompt="Which planet") -> Planet | None:
         own = self.g.owned(self.emp)
