@@ -120,6 +120,41 @@ class Switch(unittest.TestCase):
             main(["new", d2, "--planet-names", "on"])
         self.assertTrue(config.planet_names(d2))
 
+    def test_classic_flag_original_and_improved(self):
+        d = fresh()
+        self.assertEqual(config.classic_rules(d), "original")
+        with redirect_stdout(io.StringIO()) as out:
+            main(["config", d])
+        self.assertIn("classic: original", out.getvalue())
+        with redirect_stdout(io.StringIO()) as out:
+            main(["config", d, "--classic", "improved"])
+        self.assertIn("classic: improved", out.getvalue())
+        self.assertTrue(config.planet_names(d))
+        self.assertEqual(config.classic_rules(d), "improved")
+        with redirect_stdout(io.StringIO()) as out:
+            main(["config", d, "--classic", "original"])
+        self.assertIn("classic: original", out.getvalue())
+        self.assertFalse(config.planet_names(d))
+        self.assertNotIn("planet_names", config.load(d))   # back to the default
+        d2 = tempfile.mkdtemp(prefix="estcon-pn-")
+        with redirect_stdout(io.StringIO()):
+            main(["new", d2, "--classic", "improved"])
+        self.assertTrue(config.planet_names(d2))
+        self.assertEqual(config.difficulty(d2), "classic")
+        d3 = tempfile.mkdtemp(prefix="estcon-pn-")
+        with redirect_stdout(io.StringIO()):
+            main(["new", d3])            # a new classic game stays original
+        self.assertEqual(config.classic_rules(d3), "original")
+        self.assertFalse(config.planet_names(d3))
+
+    def test_classic_original_is_refused_when_difficulty_is_not_classic(self):
+        d = fresh()
+        config.save(d, difficulty="easy")
+        with self.assertRaises(SystemExit) as cm:
+            main(["config", d, "--classic", "original"])
+        self.assertIn("only at --difficulty classic", str(cm.exception))
+        self.assertTrue(config.planet_names(d))
+
 
 class ComputerEmpires(unittest.TestCase):
     def test_nightly_turn_names_colonies_and_homeworlds_from_the_empire_theme(self):
@@ -290,6 +325,19 @@ class PlainClassicGame(unittest.TestCase):
         self.assertIn('"n" is not an option', out)
         self.assertNotIn("N>ame a Planet", out)
 
+    def test_classic_improved_names_worlds_and_shows_the_rename_command(self):
+        d = computer_game(level="classic")
+        config.set_classic_rules(d, "improved")
+        self.assertTrue(config.planet_names(d))
+        g = maint.run(d, seed=11, log=False, write_rankings=False)
+        homes = [g.planets[g.player(e).home - 1].name for e in (2, 3, 4)]
+        self.assertTrue(all(n != NN for n in homes), homes)
+        d2 = fresh()
+        config.set_classic_rules(d2, "improved")
+        out = session(d2, JOIN + ["p", "q", "q", "y"])
+        self.assertIn("N>ame a Planet", out)
+        self.assertNotIn('"n" is not an option', out)
+
     def test_original_rules_switch_turns_naming_off_even_when_asked_for(self):
         d = computer_game(level="hard")
         config.save(d, planet_names=True)
@@ -380,9 +428,25 @@ class Scoreboard(unittest.TestCase):
         g = Game.load(d)
         data = dropin.standings(g)
         self.assertFalse(data["planet_names"])
+        self.assertEqual(data["classic"], "original")
         data.update(next_turn="Midnight", updated="now")
         page = web.render_scores(data, "/play").decode()
         self.assertNotIn("capital", page)
+        self.assertIn("Classic rules:", page)
+        self.assertIn("original", page)
+
+    def test_capital_column_on_classic_improved(self):
+        d = computer_game(level="classic")
+        config.set_classic_rules(d, "improved")
+        g = maint.run(d, seed=11, log=False, write_rankings=False)
+        data = dropin.standings(g)
+        self.assertEqual(data["classic"], "improved")
+        self.assertTrue(data["planet_names"])
+        data.update(next_turn="Midnight", updated="now")
+        page = web.render_scores(data, "/play").decode()
+        self.assertIn('<th class="capital"', page)
+        self.assertIn("Classic rules:", page)
+        self.assertIn("improved", page)
 
 
 if __name__ == "__main__":

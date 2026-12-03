@@ -427,6 +427,10 @@ def render_scores(data: dict, prefix: str) -> bytes:
             .replace("{{NEXT_TURN}}", html.escape(data["next_turn"]))
             .replace("{{MODE}}", html.escape(data["mode"]))
             .replace("{{DIFFICULTY}}", html.escape(data["difficulty"]))
+            .replace("{{CLASSIC_NOTE}}",
+                     (" Classic rules: <strong>" + html.escape(data.get("classic") or "original")
+                      + "</strong>."
+                      if data.get("difficulty") == "classic" else ""))
             .replace("{{IDLE_NOTE}}", html.escape(idle_note))
             .replace("{{CAPITAL_HEAD}}",
                      '<th class="capital" scope="col">Capital</th>' if names else "")

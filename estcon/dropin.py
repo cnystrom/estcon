@@ -386,5 +386,6 @@ def standings(g) -> dict:
     for i, r in enumerate(rows, 1):
         r["rank"] = i
     return {"year": g.year, "mode": mode(g.path), "planet_names": config.planet_names(g.path),
+            "classic": config.classic_rules(g.path),
             "difficulty": config.difficulty(g.path),
             "idle_turns": idle_turns(g.path), "rows": rows}

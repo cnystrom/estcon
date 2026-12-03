@@ -656,10 +656,13 @@ named at the next nightly turn. Players rename their own worlds with <code>N</co
 PLANET menu, and the scoreboard shows each empire's capital by name. A player who
 takes a world keeps its name until they change it.</p>
 <p><code>--planet-names on|off|auto</code> (on <code>new</code> and <code>config</code>, kept in <code>EC2.CFG</code> as
-<code>planet_names</code>) sets it. <code>auto</code>, and a game made before this option, means on
-except at <code>--difficulty classic</code>: a classic game plays exactly as the original
-did, with no <code>N</code> command, "Not Named Yet" worlds for the computer, and no Capital
-column.</p>
+<code>planet_names</code>) can set it directly. For <code>--difficulty classic</code> there is also
+<code>--classic original|improved</code>: <code>original</code> (the default, and any classic game
+made before this flag) is the BBS original, with no <code>N</code> command, "Not Named Yet"
+worlds for the computer, and no Capital column; <code>improved</code> turns naming on, as
+at easy, normal and hard. <code>--classic original</code> is only for classic difficulty.
+<code>estcon config GAMEDIR</code> prints <code>classic: original</code> or <code>classic: improved</code> when
+the difficulty is classic.</p>
 <h2 id="playing-local-bbs-door-telnet-and-the-web">Playing: local, BBS door, telnet and the web</h2>
 <h3 id="local-play">Local play</h3>
 <p><code>estcon play GAMEDIR [--user NAME] [--plain] [--modern-term]</code> plays in the current
@@ -772,11 +775,11 @@ use <code>python3 -m estcon</code> (or <code>run.bat</code> on Windows) in place
 </thead>
 <tbody>
 <tr>
-<td><code>estcon new DIR [--players {4,9,16,25}] [--seed N] [--difficulty LEVEL] [--mode MODE] [--idle-turns N] [--planet-names {on,off,auto}]</code></td>
+<td><code>estcon new DIR [--players {4,9,16,25}] [--seed N] [--difficulty LEVEL] [--mode MODE] [--idle-turns N] [--planet-names {on,off,auto}] [--classic {original,improved}]</code></td>
 <td>Create a game in DIR (default 4 players, classic mode).</td>
 </tr>
 <tr>
-<td><code>estcon config DIR [--difficulty {classic,easy,normal,hard}] [--mode {classic,drop-in}] [--idle-turns N] [--planet-names {on,off,auto}]</code></td>
+<td><code>estcon config DIR [--difficulty {classic,easy,normal,hard}] [--mode {classic,drop-in}] [--idle-turns N] [--planet-names {on,off,auto}] [--classic {original,improved}]</code></td>
 <td>Show or change the game's sysop options.</td>
 </tr>
 <tr>

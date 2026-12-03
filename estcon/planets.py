@@ -17,7 +17,7 @@ EC2.CFG, see config.planet_names):
   saves, and the homeworlds of empires made computer-run) are named on the
   next nightly turn.
 
-With planet naming off (difficulty classic and no explicit setting, or compat.ORIGINAL) none of this happens and play is the v1.5 play.
+With planet naming off (a classic game with no `--classic improved`, or compat.ORIGINAL) none of this happens and play is the v1.5 play.
 """
 from __future__ import annotations
 

@@ -27,6 +27,9 @@ def main(argv=None):
     a.add_argument("--planet-names", choices=("on", "off", "auto"),
                    help="computer empires name their worlds and players can rename theirs "
                         "(auto = on unless difficulty is classic)")
+    a.add_argument("--classic", choices=("original", "improved"),
+                   help="classic difficulty: original = the BBS original (default); "
+                        "improved = computer empires name their worlds, as at easy and up")
     a = sub.add_parser("config", help="show or change a game's sysop options (EC2.CFG)")
     a.add_argument("dir")
     a.add_argument("--difficulty", choices=("classic", "easy", "normal", "hard"),
@@ -40,6 +43,9 @@ def main(argv=None):
     a.add_argument("--planet-names", choices=("on", "off", "auto"),
                    help="computer empires name their worlds and players can rename theirs "
                         "(auto = on unless difficulty is classic)")
+    a.add_argument("--classic", choices=("original", "improved"),
+                   help="classic difficulty: original = the BBS original (default); "
+                        "improved = computer empires name their worlds, as at easy and up")
     a = sub.add_parser("play", help="play locally in this console")
     a.add_argument("dir")
     a.add_argument("--user", default=os.environ.get("USER", "SYSOP").upper())
@@ -101,6 +107,17 @@ def main(argv=None):
         if args.planet_names in ("on", "off"):
             from . import config
             config.save(args.dir, planet_names=args.planet_names == "on")
+        if args.classic:
+            from . import config
+            if args.classic == "original" and args.difficulty != "classic":
+                raise SystemExit("estcon new: --classic original applies only at --difficulty classic "
+                                 "(easy, normal and hard are already the improved game)")
+            if args.planet_names and (
+                (args.classic == "improved" and args.planet_names == "off") or
+                (args.classic == "original" and args.planet_names == "on")
+            ):
+                raise SystemExit("estcon new: --classic and --planet-names disagree")
+            config.set_classic_rules(args.dir, args.classic)
         if args.mode != "classic":
             from . import dropin
             dropin.set_mode(args.dir, args.mode)
@@ -121,10 +138,22 @@ def main(argv=None):
             cfg = config.unset(args.dir, "planet_names")
         elif args.planet_names:
             cfg = config.save(args.dir, planet_names=args.planet_names == "on")
+        if args.classic:
+            if args.classic == "original" and config.difficulty(args.dir) != "classic":
+                raise SystemExit("estcon config: --classic original applies only at --difficulty classic "
+                                 "(easy, normal and hard are already the improved game)")
+            if args.planet_names and (
+                (args.classic == "improved" and args.planet_names == "off") or
+                (args.classic == "original" and args.planet_names == "on")
+            ):
+                raise SystemExit("estcon config: --classic and --planet-names disagree")
+            cfg = config.set_classic_rules(args.dir, args.classic)
         for k, v in sorted(cfg.items()):
             if k in ("ai_strategies", "ai_strategy_since"):
                 continue            # hidden: players work strategies out in play
             print(f"{k}: {v}")
+        if config.difficulty(args.dir) == "classic":
+            print(f"classic: {config.classic_rules(args.dir)}")
     elif args.cmd == "play":
         from .term import Term
         from .game import play

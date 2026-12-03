@@ -603,10 +603,13 @@ PLANET menu, and the scoreboard shows each empire's capital by name. A player wh
 takes a world keeps its name until they change it.
 
 `--planet-names on|off|auto` (on `new` and `config`, kept in `EC2.CFG` as
-`planet_names`) sets it. `auto`, and a game made before this option, means on
-except at `--difficulty classic`: a classic game plays exactly as the original
-did, with no `N` command, "Not Named Yet" worlds for the computer, and no Capital
-column.
+`planet_names`) can set it directly. For `--difficulty classic` there is also
+`--classic original|improved`: `original` (the default, and any classic game
+made before this flag) is the BBS original, with no `N` command, "Not Named Yet"
+worlds for the computer, and no Capital column; `improved` turns naming on, as
+at easy, normal and hard. `--classic original` is only for classic difficulty.
+`estcon config GAMEDIR` prints `classic: original` or `classic: improved` when
+the difficulty is classic.
 
 
 ## Playing: local, BBS door, telnet and the web
@@ -749,8 +752,8 @@ use `python3 -m estcon` (or `run.bat` on Windows) in place of `estcon`.
 
 | Command | What it does |
 |---------|--------------|
-| `estcon new DIR [--players {4,9,16,25}] [--seed N] [--difficulty LEVEL] [--mode MODE] [--idle-turns N] [--planet-names {on,off,auto}]` | Create a game in DIR (default 4 players, classic mode). |
-| `estcon config DIR [--difficulty {classic,easy,normal,hard}] [--mode {classic,drop-in}] [--idle-turns N] [--planet-names {on,off,auto}]` | Show or change the game's sysop options. |
+| `estcon new DIR [--players {4,9,16,25}] [--seed N] [--difficulty LEVEL] [--mode MODE] [--idle-turns N] [--planet-names {on,off,auto}] [--classic {original,improved}]` | Create a game in DIR (default 4 players, classic mode). |
+| `estcon config DIR [--difficulty {classic,easy,normal,hard}] [--mode {classic,drop-in}] [--idle-turns N] [--planet-names {on,off,auto}] [--classic {original,improved}]` | Show or change the game's sysop options. |
 | `estcon play DIR [--user NAME] [--plain] [--modern-term]` | Play in this console. |
 | `estcon maint DIR [--years N] [--seed N] [--no-backup] [--wait SECONDS]` | Run the yearly turn (v1.5's ECMAINT). |
 | `estcon maint DIR --close [--no-backup]` | Close the game: unclaimed empires become rogues (v1.5's ECMAINT /C). No year is played. |

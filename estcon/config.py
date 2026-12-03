@@ -15,8 +15,9 @@ computer empire switches strategy, once it has kept one 5 years.
 planet_names: true or false (planets.py). Computer-run empires name their
 worlds from a theme that fits their empire name, and players can rename
 their worlds (N on the PLANET menu). Absent, it is on unless the computer
-difficulty is classic (the original's play), where worlds are named only by
-players, once, when colonized."""
+difficulty is classic, where a classic game stays the original BBS play
+(worlds named only by players, once, when colonized) unless the sysop sets
+the classic flag to improved (`estcon new|config --classic improved`)."""
 from __future__ import annotations
 
 import json
@@ -61,17 +62,48 @@ def difficulty(path: str) -> str:
     return level if level in LEVELS else "classic"
 
 
-def planet_names(path: str) -> bool:
-    """Is planet naming on? An explicit `planet_names` in EC2.CFG decides;
-    without it, naming is on unless the difficulty is classic (the original
-    BBS play of computer empires, so a game made as before plays as before)."""
-    from . import compat
-    if compat.ORIGINAL:
-        return False
-    cfg = load(path)
-    v = cfg.get("planet_names")
+ORIGINAL, IMPROVED = "original", "improved"
+
+
+def _as_bool(v):
     if isinstance(v, bool):
         return v
     if isinstance(v, str) and v.strip().lower() in ("true", "on", "yes", "false", "off", "no"):
         return v.strip().lower() in ("true", "on", "yes")
+    return None
+
+
+def planet_names(path: str) -> bool:
+    """Is planet naming on? An explicit `planet_names` in EC2.CFG decides;
+    without it, naming is on unless the difficulty is classic. A classic
+    game with no setting stays the original BBS play, so existing and new
+    classic games are unchanged until the sysop sets `--classic improved`."""
+    from . import compat
+    if compat.ORIGINAL:
+        return False
+    cfg = load(path)
+    v = _as_bool(cfg.get("planet_names"))
+    if v is not None:
+        return v
     return difficulty(path) != "classic"
+
+
+def classic_rules(path: str) -> str:
+    """`original` or `improved`. Easy, normal and hard are the improved game
+    (unless planet_names is explicitly off). A classic game is original
+    unless planet_names is on (`--classic improved`)."""
+    return IMPROVED if planet_names(path) else ORIGINAL
+
+
+def set_classic_rules(path: str, rules: str) -> dict:
+    """Set the classic original/improved flag. `improved` turns planet naming
+    on; `original` turns it off (and, at classic difficulty, removes the
+    key so the default stays original)."""
+    rules = str(rules or "").strip().lower()
+    if rules not in (ORIGINAL, IMPROVED):
+        raise ValueError("classic rules must be original or improved")
+    if rules == IMPROVED:
+        return save(path, planet_names=True)
+    if difficulty(path) == "classic":
+        return unset(path, "planet_names")
+    return save(path, planet_names=False)
