@@ -4,6 +4,11 @@ All notable changes to Esterian Conquest 2.0. Dates are in America/Denver time.
 
 ## Unreleased
 
+## 2.3.2 - 2026-12-17
+
+### Changed
+- **The web game and its instructions are on separate pages.** `/play/` now shows only what is needed to play: the sign-in form, the terminal and its status line, and a short link bar to Instructions and the Scoreboard. The instructions (the introduction, how to sign in, what you will see first and what to type, this galaxy's drop-in rules, and how turns work) moved unchanged to their own page, `/play/instructions/`, which links back to the game. The signed-out message in the browser is unchanged.
+
 ## 2.3.1 - 2026-12-03
 
 ### Changed
