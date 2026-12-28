@@ -4,6 +4,19 @@ All notable changes to Esterian Conquest 2.0. Dates are in America/Denver time.
 
 ## Unreleased
 
+## 2.3.3 - 2026-12-28
+
+### Fixed
+- **Whole-number values round down.** Displayed production, stored points, efficiency, and similar whole-number values now use floor instead of nearest rounding, in both classic and improved games. Stored decimal precision, salvage ceilings, and ETA ceilings are unchanged.
+- **Conquered worlds wait two full turns before they can build.** A newly conquered world keeps a countdown and cannot build during the capture year or the next two turns; building is allowed on the third turn after capture. Queued builds during that wait are discarded without charge. Worlds conquered by an earlier version, which had no countdown, get the same delay.
+- **Join orders accept host fleet IDs above 255.** Host fleet IDs up to 999 are kept in `EC2JOINS.JSON`, while IDs up to 255 stay in the fleet record. Invalid host IDs are rejected before confirmation. An unexpected command error is logged, unsaved changes are discarded, and the player returns to the main menu instead of losing the session. WebSocket disconnect reasons are logged.
+- **ETAC fleets no longer keep speed 6 after a join.** An immediate join merge recomputes the host fleet's maximum speed and caps its current speed. Fleets already saved above their maximum speed are corrected at the start of the turn and when orders are entered.
+- **Fleet-order ETAs match the speed and destination actually used.** A group order shows the longest ETA across the selected fleets at the speed that will be used, and recalculates after a custom speed. The standalone ETA calculator asks whether to enter a system when the target sector has a planet, and labels sector-edge and system-entry estimates so they agree with fleet orders.
+- **A blockade stops bombardment, invasion, and blitz until it is cleared.** Before an arriving fleet bombards, invades, or blitzes, every hostile guarding fleet in orbit fights it. The landing happens only if the attacker survives and no blocking guard remains, including when a guard is damaged but still there. Blitz no longer slips past.
+
+### Changed
+- **Improved-mode ETA calculator defaults to the fleet's destination.** When the calculator is opened for a fleet that already has orders, the X and Y prompts default to that destination. For a Join mission they default to the host fleet's current position if that fleet still exists. Classic mode still defaults to the fleet's current location. The calculation still starts from the fleet's current location.
+
 ## 2.3.2 - 2026-12-17
 
 ### Changed
