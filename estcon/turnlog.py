@@ -31,7 +31,7 @@ def data_files(path: str) -> list[str]:
     """The game's data files: every .DAT plus GALAXY.MAP."""
     return sorted(n for n in os.listdir(path)
                   if os.path.isfile(os.path.join(path, n))
-                  and (n.upper().endswith(".DAT") or n.upper() == "GALAXY.MAP"))
+                  and (n.upper().endswith(".DAT") or n.upper() in ("GALAXY.MAP", "EC2JOINS.JSON")))
 
 
 def hashes(path: str) -> dict[str, str]:

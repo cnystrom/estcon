@@ -2,6 +2,7 @@
 """Game state: the set of data files in one game directory."""
 from __future__ import annotations
 
+import json
 import os
 import random
 import shutil
@@ -16,6 +17,7 @@ GALAXY_SIZES = (18, 27, 36, 45)
 MIN_PLAYERS, MAX_PLAYERS = 2, 25
 HOME_SEPARATION = 4
 MAX_FLEETS = 500
+JOINS = "EC2JOINS.JSON"     # join targets above 255; the original ignores it
 
 
 def min_galaxy_for(players: int, separation: int = HOME_SEPARATION) -> int:
@@ -132,6 +134,17 @@ class Game:
         g.intel = read_records(g.f("DATABASE.DAT"), Intel)
         if os.path.exists(g.f("IPBM.DAT")):
             g.ipbm = read_bytes(g.f("IPBM.DAT"))
+        if os.path.exists(g.f(JOINS)):
+            with open(g.f(JOINS), encoding="utf-8") as fh:
+                joins = json.load(fh)
+            for key, e in joins.items():
+                i = int(key)
+                if 1 <= i <= len(g.fleets):
+                    f = g.fleets[i - 1]
+                    if (f.owner == e["owner"] and f.number == e["fleet"]
+                            and f.mission == 13 and f.raw[35] == 0
+                            and f.total_ships() and 255 < e["host"] <= 999):
+                        f._join_ext = e["host"]
         return g
 
     def save(self, path: str | None = None):
@@ -149,6 +162,26 @@ class Game:
         write_records(j("DATABASE.DAT"), self.intel)
         write_bytes(j("IPBM.DAT"), self.ipbm)
         write_bytes(j("GALAXY.MAP"), galaxy_map(self).encode("cp437"))
+        joins = self.join_targets()
+        if joins:
+            data = json.dumps(joins, sort_keys=True, indent=1) + "\n"
+            write_bytes(j(JOINS) + ".tmp", data.encode("utf-8"))
+            os.replace(j(JOINS) + ".tmp", j(JOINS))
+        elif os.path.exists(j(JOINS)):
+            os.remove(j(JOINS))
+
+    def join_targets(self) -> dict:
+        """Extended join targets, dropping entries that no longer apply."""
+        joins = {}
+        for i, f in enumerate(self.fleets, 1):
+            if f._join_ext is None:
+                continue
+            if (f.mission != 13 or f.raw[35] != 0 or not f.owner
+                    or not f.index or not f.total_ships()):
+                f._join_ext = None
+                continue
+            joins[str(i)] = {"owner": f.owner, "fleet": f.number, "host": f._join_ext}
+        return joins
 
     def backup(self):
         """Copy each .DAT to .SAV, as the original's turn program does."""
@@ -157,6 +190,12 @@ class Game:
             src = self.f(n + ".DAT")
             if os.path.exists(src):
                 shutil.copyfile(src, self.f(n + ".SAV"))
+        src = self.f(JOINS)
+        dst = self.f("EC2JOINS.SAV")
+        if os.path.exists(src):
+            shutil.copyfile(src, dst)
+        elif os.path.exists(dst):
+            os.remove(dst)
 
     # ------------------------------------------------------------ queries
     @property
@@ -338,6 +377,7 @@ class Game:
             self.fleets[f.next - 1].prev = f.prev
         elif pl is not None and pl.fleet_last == f.index:
             pl.fleet_last = f.prev
+        f._join_ext = None
         if blank:
             f.raw[:] = bytes(Fleet.SIZE)
 
@@ -618,6 +658,7 @@ def new_game(path: str, players: int = 4, seed: int | None = None,
 
 def fill_intel(g: Game, it: Intel, p: Planet, full: bool, year: int | None = None):
     """Record what an empire learns about planet p."""
+    from . import rules
     y = g.year if year is None else year
     it.name = p.name
     it.owner = p.owner
@@ -625,8 +666,8 @@ def fill_intel(g: Game, it: Intel, p: Planet, full: bool, year: int | None = Non
     it.year2 = y
     it.potential = p.potential
     if full:
-        it.production = int(round(p.production)) & 0xFF
-        it.stored = int(round(p.stored))
+        it.production = int(rules.down(p.production)) & 0xFF
+        it.stored = int(rules.down(p.stored))
         it.raw[32] = 0xFF
         it.armies = p.armies
         it.batteries = p.batteries

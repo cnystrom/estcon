@@ -278,12 +278,12 @@ class Behaviour(unittest.TestCase):
         # starbases on its best colonies too
         p, g, home = planner(self.d, 2, "fortress")
         colony = next(q for q in g.planets if q.owner == 0 and q.potential >= 50)
-        colony.owner, colony.stored = 2, 500
+        colony.owner, colony.stored, colony.status = 2, 500, 2
         out = p.builds(True)
         self.assertEqual(out[g.planet_no(colony)].get(SB), 1)
         p2, g2, _ = planner(self.d, 2, "peaceful")
         colony2 = g2.planets[g.planet_no(colony) - 1]
-        colony2.owner, colony2.stored = 2, 500
+        colony2.owner, colony2.stored, colony2.status = 2, 500, 2
         self.assertNotIn(SB, p2.builds(True).get(g2.planet_no(colony2), {}))
 
     def test_colonisation(self):

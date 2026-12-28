@@ -85,7 +85,7 @@ def _recv_exact(sock, n: int) -> bytes:
     while len(out) < n:
         chunk = sock.recv(n - len(out))
         if not chunk:
-            raise WSClosed()
+            raise WSClosed("connection closed by client")
         out += chunk
     return out
 
@@ -123,10 +123,10 @@ def ws_recv(sock, max_len: int = 65536) -> tuple[int, bytes]:
         elif n == 127:
             n = struct.unpack("!Q", _recv_exact(sock, 8))[0]
         if n > max_len or not masked:
-            raise WSClosed()
+            raise WSClosed("oversized or unmasked WebSocket frame")
         assembling = op not in (0x8, 0x9, 0xA)
         if assembling and (total + n > max_len or nfrag >= MAX_WS_FRAGMENTS):
-            raise WSClosed()
+            raise WSClosed("WebSocket message limit exceeded")
         mask = _recv_exact(sock, 4)
         data = bytearray(_recv_exact(sock, n))
         for i in range(n):
@@ -136,7 +136,7 @@ def ws_recv(sock, max_len: int = 65536) -> tuple[int, bytes]:
                 ws_send(sock, b"", 0x8)
             except OSError:
                 pass
-            raise WSClosed()
+            raise WSClosed("client closed WebSocket")
         if op == 0x9:
             ws_send(sock, bytes(data), 0xA)
             continue
@@ -163,6 +163,7 @@ class WSIO(SockIO):
         self.history = []
         self.idle = idle
         self.wlock = threading.Lock()
+        self.close_reason = ""
         sock.settimeout(idle)
 
     def _byte(self) -> int | None:
@@ -170,16 +171,19 @@ class WSIO(SockIO):
             try:
                 op, data = ws_recv(self.sock)
             except socket.timeout:
+                self.close_reason = "idle timeout"
                 try:
                     self._send("\r\n\r\nNo keys pressed for %d minutes, so you have been signed out "
                                "(your empire is saved).\r\n" % max(1, round(self.idle / 60)))
                 except OSError:
                     pass
                 return None
-            except (WSClosed, OSError):
+            except (WSClosed, OSError) as e:
+                self.close_reason = str(e) or type(e).__name__
                 return None
             data = data.replace(b"\x00", b"")
             if len(self.buf) + len(data) > WSIO_BUF_MAX:
+                self.close_reason = "input buffer limit exceeded"
                 return None  # close: do not grow the input buffer past the cap
             self.buf += data
         b, self.buf = self.buf[0], self.buf[1:]
@@ -573,8 +577,8 @@ def make_handler(app: App):
                 return
             try:
                 self.session(sock)
-            except (WSClosed, OSError, Hangup):
-                pass
+            except (WSClosed, OSError, Hangup) as e:
+                log(self.client_ip(), f"websocket closed: {str(e) or type(e).__name__}")
             finally:
                 app.sessions.release()
                 try:
@@ -610,11 +614,18 @@ def make_handler(app: App):
             io = WSIO(sock, app.idle)
             t = Term(io, io, ansi=True)
             t.modern = True
+            reason = "game session ended"
             try:
                 play(app.game_dir, t, name, node=app.next_node())
+                reason = io.close_reason or reason
                 io.write("\nYou have left the game. Your empire is saved. Reload the page to play again.\n")
+            except Exception as e:
+                reason = io.close_reason or str(e) or type(e).__name__
+                if not isinstance(e, (WSClosed, OSError, Hangup)):
+                    reason = f"unexpected {type(e).__name__}"
+                raise
             finally:
-                log(ip, f"session end {name}")
+                log(ip, f"session end {name}: {reason}")
 
     return Handler
 

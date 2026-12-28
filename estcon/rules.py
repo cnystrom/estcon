@@ -33,6 +33,7 @@ ROE_RATIO = {0: None, 1: 0.0, 2: 4.0, 3: 3.0, 4: 2.0, 5: 1.5, 6: 1.0,
 STARDATES = 52             # [OBS m1-m4] in-year ticks; reports show "NN/YEAR"
 MAX_FLEET_SHIPS = 3000     # [DOC]
 CONQUEST_DELAY = 2         # [DOC] conquered planets produce nothing for 2 turns
+CONQ = 94                  # planet byte holding the conquest countdown
 
 # [OURS] combat values. [DOC] says CA ~ 3 DD, BB ~ 3 CA, SB a bit more than a
 # BB and tougher, GB ~ BB firepower but easier to hit.
@@ -65,6 +66,22 @@ def eta_years(dist: float, speed: int) -> float:
     if speed <= 0:
         return math.inf
     return dist / speed
+
+
+def down(x: float, original=None) -> int:
+    """Whole-number game values round down; lab comparisons keep the old rounding."""
+    from . import compat
+    if compat.ORIGINAL:
+        return round(x) if original is None else original(x)
+    return math.floor(x)
+
+
+def converting(p) -> bool:
+    """An owned world still converting its factories after a conquest."""
+    from . import compat
+    if compat.ORIGINAL:
+        return False
+    return bool(p.owner and (p.raw[CONQ] or p.status == 0))
 
 
 def revenue(production: float, tax: int) -> float:

@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import math
+import sys
 import textwrap
+import traceback
 
 from . import rules as R
 from . import compat, config, dropin, helptext, live, maint, planets, sysop
@@ -216,7 +218,7 @@ class Session:
                 t.nl()
                 t.line(f"You have a world in the solar system at X={p.x}, Y={p.y}. Its current production")
                 eff = 100.0 * p.production / max(1, p.potential)
-                t.line(f"is {round(p.production)} of a possible {p.potential} points ({eff:.0f}% efficiency).")
+                t.line(f"is {R.down(p.production)} of a possible {p.potential} points ({R.down(eff) if not compat.ORIGINAL else format(eff, '.0f')}% efficiency).")
                 t.nl()
                 while True:
                     name = t.text("Name this world (20 characters or less) -> ", 20).strip()
@@ -265,10 +267,22 @@ class Session:
                      G="general command menu", P="planet command menu", F="fleet command menu",
                      B="brief empire report", D="detailed empire report", Q="leave the game")
         while True:
+            before = live.snapshot(self.g) if self.live is None else None
             try:
                 self.main_command(help_)
             except live.Changed as c:
                 self.changed(c)
+            except (Quit, LostEmpire, Hangup, ConnectionError):
+                raise
+            except Exception as e:
+                traceback.print_exc(file=sys.stderr)
+                snap = self.live.base if self.live is not None else before
+                if snap is not None:
+                    live.restore(self.g, snap)
+                self.t.queue.clear()
+                self.t.nl()
+                self.t.line("An error occurred while carrying out that command. "
+                            "Unsaved changes were discarded; returning to the main menu.")
 
     def main_command(self, help_):
         k = self.menu("MAIN MENU:", ["A>nsi color ON/OFF", "G>ENERAL COMMAND MENU...",
@@ -335,9 +349,9 @@ class Session:
         rank_p = 1 + sum(1 for o in g.players if o.active and o.planets > pl.planets)
         rank_c = 1 + sum(1 for o in g.players if o.active and o.total_prod > pl.total_prod)
         rows = [("Number of Planets", len(own), "Rank by Number of Planets", ordinal(rank_p)),
-                ("Present Production", round(cur), "Rank by Present Production", ordinal(rank_c)),
+                ("Present Production", R.down(cur), "Rank by Present Production", ordinal(rank_c)),
                 ("Potential Production", pot, "Tax Rate of Empire", f"{pl.tax:.1f}%"),
-                ("Total Available Points", round(pts), "Maximum # of Fleets & Bases", MAX_FLEETS),
+                ("Total Available Points", R.down(pts), "Maximum # of Fleets & Bases", MAX_FLEETS),
                 ("Efficiency of Empire", f"{100 * cur / max(1, pot):.1f}%",
                  "Current # of Fleets & Bases", g.live_fleet_count(self.emp))]
         for a, b, c, d in rows:
@@ -809,8 +823,8 @@ class Session:
         if brief:
             t.line(f"{'Planet':<21}{'Loc':>8} {'Cur':>5} {'Max':>5} {'Points':>7} {'Arm':>5} {'GB':>4}")
             for p in own:
-                t.line(f"{p.name:<21}{'(' + str(p.x) + ',' + str(p.y) + ')':>8} {round(p.production):>5} "
-                       f"{p.potential:>5} {round(p.stored):>7} {p.armies:>5} {p.batteries:>4}")
+                t.line(f"{p.name:<21}{'(' + str(p.x) + ',' + str(p.y) + ')':>8} {R.down(p.production):>5} "
+                       f"{p.potential:>5} {R.down(p.stored):>7} {p.armies:>5} {p.batteries:>4}")
         else:
             for p in own:
                 self.planet_detail(p)
@@ -819,7 +833,7 @@ class Session:
         t = self.t
         t.bar(f'Planet "{p.name}" in System ({p.x},{p.y})')
         eff = 100 * p.production / max(1, p.potential)
-        t.line(f"Current production : {p.production:.1f} of {p.potential} ({eff:.0f}% efficiency)")
+        t.line(f"Current production : {p.production:.1f} of {p.potential} ({R.down(eff) if not compat.ORIGINAL else format(eff, '.0f')}% efficiency)")
         t.line(f"Stored points      : {p.stored:.1f}")
         t.line(f"Armies             : {p.armies}")
         t.line(f"Ground batteries   : {p.batteries}")
@@ -988,6 +1002,12 @@ class Session:
 
     def specify(self, p: Planet):
         t = self.t
+        if R.converting(p):
+            left = p.raw[R.CONQ] or R.CONQUEST_DELAY
+            t.nl()
+            t.line(f"This world is still converting its factories to your control "
+                   f"({left} turn{'s' if left != 1 else ''} left). It cannot build yet.")
+            return
         while True:
             cap, spent = self.spend_info(p)
             left = int(cap - spent)
@@ -1250,9 +1270,27 @@ class Session:
             elif k == "E":
                 f = self.pick_fleet("ETA for which fleet")
                 if f:
-                    xy = self.ask_xy("of the destination ", f.x, f.y)
+                    dx, dy = f.x, f.y
+                    if self.improved() and f.mission != R.NONE:
+                        tx, ty = f.tx, f.ty
+                        if f.mission == R.JOIN:
+                            host = g.fleet_by_number(f.owner, f.join_host)
+                            if host is not None:
+                                tx, ty = host.x, host.y
+                        if 1 <= tx <= g.size and 1 <= ty <= g.size:
+                            dx, dy = tx, ty
+                    xy = self.ask_xy("of the destination ", dx, dy)
                     if xy:
-                        self.show_eta(f, *xy)
+                        if compat.ORIGINAL:
+                            self.show_eta(f, *xy)
+                        else:
+                            f.clamp_speed()
+                            into = 0
+                            if g.planet_at(*xy) is not None:
+                                t.nl()
+                                t.line(f"There's a solar system at ({xy[0]},{xy[1]}).")
+                                into = 1 if t.yesno("Order Fleet into the system?", default=False) else 0
+                            self.show_eta(f, *xy, into)
             elif k == "C":
                 self.change_fleet()
             elif k == "M":
@@ -1282,27 +1320,46 @@ class Session:
             t.line(f"Armies aboard: {f.tt_loaded}")
 
     def show_eta(self, f: Fleet, x: int, y: int, into: int | None = None,
-                 mission: int = R.MOVE):
-        d = R.distance(f.x, f.y, x, y)
-        sp = max(1, f.max_speed)
-        yrs = max(1, math.ceil(d / sp - 1e-9)) if d > 0 else 0   # v1.5: straight line
-        if not compat.ORIGINAL:
-            # [IMPROVEMENTS 4, done] the turn's own movement rules, so the
-            # ETA is the year the fleet really arrives
-            if mission == R.MOVE:
-                flag = into or 0
-            elif mission in (R.VIEW, R.COLONIZE, R.BOMBARD, R.INVADE, R.BLITZ,
-                             R.SCOUT_SYSTEM, R.GUARD_WORLD, R.SALVAGE):
-                flag = 1
-            else:
-                flag = f.flag34
-            real = maint.travel_years(self.g, f, mission, x, y, flag)
-            if real is not None:
-                yrs = real
+                 mission: int = R.MOVE, speed: int | None = None,
+                 group: list[Fleet] | None = None, join_host: int | None = None):
+        def estimate(fl: Fleet) -> int:
+            d = R.distance(fl.x, fl.y, x, y)
+            actual = fl.max_speed if speed is None else min(speed, fl.max_speed)
+            sp = max(1, actual)
+            yrs = max(1, math.ceil(d / sp - 1e-9)) if d > 0 else 0   # v1.5: straight line
+            if not compat.ORIGINAL:
+                # [IMPROVEMENTS 4, done] the turn's own movement rules, so the
+                # ETA is the year the fleet really arrives
+                if mission == R.MOVE:
+                    flag = into or 0
+                elif mission in (R.VIEW, R.COLONIZE, R.BOMBARD, R.INVADE, R.BLITZ,
+                                 R.SCOUT_SYSTEM, R.GUARD_WORLD, R.SALVAGE):
+                    flag = 1
+                else:
+                    flag = fl.flag34
+                real = maint.travel_years(self.g, fl, mission, x, y, flag,
+                                          speed=actual, join_host=join_host)
+                if real is not None:
+                    yrs = real
+            return yrs
+
+        yrs = max(estimate(fl) for fl in (group or [f]))
         p = self.g.planet_at(x, y)
         kind = "System" if p and into != 0 else "Sector"   # [OBS ui1]
+        if not compat.ORIGINAL and p:
+            if mission == R.MOVE:
+                enters = bool(into)
+            elif mission in (R.VIEW, R.COLONIZE, R.BOMBARD, R.INVADE, R.BLITZ,
+                             R.SCOUT_SYSTEM, R.GUARD_WORLD, R.SALVAGE, R.SEEK_HOME):
+                enters = True
+            else:
+                enters = bool(f.flag34)
+            kind = "System" if enters else "Sector"
+        at = "maximum speed"
+        if speed is not None and any(speed < fl.max_speed for fl in (group or [f])):
+            at = f"speed {speed}"
         self.t.nl()
-        self.t.line(f"Destination is {kind} ({x},{y}). At maximum speed, travel")
+        self.t.line(f"Destination is {kind} ({x},{y}). At {at}, travel")
         self.t.line(f"time would be {yrs} year{'s' if yrs != 1 else ''}. ETA would be year {self.g.year + yrs} A.D.")
 
     def missions_for(self, f: Fleet) -> list[int]:
@@ -1310,6 +1367,9 @@ class Session:
 
     def order(self, f: Fleet, group: list[Fleet] | None = None):
         t, g = self.t, self.g
+        if not compat.ORIGINAL:
+            for fl in (group or [f]):
+                fl.clamp_speed()
         ms = self.missions_for(f) if not group else \
             [m for m in range(16) if all(m in self.missions_for(x) for x in group)]
         if not g.bases_of(self.emp):
@@ -1319,7 +1379,7 @@ class Session:
         t.nl()
         t.line("Note: All missions also include movement (if required).")
         cur = "No standing orders" if f.mission == 0 else \
-            self.order_text(f.mission, f.tx, f.ty, f.raw[35], f.flag34)   # [OBS uS1 screens]
+            self.order_text(f.mission, f.tx, f.ty, f.join_host, f.flag34)   # [OBS uS1 screens]
         t.line(f"{ordinal(f.number)} Fleet's current mission : {cur}")
         t.line(f"{ordinal(f.number)} Fleet's current location: "
                f"{'Solar System at' if g.planet_at(f.x, f.y) else 'Sector'} ({f.x},{f.y})")
@@ -1356,6 +1416,9 @@ class Session:
             host = g.fleet_by_number(self.emp, n) if n else None
             if not host or host is f:
                 return
+            if not compat.ORIGINAL and not self.valid_join(n, group or [f]):
+                t.line("That fleet cannot be joined. No orders were changed.")
+                return
             if (host.x, host.y) == (f.x, f.y) and not group:
                 # [OBS e28/e28b] fleets already together: offer to merge now
                 t.nl()
@@ -1371,10 +1434,17 @@ class Session:
                 t.line(f"The {ordinal(f.number)} Fleet will accomplish its mission this year.")
                 t.nl()
                 t.line(f"NEW ORDERS:  Join {ordinal(host.number)} Fleet now in System ({host.x},{host.y})")
+                if not compat.ORIGINAL and not self.valid_join(host.number, [f]):
+                    t.line("That fleet cannot be joined. No orders were changed.")
+                    return
+                host_id = host.number
                 if not t.yesno("Proceed with orders?", default=True):
                     return
+                if not compat.ORIGINAL and not self.valid_join(host_id, [f]):
+                    t.line("That fleet cannot be joined. No orders were changed.")
+                    return
                 f.mission, f.speed = m, f.max_speed
-                f.raw[35] = host.number
+                f.join_host = host_id
                 self.save()
                 return
             join_to = host.number
@@ -1434,8 +1504,12 @@ class Session:
         if m != R.MOVE:
             into = None
         if m not in (R.NONE,):
-            self.show_eta(f, tx, ty, into, m)
             slow = min(x.max_speed for x in fleets)
+            if compat.ORIGINAL:
+                self.show_eta(f, tx, ty, into, m)
+            else:
+                self.show_eta(f, tx, ty, into, m, speed=slow, group=group,
+                              join_host=join_to if m == R.JOIN else None)
             t.nl()
             t.line(f"The {ordinal(f.number)} Fleet's maximum speed is {slow}.")
             t.nl()
@@ -1443,17 +1517,30 @@ class Session:
                              allow_abort=False)   # [OBS ui1] "a" is not a response
             if speed is None:
                 return
+            if not compat.ORIGINAL and speed != slow:
+                self.show_eta(f, tx, ty, into, m, speed=speed, group=group,
+                              join_host=join_to if m == R.JOIN else None)
         t.nl()
         t.nl()
+        if m == R.JOIN and not compat.ORIGINAL and not self.valid_join(join_to, fleets):
+            t.line("That fleet cannot be joined. No orders were changed.")
+            return
         t.line(f"NEW ORDERS:  {self.order_text(m, tx, ty, join_to, into)}")
         if not t.yesno("Proceed with orders?", default=True):
             return
+        if m == R.JOIN and not compat.ORIGINAL and not self.valid_join(join_to, fleets):
+            t.line("That fleet cannot be joined. No orders were changed.")
+            return
         for x in fleets:
+            if not compat.ORIGINAL:
+                x.clamp_speed()
             x.mission, x.tx, x.ty, x.speed = m, tx, ty, min(speed, x.max_speed)
             if not x.combat():
                 x.roe = 0     # [OBS uT1] a fleet without warships is set to ROE 0
             if m == R.JOIN:
-                x.raw[35] = join_to   # [OBS e28] host fleet number
+                x.join_host = join_to   # [OBS e28] host fleet number
+            else:
+                x._join_ext = None
             if m == R.MOVE:
                 # [OBS e30, m4, m5] byte 34 = the fleet is bound into the
                 # solar system: 1 for "yes", 0 for "no" or an empty sector
@@ -1466,6 +1553,12 @@ class Session:
         t.line("Orders Received.")
         t.nl()
         t.pause()
+
+    def valid_join(self, n: int, fleets: list[Fleet]) -> bool:
+        if not isinstance(n, int) or not 1 <= n <= 999:
+            return False
+        host = self.g.fleet_by_number(self.emp, n)
+        return host is not None and all(host is not f and host.number != f.number for f in fleets)
 
     def order_text(self, m: int, x: int, y: int, host: int = 0, into: int | None = None) -> str:
         """The NEW ORDERS line. [OBS] move/view/colonize/join; rest [OURS]."""
@@ -1501,6 +1594,8 @@ class Session:
         [OBS e28b] the record itself is left in place, only unlinked."""
         for name in ("bb", "ca", "dd", "tt", "tt_loaded", "et", "sc"):
             setattr(host, name, getattr(host, name) + getattr(f, name))
+        if not compat.ORIGINAL:
+            host.clamp_speed()
         self.g.delete_fleet(f, blank=False)
 
     def group_order(self):
@@ -1539,6 +1634,8 @@ class Session:
                     return
                 f.number = v
         elif k == "S":
+            if not compat.ORIGINAL:
+                f.clamp_speed()
             v = t.number(f"New speed (0-{f.max_speed})", 0, f.max_speed, f.speed)
             if v is not None:
                 f.speed = v

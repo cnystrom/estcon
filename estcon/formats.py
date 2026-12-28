@@ -192,6 +192,13 @@ class Player(Record):
         self.raw[83 + emp] = 1 if flag else 0
 
 
+class FleetMission(U8):
+    def __set__(self, rec, v):
+        super().__set__(rec, v)
+        if rec.raw[self.off] != 13:       # rules.JOIN
+            rec._join_ext = None
+
+
 class Fleet(Record):
     """FLEETS.DAT, 54 bytes per fleet.  Fleets form a doubly linked list
     per empire (record numbers are 1-based)."""
@@ -208,7 +215,7 @@ class Fleet(Record):
     fx = R48(13)               # position inside the sector, 0.5 = centre
     fy = R48(19)
     tick = R48(25)             # [OBS m1-m5] depth inside a solar system: 1.0 in orbit, 0.0 deep space
-    mission = U8(31)
+    mission = FleetMission(31)
     tx = U8(32)
     ty = U8(33)
     flag34 = U8(34)
@@ -220,6 +227,31 @@ class Fleet(Record):
     tt_loaded = U16(46)        # transports carrying one army each
     et = U16(48)
     sc = U16(50)
+
+    _join_ext = None           # host fleet ID above 255, saved in EC2JOINS.JSON
+
+    @property
+    def join_host(self) -> int:
+        if self.mission == 13 and self._join_ext is not None:
+            return self._join_ext
+        return self.raw[35]
+
+    @join_host.setter
+    def join_host(self, v: int):
+        v = int(v)
+        if not 0 <= v <= 999:
+            raise ValueError("host fleet ID must be between 0 and 999")
+        if v > 255:
+            self.raw[35] = 0
+            self._join_ext = v
+        else:
+            self.raw[35] = v
+            self._join_ext = None
+
+    def clamp_speed(self):
+        if self.total_ships():
+            self.max_speed = self.slowest()
+            self.speed = min(self.speed, self.max_speed)
 
     def ships(self) -> dict:
         return {DD: self.dd, CA: self.ca, BB: self.bb, SC: self.sc,

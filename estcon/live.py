@@ -97,6 +97,8 @@ def _size(f: Field) -> int:
         return f.size + 1
     if isinstance(f, Chars):
         return f.size
+    if isinstance(f, U8):
+        return 1
     return {U8: 1, U16: 2, I32: 4, R48: 6}[type(f)]
 
 
@@ -172,9 +174,30 @@ def merge_record(cls, base: bytes, mine: bytes, fresh: bytes) -> bytearray:
 def snapshot(g: Game) -> dict:
     s = {n: bytes(getattr(g, n).raw) for n in SINGLES}
     s["ipbm"] = bytes(g.ipbm)
+    s["joins"] = [f._join_ext for f in g.fleets]
     for n in LISTS:
         s[n] = [bytes(r.raw) for r in getattr(g, n)]
     return s
+
+
+def restore(g: Game, snap: dict):
+    """Discard unsaved changes by restoring a snapshot in place."""
+    from .formats import Planet, Intel
+    classes = {"planets": Planet, "players": Player, "fleets": Fleet, "bases": Base,
+               "messages": Message, "results": Result, "intel": Intel}
+    for n in SINGLES:
+        getattr(g, n).raw[:] = snap[n]
+    g.ipbm = snap["ipbm"]
+    for n in LISTS:
+        have = getattr(g, n)
+        out = []
+        for i, raw in enumerate(snap[n]):
+            rec = have[i] if i < len(have) else classes[n]()
+            rec.raw[:] = raw
+            if n == "fleets":
+                rec._join_ext = snap["joins"][i]
+            out.append(rec)
+        have[:] = out
 
 
 def merge(base: dict, g: Game, fresh: Game) -> Game:
@@ -208,6 +231,21 @@ def merge(base: dict, g: Game, fresh: Game) -> Game:
             rec = objs[i]                      # our own object: it keeps its identity
             rec.raw[:] = _rebase(type(rec), mine[n][i], None, nb, delta)
             fl.append(rec)
+    for i in range(nb["fleets"]):
+        b, m, f = base["joins"][i], mine["joins"][i], now["joins"][i]
+        if m != b:
+            if f != b and f != m:
+                raise Conflict("Another player changed something your last order touched, "
+                               "so it was not recorded. You are now seeing the current game.")
+            fresh.fleets[i]._join_ext = m
+        # A join target and the mission that uses it must come from compatible changes.
+        if (m != b or f != b) and m != f:
+            other = now["fleets"][i] if m != b else mine["fleets"][i]
+            old = base["fleets"][i]
+            if any(other[k] != old[k] for k in (2, 31, 35)):
+                raise Conflict("Another player changed something your last order touched, "
+                               "so it was not recorded. You are now seeing the current game.")
+    fresh.join_targets()
     return fresh
 
 
@@ -292,6 +330,8 @@ class Live:
             for i in range(keep):
                 if type(have[i]) is type(new[i]):
                     have[i].raw[:] = new[i].raw
+                    if n == "fleets":
+                        have[i]._join_ext = new[i]._join_ext
                     out.append(have[i])
                 else:
                     out.append(new[i])

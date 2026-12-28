@@ -23,12 +23,15 @@ K_MOVE, K_COLONY, K_VIEW, K_COMBAT, K_SCOUT, K_PLANET, K_EMPIRE = 4, 5, 6, 8, 9,
 
 # [OURS] we keep the conquest countdown in planet byte 94 (zero in every
 # file the original wrote that we have seen)
-CONQ = 94
+CONQ = R.CONQ
 
 
 def pround(x: float) -> int:
-    """Turbo Pascal Round: halves go away from zero [OBS oF1: 94.5 -> 95]."""
-    return int(math.floor(abs(x) + 0.5)) * (1 if x >= 0 else -1)
+    """Whole-number report values round down. Lab comparisons keep Turbo
+    Pascal Round: halves go away from zero [OBS oF1: 94.5 -> 95]."""
+    if compat.ORIGINAL:
+        return int(math.floor(abs(x) + 0.5)) * (1 if x >= 0 else -1)
+    return math.floor(x)
 
 
 def wrap(text: str) -> list[str]:
@@ -55,12 +58,18 @@ MOVE_TEXT = ("Move mission report: We have arrived at our destination and are "
 
 
 def travel_years(g: Game, f: Fleet, mission: int, tx: int, ty: int, flag34: int,
-                 speed: int | None = None, limit: int = 100) -> int | None:
+                 speed: int | None = None, limit: int = 100,
+                 join_host: int | None = None) -> int | None:
     """Years until the fleet would arrive, by the turn's own movement rules
     (Turn.move_tick on a copy of the fleet). [IMPROVEMENTS 4, done] the
     order screen's ETA. None if it would never arrive."""
     sim = Fleet(bytes(f.raw))
     sim.mission, sim.tx, sim.ty, sim.flag34 = mission, tx, ty, flag34
+    if mission == R.JOIN:
+        if join_host is not None:
+            sim.join_host = join_host
+        else:
+            sim._join_ext = f._join_ext
     sim.speed = f.max_speed if speed is None else speed
     if sim.speed <= 0:
         return None
@@ -89,6 +98,7 @@ class Turn:
         self.identified = set()
         self.kills = set()
         self.stall = set()         # finders that lose their next move         # (winner, loser, x, y): a fleet wiped out
+        self.blocked_builds = set()   # worlds converting during this year
         self.conquests = []        # (conqueror, old owner, planet)    # (empire, fleet owner, fleet number) seen this year
 
     # ------------------------------------------------------------ reports
@@ -132,14 +142,22 @@ class Turn:
         return self.g.player(a).enemy(b)
 
     # ------------------------------------------------------------ phases
+    def converting(self, p: Planet) -> bool:
+        return (not compat.ORIGINAL and
+                (R.converting(p) or self.g.planet_no(p) in self.blocked_builds))
+
     def builds(self):
         g = self.g
         for p in g.planets:
             if not p.owner:
                 continue
+            blocked = self.converting(p)
             for u in (DD, CA, BB, SC, TT, ET, SB, ARMY, GB):
                 n = p.queued(u)
                 if not n:
+                    continue
+                if blocked:
+                    p.set_queued(u, 0)       # discard without charging
                     continue
                 cost = UNIT_COST[u] * n
                 p.stored = max(0.0, p.stored - cost)
@@ -199,7 +217,7 @@ class Turn:
                     return False
                 f.tx, f.ty = home.x, home.y
         if f.mission == R.JOIN:
-            host = self.g.fleet_by_number(f.owner, f.raw[35])
+            host = self.g.fleet_by_number(f.owner, f.join_host)
             if host is None:
                 f.mission = R.NONE
                 return False
@@ -318,7 +336,7 @@ class Turn:
         elif m == R.SALVAGE:
             self.salvage(f, p, who, where)
         elif m == R.JOIN:
-            host = g.fleet_by_number(f.owner, f.raw[35])
+            host = g.fleet_by_number(f.owner, f.join_host)
             if host is not None and (host.x, host.y) == (f.x, f.y):
                 self.merge(host, f)
                 self.report(f.owner, K_MOVE, where,
@@ -375,6 +393,8 @@ class Turn:
             # [OBS e25] new colony: production 1.0, 1 army, status 2, named
             # "Not Named Yet"; the ETAC is not used up [DOC]
             p.owner = f.owner
+            if not compat.ORIGINAL:
+                p.raw[CONQ] = 0
             p.production = 1.0
             p.stored = 0.0
             p.armies = 1
@@ -602,7 +622,7 @@ class Turn:
         return (a.mission in self.VERB and b.mission == R.GUARD_WORLD
                 and (a.tx, a.ty) == (b.tx, b.ty) == (b.x, b.y))
 
-    def battle(self, a: Fleet, b: Fleet):
+    def battle(self, a: Fleet, b: Fleet, forced: bool = False):
         """a has found b in its sector.
 
         [OBS cA, cC, oD-oF] The finder gets a sensor-contact report and an
@@ -632,7 +652,7 @@ class Turn:
         # [OBS sC-t1] a fleet in one of its own systems engages whatever its ROE
         avoid = not peace and world is None and not self.own_system(a) and not R.will_engage(
             a.roe, R.fleet_strength(sa), R.fleet_strength(sb), R.fleet_strength(sb) == 0)
-        if peace or avoid:
+        if (peace or avoid) and not forced:
             # [OBS tA] at peace both sides just note each other (an unarmed
             # fleet too); [OBS tB-t2] at war a fleet whose ROE says avoid
             # reports and stays away
@@ -653,8 +673,8 @@ class Turn:
         ident = (f"We have located and identified the alien fleet in {loc}. It is the "
                  f"{ordinal(b.number)} Fleet of {self.empire_label(b.owner)}. Their "
                  f"fleet contains {self.size_list(b.ships())} vessel(s) of unknown type.")
-        willing = R.will_engage(a.roe, R.fleet_strength(sa), R.fleet_strength(sb),
-                                R.fleet_strength(sb) == 0)
+        willing = forced or R.will_engage(a.roe, R.fleet_strength(sa), R.fleet_strength(sb),
+                                          R.fleet_strength(sb) == 0)
         flee_at_once = False
         if world is not None:
             ident += (f' The alien fleet seems to be preparing to {self.VERB[b.mission]} '
@@ -669,7 +689,7 @@ class Turn:
         else:
             # [OBS sC, oM1-t2-a] a faster fleet whose ROE says avoid gets away
             # (an unarmed one does not: oF1, oG1 transports were caught)
-            escapes = R.fleet_strength(sb) > 0 and b.max_speed > a.max_speed and not R.will_engage(
+            escapes = not forced and R.fleet_strength(sb) > 0 and b.max_speed > a.max_speed and not R.will_engage(
                 b.roe, R.fleet_strength(sb), R.fleet_strength(sa), R.fleet_strength(sa) == 0)
             if not self.hostile(a.owner, b.owner) and self.blocking(a, b):
                 # [OBS oM1-t2-a] a neutral guard in the way of an assault
@@ -834,7 +854,7 @@ class Turn:
     def apply_losses(self, f: Fleet, left: dict):
         loaded_frac = f.tt_loaded / max(1, f.tt + f.tt_loaded)
         tt = left.get(TT, 0)
-        f.tt_loaded = min(f.tt_loaded, round(tt * loaded_frac))
+        f.tt_loaded = min(f.tt_loaded, R.down(tt * loaded_frac))
         f.tt = tt - f.tt_loaded
         f.dd, f.ca, f.bb = left.get(DD, 0), left.get(CA, 0), left.get(BB, 0)
         f.sc, f.et = left.get(SC, 0), left.get(ET, 0)
@@ -1005,6 +1025,38 @@ class Turn:
         return (f"{self.n_of(bat, 'ground battery', 'ground batteries')} and "
                 f"{self.armies_word(arm)}")
 
+    def blockaders(self, f: Fleet, p: Planet) -> list[Fleet]:
+        """Other empires' armed fleets on guard in orbit of this world."""
+        return [b for b in self.fleets()
+                if b.owner != f.owner and b.mission == R.GUARD_WORLD and b.combat()
+                and (b.x, b.y) == (b.tx, b.ty) == (p.x, p.y) and b.tick >= 1.0]
+
+    def clear_blockade(self, f: Fleet, p: Planet, where: str) -> bool:
+        mission = f.mission
+        for guard in self.blockaders(f, p):
+            if not f.total_ships() or not f.owner or f.mission != mission:
+                break
+            if guard in self.blockaders(f, p):
+                self.battle(guard, f, forced=True)
+        if not f.total_ships() or not f.owner:
+            return False
+        remaining = self.blockaders(f, p)
+        if f.mission != mission:
+            return False                 # the attacker scattered
+        if not remaining:
+            return True
+        verb = self.VERB[mission]
+        self.fleet_report(f, f"The blockade of planet \"{p.name}\" in System({p.x},{p.y}) "
+                             f"still holds. We could not {verb} the world and are awaiting new orders.")
+        for e in sorted({b.owner for b in remaining} | {p.owner}):
+            if e and e != f.owner:
+                self.report(e, K_COMBAT, where,
+                            f"The blockade of planet \"{p.name}\" in System({p.x},{p.y}) "
+                            f"stopped the {ordinal(f.number)} Fleet of empire "
+                            f"{self.empire_label(f.owner)} from reaching the world.", "")
+        f.mission, f.speed = R.NONE, 0
+        return False
+
     def assault(self, f: Fleet, p, who, where):
         """Bombard, invade or blitz on arrival in the target system.
 
@@ -1017,6 +1069,8 @@ class Turn:
             return
         m = f.mission
         old = p.owner
+        if not compat.ORIGINAL and not self.clear_blockade(f, p, where):
+            return
         bat0, arm0 = p.batteries, p.armies
         ships0, loaded0 = f.ships(), f.tt_loaded
         planet_who = f'From planet "{p.name}" in System({p.x},{p.y}):'
@@ -1139,6 +1193,9 @@ class Turn:
         p.stored = got
         p.status = 0              # [OBS oE1, oF1] 0 after a conquest (2 otherwise)
         self.conquered.add(g.planet_no(p))
+        if not compat.ORIGINAL:
+            p.raw[CONQ] = R.CONQUEST_DELAY
+            self.blocked_builds.add(g.planet_no(p))
         for u in (DD, CA, BB, SC, TT, ET, SB):
             p.set_stardock(u, 0)
         for u in (DD, CA, BB, SC, TT, ET, SB, ARMY, GB):
@@ -1306,10 +1363,10 @@ class Turn:
             if not p.owner:
                 continue
             tax = g.player(p.owner).tax
-            if p.status == 0:
+            if p.status == 0 or (not compat.ORIGINAL and self.converting(p)):
                 # [OBS oE1, oF1] a world conquered this year neither grows nor
-                # earns; [OURS] it is back to normal (status 2) a year later
-                if g.planet_no(p) not in self.conquered:
+                # earns; it waits CONQUEST_DELAY full turns after the capture
+                if compat.ORIGINAL and g.planet_no(p) not in self.conquered:
                     p.status = 2
                 continue
             if g.planet_no(p) in self.new_colonies:
@@ -1457,10 +1514,14 @@ class Turn:
                     plan.attack()
                 for pno, want in plan.builds(base is not None).items():
                     p = g.planets[pno - 1]
+                    if self.converting(p):
+                        continue
                     for u, n in want.items():
                         p.set_queued(u, p.queued(u) + n)
                 continue
             # builds
+            if self.converting(home):
+                continue
             want = self.pins.get("auto", {}).get(e)
             if want is None:
                 want = self.auto_builds(home, base is not None)
@@ -1503,6 +1564,18 @@ class Turn:
 
     def run_year(self):
         g = self.g
+        if not compat.ORIGINAL:
+            for pno, p in enumerate(g.planets, 1):
+                if not p.owner:
+                    continue
+                if p.status == 0 and not p.raw[CONQ]:
+                    # A world conquered by an earlier version had no countdown.
+                    p.raw[CONQ] = R.CONQUEST_DELAY
+                if p.raw[CONQ]:
+                    self.blocked_builds.add(pno)
+                    p.raw[CONQ] -= 1
+            for f in self.fleets():
+                f.clamp_speed()
         self.autopilot()
         self.builds()
         # [OBS oD1, oH1] growth and income come before the fleets move: a
@@ -1573,6 +1646,12 @@ class Turn:
         for e, old, p in self.conquests:
             it = g.intel_for(e, g.planet_no(p))
             it.raw[32] = old if (e, old, p.x, p.y) in self.kills else 255
+        if not compat.ORIGINAL:
+            for pno, p in enumerate(g.planets, 1):
+                if (p.owner and p.status == 0 and not p.raw[CONQ]
+                        and pno not in self.conquered):
+                    p.status = 2
+            g.join_targets()
         self.refresh_intel()
         self.players()
         g.conquest.year = g.year + 1

@@ -642,6 +642,8 @@ class Planner:
                 tt_goal = 0
         best = sorted(g.owned(self.e), key=lambda p: -p.potential)[:3]
         for p in g.owned(self.e):
+            if self.t.converting(p):
+                continue
             budget = int(p.stored)
             want: dict[int, int] = {}
 
