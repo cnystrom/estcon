@@ -317,8 +317,10 @@ class Turn:
                 # long range view would: name, owner, potential, year
                 # [OBS tE-t2] not at one of our own worlds
                 view_intel(g, g.intel_for(f.owner, g.planet_no(p)), p)
-            if m != R.PATROL:
+            if m != R.PATROL and not (m == R.RENDEZVOUS and not compat.ORIGINAL):
                 f.mission = R.NONE
+            # a rendezvous fleet that found nobody keeps its mission and
+            # waits (speed 0) so fleets arriving later still merge with it
             f.speed = 0
         elif m == R.VIEW:
             self.view(f, p, who, where)
@@ -338,10 +340,10 @@ class Turn:
         elif m == R.JOIN:
             host = g.fleet_by_number(f.owner, f.join_host)
             if host is not None and (host.x, host.y) == (f.x, f.y):
-                self.merge(host, f)
-                self.report(f.owner, K_MOVE, where,
-                            f"Fleet {f.number} has joined fleet {host.number}.",
-                            self.fleet_who(host))
+                self.join_host_merge(f, host)
+            elif not compat.ORIGINAL:
+                # the host moved on: keep chasing it for the rest of the year
+                self.done.discard(f.index)
         elif m in (R.BOMBARD, R.INVADE, R.BLITZ):
             self.assault(f, p, who, where)
         elif m in (R.GUARD_WORLD, R.GUARD_SB):
@@ -493,6 +495,51 @@ class Turn:
         p.armies += arm
         self.g.delete_fleet(f)
 
+    def join_host_merge(self, f: Fleet, host: Fleet):
+        self.merge(host, f)
+        self.report(f.owner, K_MOVE, self.where(host.x, host.y, host.tick),
+                    f"Fleet {f.number} has joined fleet {host.number}.",
+                    self.fleet_who(host))
+
+    def meet(self):
+        """After each stardate's moves, merge Join and Rendezvous fleets as
+        soon as they share a sector with the fleet they are joining.
+
+        A Join or Rendezvous fleet whose byte 34 is 1 (left over from an
+        earlier order into a system) only "arrives" once it has gone on to
+        the sector centre and into orbit, so it could sit in the host's
+        sector, or at its rendezvous point, until the next year without
+        merging. A rendezvous fleet that arrived alone also keeps its
+        mission (speed 0) so fleets that arrive later still merge with it."""
+        for f in self.fleets():
+            if f.mission != R.JOIN:
+                continue
+            host = self.g.fleet_by_number(f.owner, f.join_host)
+            if host is not None and host is not f and (host.x, host.y) == (f.x, f.y):
+                self.join_host_merge(f, host)
+        groups: dict = {}
+        for f in self.fleets():
+            if f.mission == R.RENDEZVOUS and (f.x, f.y) == (f.tx, f.ty):
+                groups.setdefault((f.owner, f.tx, f.ty), []).append(f)
+        for members in groups.values():
+            if len(members) < 2:
+                continue
+            for f in members:
+                if f.speed > 0:
+                    # still moving in toward the centre/orbit: it has reached
+                    # the rendezvous sector, so finish its arrival now
+                    self.done.discard(f.index)
+                    self.arrive(f)
+            members = [f for f in members if f.total_ships()
+                       and f.mission == R.RENDEZVOUS]
+            if len(members) < 2:
+                continue
+            members.sort(key=lambda o: o.number)
+            host = members[0]
+            for o in members[1:]:
+                self.merge(host, o)
+            host.speed = 0
+
     def merge(self, host: Fleet, f: Fleet):
         for a in ("bb", "ca", "dd", "tt", "tt_loaded", "et", "sc"):
             setattr(host, a, getattr(host, a) + getattr(f, a))
@@ -511,7 +558,10 @@ class Turn:
         host = allf[0]
         for o in allf[1:]:
             self.merge(host, o)
-        host.mission = R.NONE
+        if compat.ORIGINAL:
+            host.mission = R.NONE
+        # otherwise the merged fleet keeps waiting on the rendezvous, so
+        # fleets arriving later still merge with it
 
     # ------------------------------------------------------------ combat
     def planet_defense(self, p: Planet) -> dict:
@@ -1630,6 +1680,8 @@ class Turn:
                     # [OBS tC-t1] checked after the stardate's move: one step
                     # toward the old target, then 51 toward the new one
                     self.salvage_abort(f)
+            if not compat.ORIGINAL:
+                self.meet()
             # [OBS uU1-t2] a base's sighting comes before the fleets' fights
             # of the same stardate, its attacks after them (sC-t1)
             self.base_encounters(spot_phase=True)
