@@ -1201,13 +1201,28 @@ class Turn:
         else:
             # blitz: transports run past the batteries [OBS oF1: escorts all
             # lost, 17-21 of 30 TT, 8-12 armies killed inside]
-            for u in (DD, CA, BB):
-                ships[u] = 0
-            tt_lost = self.pick("tt_lost", lambda: min(ships[TT], int(loaded0 * (0.55 + 0.15 * self.rng.random()))))
-            inside = self.pick("inside", lambda: min(tt_lost, int(tt_lost * (0.45 + 0.15 * self.rng.random()))))
-            ships[TT] -= tt_lost
-            armies -= inside
-            lost_arm = self.pick("lost_arm", lambda: inside + min(armies, int(arm0 * (0.3 + 0.4 * self.rng.random()))))
+            # [OBS bzA, bzB, bzE] with no ground batteries nothing fires on
+            # the ships: every escort and transport survives, and only the
+            # landed armies fight the defenders
+            if bat0:
+                for u in (DD, CA, BB):
+                    ships[u] = 0
+                tt_lost = self.pick("tt_lost", lambda: min(ships[TT], int(loaded0 * (0.55 + 0.15 * self.rng.random()))))
+                inside = self.pick("inside", lambda: min(tt_lost, int(tt_lost * (0.45 + 0.15 * self.rng.random()))))
+                ships[TT] -= tt_lost
+                armies -= inside
+            else:
+                inside = 0
+            if bat0:
+                lost_arm = self.pick("lost_arm", lambda: inside + min(armies, int(arm0 * (0.3 + 0.4 * self.rng.random()))))
+            else:
+                # [OBS bzA, bzB, bzE] ground losses ran about 0.3-1.15 of the
+                # defenders (3-7 of 10, 9-23 of 20, 26-37 of 35); [OURS fit]
+                lost_arm = self.pick("lost_arm", lambda: min(armies, int(arm0 * (0.35 + 0.8 * self.rng.random()))))
+                if loaded0 <= arm0:
+                    # [OBS bzD, bzH] 20 armies against 40 and 40 against 60
+                    # lost every time (6 of 6 each)
+                    lost_arm = loaded0
         left = loaded0 - lost_arm
         if left <= 0:
             self.failed_assault(f, p, who, where, ships0, loaded0, ships, bat0, arm0, old)
@@ -1226,8 +1241,9 @@ class Turn:
             bat_got = self.pick("bat_got", lambda: self.rng.randint(1, bat0) if bat0 else 0)
             p.batteries = bat_got
         goods = f"{pround(got)} production point(s) worth of goods"
-        if m == R.BLITZ:
+        if m == R.BLITZ and bat0:
             # [OBS oF1] the original put a space before the full stop (fixed)
+            # [OBS bzA, bzB] a world with no batteries: "... worth of goods."
             goods += f" and {self.n_of(bat_got, 'ground battery', 'ground batteries')}"
         lost = {u: ships0[u] - ships.get(u, 0) for u in ships0}
         lost_parts = [self.n_of(lost[u], one, one + "s") for u, one in
@@ -1298,6 +1314,34 @@ class Turn:
         fleet_txt = self.ship_list(ships0, loaded0, tt_word="troop transport")
         planet_who = f'From planet "{p.name}" in System({p.x},{p.y}):'
         karm = fac = goods = 0
+        if m == R.BLITZ and not bat0:
+            # [OBS bzA-t4, bzD, bzE, bzH] no batteries: the armies landed and
+            # lost the ground battle. All of them die, the ships survive with
+            # the transports empty, and the defenders lose some armies and
+            # about 1% of the factories and 2% of the stored goods.
+            lost_parts = [self.armies_word(loaded0)]
+            karm = self.pick("def_lost", lambda: min(p.armies, int(loaded0 * 0.5 * self.rng.random())))
+            p.armies -= karm
+            p.production = p.production * 0.99
+            p.stored = p.stored * 0.98
+            f.tt, f.tt_loaded = f.tt + f.tt_loaded, 0
+            f.mission, f.speed, f.roe = R.NONE, 0, 0
+            self.assault_intel(f.owner, p, view=False)
+            lost_txt = self._join(lost_parts)
+            dmg = self.damage_text(karm, 1, 2)
+            self.report(f.owner, 0, where,
+                        f"{self.prefix_for(m)}Our blitz attempt was defeated. We failed to take "
+                        f"planet \"{p.name}\" from {self.empire_label(old)}. The target world was "
+                        f"defended by {self.defence_text(bat0, arm0)}. We managed to destroy {dmg}. "
+                        f"Our force initially contained {fleet_txt}. In the raid, we lost "
+                        f"{lost_txt}. We are holding our position and are awaiting new orders.", who)
+            self.report(old, 0, "",
+                        f"We have just repelled a blitz attack by the {ordinal(f.number)} Fleet "
+                        f"of empire {self.empire_label(f.owner)}. The blitzing fleet initially "
+                        f"contained {fleet_txt}. We managed to destroy {lost_txt}. Our defensive "
+                        f"force consisted of {self.defence_text(bat0, arm0)}. In the attack, we "
+                        f"lost {dmg}. ", planet_who)
+            return
         if m == R.BLITZ:
             # [OBS oK1 x2] every transport lost; like a bombardment the fleet
             # is reported lost with all hands while its record stays as it
