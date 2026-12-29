@@ -4,6 +4,7 @@ rem   run.bat                 play the game in games\default (made on first run)
 rem   run.bat ARGS...         same as "python -m estcon ARGS..."
 setlocal
 cd /d "%~dp0"
+if not exist "estcon\__init__.py" if exist "..\..\estcon\__init__.py" cd /d "%~dp0..\.."
 set PY=
 where py >nul 2>nul && set PY=py -3
 if not defined PY where python >nul 2>nul && set PY=python
