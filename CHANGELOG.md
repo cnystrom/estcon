@@ -4,6 +4,12 @@ All notable changes to Esterian Conquest 2.0. Dates are in America/Denver time.
 
 ## Unreleased
 
+## 2.3.4 - 2026-12-28
+
+### Fixed
+- **Join and Rendezvous fleets merge in the turn they meet.** A Join fleet whose byte 34 was 1 (left over from an earlier order into a system) only counted as arrived after going on to the sector centre and into orbit, so it could end the year in the host fleet's sector without merging. A joiner that reached the sector where the host had been, after the host moved on, was marked finished and stopped chasing the host for the rest of the year. A Rendezvous fleet that arrived first cleared its mission, so fleets arriving later, in the same year or in later years, never merged with it, and byte 34 = 1 likewise delayed its arrival until orbit. After each stardate's movement, a Join fleet in the same sector as its host now merges with it, and Rendezvous fleets in their rendezvous sector merge into the lowest-numbered one. A Rendezvous fleet that arrives alone keeps its Rendezvous mission at speed 0 and waits, so fleets arriving later merge with it; giving it new orders ends the wait. Both classic and improved games.
+- **Blitz against a world with no ground batteries no longer destroys escorts or transports.** A blitz on a world defended only by armies destroyed every escort and 55-70% of the troop transports, with the armies killed inside them; those losses were fitted to a world that had batteries. With no batteries, only the landed armies fight: every escort and transport survives, whether the blitz is won or lost, and a failed blitz kills all the landed armies and leaves the transports empty, as the original v1.5 maintenance program does. The report no longer says "and 0 ground batteries". Worlds with ground batteries keep the previous behaviour. Both classic and improved games.
+
 ## 2.3.3 - 2026-12-28
 
 ### Fixed
