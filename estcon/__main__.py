@@ -5,8 +5,61 @@ from __future__ import annotations
 import argparse
 import os
 import sys
+from contextlib import contextmanager
 
 from . import PRODUCT, SHORT, __version__
+
+
+@contextmanager
+def _local_windows_console(t, modern=False):
+    """Enable colour output for local Windows console play and restore it."""
+    import ctypes
+    import msvcrt
+
+    out = t.out
+    restore_console = None
+    restore_encoding = None
+    try:
+        # GetConsoleMode succeeds only for a real console, not a pipe or file.
+        kernel = None
+        console = False
+        mode = ctypes.c_uint32()
+        try:
+            handle = msvcrt.get_osfhandle(out.fileno())
+            kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+            kernel.GetConsoleMode.argtypes = [ctypes.c_void_p, ctypes.POINTER(ctypes.c_uint32)]
+            kernel.GetConsoleMode.restype = ctypes.c_int
+            kernel.SetConsoleMode.argtypes = [ctypes.c_void_p, ctypes.c_uint32]
+            kernel.SetConsoleMode.restype = ctypes.c_int
+            console = bool(kernel.GetConsoleMode(handle, ctypes.byref(mode)))
+        except (AttributeError, OSError, ValueError):
+            kernel = None
+
+        if console and t.ansi:
+            original = mode.value
+            if original & 0x0004 or kernel.SetConsoleMode(handle, original | 0x0004):
+                restore_console = (kernel, handle, original)
+            else:
+                t.ansi = False
+        elif not console and kernel is not None and modern and hasattr(out, "reconfigure"):
+            encoding = (out.encoding, out.errors)
+            out.reconfigure(encoding="utf-8")
+            restore_encoding = encoding
+        yield
+    finally:
+        if restore_console is not None or restore_encoding is not None:
+            try:
+                out.flush()
+            except (AttributeError, OSError, ValueError):
+                pass
+        if restore_console is not None:
+            kernel, handle, original = restore_console
+            kernel.SetConsoleMode(handle, original)
+        if restore_encoding is not None and restore_encoding[0]:
+            try:
+                out.reconfigure(encoding=restore_encoding[0], errors=restore_encoding[1])
+            except (AttributeError, OSError, ValueError, LookupError):
+                pass
 
 
 def main(argv=None):
@@ -159,7 +212,11 @@ def main(argv=None):
         from .game import play
         t = Term(sys.stdin, sys.stdout, ansi=not args.plain)
         t.modern = args.modern_term
-        play(args.dir, t, args.user)
+        if os.name == "nt":
+            with _local_windows_console(t, modern=args.modern_term):
+                play(args.dir, t, args.user)
+        else:
+            play(args.dir, t, args.user)
     elif args.cmd == "maint":
         from . import maint
         if args.replay is not None:

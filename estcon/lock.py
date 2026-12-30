@@ -58,6 +58,11 @@ class GameLock:
 
     def holder(self) -> str:
         try:
+            if os.name == "nt":
+                # Windows makes the locked first byte unreadable; the text starts after it.
+                with open(self.file, "rb") as fh:
+                    fh.seek(1)
+                    return fh.read().decode("utf-8", errors="replace").strip()
             with open(self.file, encoding="utf-8", errors="replace") as fh:
                 return fh.read().strip()
         except OSError:

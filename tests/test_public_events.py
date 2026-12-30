@@ -190,11 +190,25 @@ class PublicEventsTest(unittest.TestCase):
 
     def test_first_run_and_no_event_year(self):
         self.edit(lambda g: g.player(1).set_enemy(2, True))
-        g = self.turn()
+        if os.name == "nt":
+            with mock.patch.object(pe, "atomic_write", wraps=pe.atomic_write) as writes:
+                g = self.turn()
+        else:
+            g = self.turn()
         self.assertEqual(self.read(), {"schema_version": 1, "year": g.year, "events": []})
-        self.assertEqual(stat.S_IMODE(os.stat(self.out).st_mode), 0o644)
-        self.assertEqual(stat.S_IMODE(os.stat(self.base).st_mode), 0o600)
-        self.assertEqual(stat.S_IMODE(os.stat(os.path.dirname(self.base)).st_mode), 0o700)
+        if os.name == "nt":
+            # Windows has no Unix permission bits; check the modes the game requested.
+            requested = {(os.path.abspath(c.args[0]), c.args[3] if len(c.args)>3 else c.kwargs.get('mode')) for c in writes.call_args_list}
+            self.assertIn((os.path.abspath(os.path.dirname(self.out)), 0o644), requested)
+            self.assertIn((os.path.abspath(os.path.dirname(self.base)), 0o600), requested)
+            for path in (self.out, self.base):
+                self.assertTrue(os.path.isfile(path))
+                self.assertTrue(stat.S_IMODE(os.stat(path).st_mode) & stat.S_IWUSR)
+            self.assertTrue(os.path.isdir(os.path.dirname(self.base)))
+        else:
+            self.assertEqual(stat.S_IMODE(os.stat(self.out).st_mode), 0o644)
+            self.assertEqual(stat.S_IMODE(os.stat(self.base).st_mode), 0o600)
+            self.assertEqual(stat.S_IMODE(os.stat(os.path.dirname(self.base)).st_mode), 0o700)
         self.turn()
         self.assertEqual(self.read()["events"], [])
 
@@ -277,7 +291,8 @@ class PublicEventsTest(unittest.TestCase):
         pub = os.path.dirname(self.out)
         os.chmod(pub, 0o555)
         try:
-            if os.geteuid() == 0:
+            # Windows directory read-only attributes do not prevent creating files.
+            if os.name == "nt" or os.geteuid() == 0:
                 with mock.patch.object(pe.tempfile, "mkstemp", side_effect=PermissionError("SecretPlanet")):
                     g = self.turn()
             else:

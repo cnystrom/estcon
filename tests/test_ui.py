@@ -108,7 +108,7 @@ class SessionTest(unittest.TestCase):
 class DropFileTest(unittest.TestCase):
     def test_dorinfo(self):
         d = tempfile.mkdtemp()
-        open(os.path.join(d, "DORINFO1.DEF"), "w").write(
+        open(os.path.join(d, "DORINFO1.DEF"), "w", newline="").write(
             "TEST BBS\r\nSYS\r\nOP\r\nCOM1\r\n2400 BAUD,N,8,1\r\n0\r\nCHRIS\r\nTEST\r\nDENVER, CO\r\n1\r\n100\r\n45\r\n")
         info = read_drop(d)
         self.assertEqual((info.user, info.ansi, info.minutes), ("CHRIS TEST", True, 45))
@@ -118,7 +118,7 @@ class DropFileTest(unittest.TestCase):
         lines = [""] * 52
         lines[0], lines[3], lines[9], lines[18], lines[19], lines[35] = \
             "COM1:", "2", "Chris Nystrom", "30", "NG", "Chris"
-        open(os.path.join(d, "DOOR.SYS"), "w").write("\r\n".join(lines))
+        open(os.path.join(d, "DOOR.SYS"), "w", newline="").write("\r\n".join(lines))
         info = read_drop(os.path.join(d, "DOOR.SYS"))
         self.assertEqual((info.user, info.ansi, info.minutes, info.node), ("Chris", False, 30, 2))
 

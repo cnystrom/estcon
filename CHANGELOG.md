@@ -4,6 +4,18 @@ All notable changes to Esterian Conquest 2.0. Dates are in America/Denver time.
 
 ## Unreleased
 
+## 2.3.6 - 2026-12-30
+
+- **Windows console colours.** Local play now turns on colour support in the Windows console and restores the previous console mode on exit. If colour support cannot be turned on, the game starts without colours.
+- **Windows turn-in-progress message.** A player opening a game while a turn is running now sees who is using the game.
+- **Modern terminal output on Windows.** Local play with --modern-term now writes UTF-8 when its output is redirected.
+- **Installation instructions.** WINDOWS.txt, README.md and the manual no longer name outdated download files.
+- **Tests on Windows.** Fixed seven tests that failed because of differences between Windows and Linux.
+
+**Known issue:** In the classic Windows console, starting with --plain and then pressing A still shows raw color codes.
+
+No gameplay changes.
+
 ## 2.3.5 - 2026-12-30
 
 - **Optional public events file.** A sysop can have the game write a small file after each year listing worlds that changed hands, new wars, the largest fleet battle, and fallen homeworlds and starbases. It includes no fleet sizes or locations and is off by default.

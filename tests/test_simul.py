@@ -3,6 +3,7 @@
 locking, merges, takeover races and the nightly turn."""
 import io
 import multiprocessing
+import sys
 import threading
 import time
 import unittest
@@ -109,7 +110,7 @@ class TwoPlayersAtOnce(unittest.TestCase):
 
     def test_messages_from_several_processes_all_arrive(self):
         d = four_players()
-        ctx = multiprocessing.get_context("fork")
+        ctx = multiprocessing.get_context("spawn" if sys.platform == "win32" else "fork")
         bar = ctx.Barrier(3, timeout=30)
         ps = [ctx.Process(target=_proc_messages, args=(d, u, e, 4, bar))
               for u, e in (("ALICE", 1), ("BOB", 2), ("CAROL", 3))]
@@ -127,7 +128,7 @@ class TwoPlayersAtOnce(unittest.TestCase):
         d = four_players()
         before = Game.load(d)
         start = {e: before.planets[before.player(e).home - 1].stored for e in range(1, 5)}
-        ctx = multiprocessing.get_context("fork")
+        ctx = multiprocessing.get_context("spawn" if sys.platform == "win32" else "fork")
         bar = ctx.Barrier(4, timeout=30)
         n = 25
         ps = [ctx.Process(target=_proc_counter, args=(d, e, n, bar)) for e in range(1, 5)]

@@ -7,6 +7,7 @@ import random
 import re
 import shutil
 import socket
+import sys
 import unittest
 from unittest import mock
 
@@ -391,7 +392,11 @@ class BugFixTests(unittest.TestCase):
             b.close()
             io_.close_reason = ""
             self.assertIsNone(io_._byte())
-            self.assertIn(io_.close_reason, ("connection closed by client", "[Errno 104] Connection reset by peer"))
+            expected = ("connection closed by client", "[Errno 104] Connection reset by peer")
+            if sys.platform == "win32":
+                expected = ("connection closed by client",
+                            "[WinError 10054] An existing connection was forcibly closed by the remote host")
+            self.assertIn(io_.close_reason, expected)
         finally:
             a.close()
             b.close()
