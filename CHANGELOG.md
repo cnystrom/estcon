@@ -4,6 +4,9 @@ All notable changes to Esterian Conquest 2.0. Dates are in America/Denver time.
 
 ## Unreleased
 
+### Added
+- **Optional public events file.** With \`ESTCON_PUBLIC_EVENTS\` set to a directory containing \`public/\` and \`private/\`, the yearly turn writes \`public/events.json\` after saving the game. It lists worlds changing hands, new war declarations, the clash between the largest fleets, and fallen homeworlds and starbases, without fleet sizes or locations. The previous enemy state is kept in \`private/enemies.json\`. Off by default.
+
 ## 2.3.4 - 2026-12-28
 
 ### Fixed

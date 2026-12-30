@@ -82,6 +82,7 @@ def travel_years(g: Game, f: Fleet, mission: int, tx: int, ty: int, flag34: int,
 
 
 class Turn:
+    _public_events = None      # optional public_events.Year; reads only
     # lab replays pin random draws by name (see docs/lab/combat_replay.py)
     pins: dict = {}
 
@@ -776,6 +777,8 @@ class Turn:
         scatter_a = R.fleet_strength(sa) == 0 and sum(sa.values()) > 0 and not scatter_b
         self.apply_losses(a, sa)
         self.apply_losses(b, sb)
+        if self._public_events is not None:
+            self._public_events.battle(a, b, sa0, sb0, sa, sb, fled_a, fled_b, flee_at_once)
         for f, other, mine0, theirs0, mine, theirs, att, fled, ofled, scat, oscat, arm in (
                 (a, b, sa0, sb0, sa, sb, True, fled_a, fled_b, scatter_a, scatter_b, arm_a),
                 (b, a, sb0, sa0, sb, sa, False, fled_b, fled_a, scatter_b, scatter_a, arm_b)):
@@ -1019,6 +1022,8 @@ class Turn:
                         f"recovered, the alien force initially contained "
                         f"{self.ship_list(ships0)}. The flight recorder {rec}",
                         "From your Fleet Command Center:")
+            if self._public_events is not None:
+                self._public_events.base_destroyed(b.owner, f.owner)
             b.owner = 0
         if not f.total_ships():
             if base_left:
@@ -1863,12 +1868,27 @@ def _run(path, years, seed, backup, write_rankings, turn_cls, log) -> Game:
         g.backup()
     prev = {}
     conquered = set()
+    events = None
+    if os.environ.get("ESTCON_PUBLIC_EVENTS"):
+        try:
+            from . import public_events
+            events = public_events.start()
+        except Exception:
+            try:
+                import sys
+                print("Public events: collection unavailable.", file=sys.stderr)
+            except Exception:
+                pass
     for _ in range(years):
         prev = {e: (pl.planets, pl.total_prod) for e, pl in enumerate(g.players, 1)}
         rng = random.Random(seed if seed is None else seed * 7919 + g.year)
         g.relink_results()
         turn = (turn_cls or Turn)(g, rng)
+        if events is not None:
+            events.attach(turn)
         turn.run_year()
+        if events is not None:
+            events.finish_year(g)
         conquered |= turn.conquered
         g.compact_fleets()
         g.compact_bases()
@@ -1883,6 +1903,11 @@ def _run(path, years, seed, backup, write_rankings, turn_cls, log) -> Game:
         planets.name_computer_planets(g, rng=name_rng, captured=conquered)
     stamp_setup(g, prev)
     g.save()
+    if events is not None:
+        try:
+            events.publish(g)
+        except Exception:
+            pass
     if log:
         entry["after"] = turnlog.hashes(path)
         turnlog.append(path, entry)
