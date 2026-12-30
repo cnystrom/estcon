@@ -293,6 +293,7 @@ class Game:
             f.prev = last
         else:
             pl.fleet_first = rec
+        pl.fleet_last = rec
         return f
 
     # ------------------------------------------------------------ starbases
@@ -348,7 +349,18 @@ class Game:
             b.prev = last
         else:
             pl.base_first = rec
+        pl.base_last = rec
         return b
+
+    @staticmethod
+    def _list_tail(records, first: int) -> int:
+        """Follow the actual links, also repairing tails left in older saves."""
+        last, i, seen = 0, first, set()
+        while i and i not in seen and i <= len(records):
+            seen.add(i)
+            last = i
+            i = records[i - 1].next
+        return last
 
     def delete_base(self, b: Base):
         pl = self.player(b.owner) if b.owner else None
@@ -358,6 +370,8 @@ class Game:
             pl.base_first = b.next
         if b.next:
             self.bases[b.next - 1].prev = b.prev
+        if pl is not None:
+            pl.base_last = self._list_tail(self.bases, pl.base_first)
         b.raw[:] = bytes(Base.SIZE)
 
     def live_fleet_count(self, emp: int) -> int:
@@ -375,8 +389,8 @@ class Game:
             pl.fleet_first = f.next
         if f.next:
             self.fleets[f.next - 1].prev = f.prev
-        elif pl is not None and pl.fleet_last == f.index:
-            pl.fleet_last = f.prev
+        if pl is not None:
+            pl.fleet_last = self._list_tail(self.fleets, pl.fleet_first)
         f._join_ext = None
         if blank:
             f.raw[:] = bytes(Fleet.SIZE)

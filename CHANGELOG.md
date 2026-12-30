@@ -4,6 +4,9 @@ All notable changes to Esterian Conquest 2.0. Dates are in America/Denver time.
 
 ## Unreleased
 
+### Fixed
+- **Fleet and starbase lists keep a correct last record.** Creating a fleet or starbase, and removing a starbase, now updates the tail pointer immediately in both classic and improved modes. Save format is unchanged.
+
 ### Added
 - **Optional public events file.** With \`ESTCON_PUBLIC_EVENTS\` set to a directory containing \`public/\` and \`private/\`, the yearly turn writes \`public/events.json\` after saving the game. It lists worlds changing hands, new war declarations, the clash between the largest fleets, and fallen homeworlds and starbases, without fleet sizes or locations. The previous enemy state is kept in \`private/enemies.json\`. Off by default.
 
